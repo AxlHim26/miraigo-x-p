@@ -1,0 +1,53 @@
+# Current State (cập nhật: 2026-11-11, hoàn tác: 2026-11-14)
+
+> ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
+
+
+## Đã xong
+- Chạy được app (web + Android emulator Pixel_4) và backend Docker. Đăng nhập admin qua `POST /auth/authenticate` OK.
+- Chép `assets/` từ template Expo vào gốc repo (đã commit).
+- Khảo sát app + backend; kế hoạch đã duyệt; tạo `lab/` (phiên này).
+
+- T2 xong: BE sửa `AuthController.java`, `AuthResponse.java`; image đã build lại, curl xác minh (web không đổi; mobile có refreshToken; refresh bằng header; xoay vòng; token cũ bị 401).
+
+- T3 xong: `src/integrations/api/api-client.ts` (bóc envelope `data`, zod `schema`, timeout 15s, 401→refresh single-flight rồi retry, `setUnauthorizedHandler`, header `X-Client-Type: mobile`), `auth-storage.ts` (+refresh token, `setTokens`, `clear`), `shared/utils/storage.ts` (fallback localStorage cho web), `shared/types/api.ts`.
+- BE thêm 401 entry point (D-005) vì T3 cần.
+- Xác minh [V]: typecheck + eslint sạch; script chạy client thật với backend: token hợp lệ, 2 request song song với token hết hạn cùng refresh 1 lần, schema sai → INVALID_RESPONSE, login sai → 401 không signOut, session chết → clear + handler, timeout → TIMEOUT. Chưa chạy trên emulator/UI (chưa có màn dùng nó).
+
+- T4 xong (đã gộp login tối thiểu): route group `(tabs)` + `login`, `Stack.Protected`, `features/auth/*`, singleton `queryClient`, nút Sign out ở Home. Xác minh [V] trên emulator Pixel_4: chưa đăng nhập → màn login; login admin dev → Home hiện "MIRAI GO · admin"; force-stop + mở lại → vào thẳng Home; Sign out → về login. typecheck + eslint sạch. Logout thu hồi cả refresh lẫn access token (curl: 401/401). Bundle web trả 200 nhưng UI web CHƯA kiểm sau khi đổi sang `(tabs)`.
+- Ghi chú nhỏ: nếu `/auth/logout` từng trả 401, client sẽ refresh (xoay token) rồi retry với `X-Refresh-Token` cũ → token mới không bị thu hồi. Chưa xử lý.
+
+- T6 xong: `features/courses/*`, route `course/[id]`, mục Courses ở Home (loading/lỗi+thử lại/rỗng/danh sách), màn chi tiết (chapter → section có lesson → lesson, hiện nhãn Video/PDF). Xác minh [V] trên emulator: Home hiện 2 course thật, chạm vào course mở chi tiết đúng, nút back OK. typecheck + eslint sạch. Chưa kiểm: trạng thái lỗi mạng/rỗng trên UI, web.
+
+- T1 xong: đổi tên (`miraigo-app`, app `MiraiGo`, slug `miraigo`, scheme `miraigo`), xoá `web-badge`, `hint-row`, `ui/collapsible`, `scripts/reset-project.js` (+ npm script), README cập nhật. `external-link.tsx` GIỮ (web tabs dùng).
+- T7 xong: `npm test` (jest-expo 58, jest 30). 15 test: `integrations/api/__tests__/api-client.test.ts` (envelope, zod, lỗi, refresh 1 lần + xoay token, refresh chung khi song song, refresh hỏng → clear + handler, skipAuth, network/timeout) và `features/auth/store/__tests__/auth-store.test.ts` (hydrate 4 nhánh, signIn, signOut). Mutation check: phá logic 401 → 3 test fail. typecheck + eslint + jest đều sạch. `tsconfig.json` thêm `types: ["jest","node"]`. Helper test: `src/test/memory-storage.ts`.
+
+- T10 xong (Vocabulary): xem `specifications/vocabulary.md`, `features/vocabulary/*`, routes `vocabulary/{index,[id],study}`, thẻ Vocabulary ở Home. Xác minh [V] trên emulator: stats (0→12 học), mở course 12 từ, flashcard đủ 12 thẻ (11 nhớ/1 lặp lại), ôn 3 từ đến hạn (3/3), backend `dueForReview` 3→0. Tìm và sửa bug BE `/vocab/review` (commit BE `3852791`). typecheck + eslint + jest (19 test) sạch.
+
+## Đang dở
+- **AI Platform (2026-11-12 → 14)**: nền tảng chạy được, xem mục "AI Platform" bên dưới.
+
+## Tiến trình đang chạy nền (có thể còn)
+Emulator Pixel_4, Metro :8081 (pid ở scratchpad/metro.pid), backend Docker :8080. Có thể đã tắt khi mở phiên mới (xem run-environment.md).
+
+## ⚠ Phụ thuộc backend CHƯA PUSH
+App phụ thuộc 3 commit chỉ có ở clone cục bộ `../miraigo-be` (origin `AxlHim26/miraigo-be`, **ahead 3**, repo không phải của user): `b97a9f9` (refresh token mobile), `a3642b5` (401 thay vì 403), `3852791` (sửa `/vocab/review` 500). Với backend upstream chưa có chúng: không có `refreshToken`, token hết hạn trả 403 (client không refresh), ôn tập từ đến hạn lỗi 500. Cần hỏi user: push / mở PR / giữ fork.
+
+## File đã đổi chưa commit
+Không có ở cả hai repo.
+
+## Bước kế tiếp
+Còn lại: T5 (đăng ký/resend email), T9/T11 (hoàn thiện Home, nền xám, hành động lesson/entry), T8 (test BE). Tính năng lớn kế: Grammar (`/grammar-books` public, `/chapters/{id}`), JLPT mock exam, game, Explore thật. Hỏi user chọn; nhắc push backend.
+
+## Vấn đề tồn đọng
+- SMTP giả → không gửi được email xác thực; test login dùng tài khoản admin dev.
+- Lỗi bảo mật BE ghi nhận ở `research/technical/backend-api.md` (ngoài phạm vi).
+
+## AI Platform — trạng thái (cập nhật 2026-11-14)
+- Code: `japanese-ai-platform/` (Python/FastAPI). Chạy: `~/.local/share/japanese-ai-platform/venv/bin/japanese-ai` (cổng 8090). Venv, model (~1.7 GB), dữ liệu eval, báo cáo eval đều ở `~/.local/share/japanese-ai-platform/` (ngoài repo).
+- Đã làm [V]: `/speech/transcribe` (JSON/SRT/VTT), `WS /speech/stream`, `/pronunciation/evaluate` (mora v0, tuyến model riêng D-016), `/language/analyze`, `/models`, `/health/*`, `/admin/usage`. 104 test pytest xanh (2 test dùng model thật). ruff sạch. `docker compose up` với `.env` mẫu: healthy, read-only. Client Expo: typecheck trong app + chạy thật bằng Node; client Dart chạy thật.
+- Đo [V]: E-001 (ASR), E-002 (độ khắt khe chấm phát âm), E-003 (kiểm tra sống) trong `EXPERIMENT_RESULTS.md`.
+- CHƯA làm/CHƯA kiểm: token hợp lệ thật (bị chặn đọc mật khẩu admin — A7), LLM, TTS, pitch accent, giọng người học, tải đồng thời, GPU, triển khai EC2.
+- Không có file nào được commit. Không sửa app hay backend (chỉ thêm `japanese-ai-platform/` + tài liệu lab).
+- Bước kế: A7, A8 (user) → A9/A10.
+- Tiến trình nền: không còn server nào chạy (8090–8092 trống; compose đã `down`). Còn lại trên máy: image `miraigo-ai-platform:dev` + `:latest` (~1.3 GB mỗi bản, chung layer) và image cũ không tag từ lần build đầu; `~/.local/share/japanese-ai-platform/` (~3.7 GB: venv, model, FLEURS 542 MB, báo cáo eval). Container cũ `miraigo-ai-server` (cổng 8000) vẫn chạy, không dừng; sau khi chạy eval nó chiếm ~490–810 MiB RAM (trước ~26 MiB, phần còn lại ở swap).
