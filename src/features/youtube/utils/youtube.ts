@@ -1,6 +1,9 @@
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 export const isVideoId = (value: string) => VIDEO_ID.test(value);
 
+const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
+export const isChannelId = (value: string) => CHANNEL_ID.test(value);
+
 export type TimedLine = { start: number; end: number };
 
 /**

@@ -2,49 +2,26 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { LearnerControl, useLearnerPalette } from '@/components/ui/learner-glass';
+import { studySymbol } from '@/components/ui/study-icon';
 import { pronunciationFeedback } from '@/features/practice/services/pronunciation-feedback';
-import { useFurigana } from '@/features/youtube/hooks/use-youtube';
-import { highlightedLengths, type TextPart } from '@/features/youtube/utils/highlight';
+import { Chip, shadowingGreen, shadowingGreenWash } from '@/features/youtube/components/controls';
 import { formatTime } from '@/features/youtube/utils/youtube';
-import type { Analysis, CaptionLine, PronunciationResult } from '@/integrations/ai/ai-client';
+import type { CaptionLine, PronunciationResult } from '@/integrations/ai/ai-client';
 
-/** Text whose first `reached` characters are marked yellow. */
-function Marked({ text, reached }: { text: string; reached: number }) {
-  return (
-    <ThemedText style={styles.base}>
-      {reached > 0 && <ThemedText style={[styles.base, styles.spoken]}>{text.slice(0, reached)}</ThemedText>}
-      {text.slice(reached)}
-    </ThemedText>
-  );
-}
-
-function Furigana({ parts, reached }: { parts: TextPart[]; reached: number[] }) {
-  return (
-    <View style={styles.furigana}>
-      {parts.map((part, index) => (
-        <View key={index} style={styles.part}>
-          <ThemedText style={styles.reading} themeColor="textSecondary">
-            {part.reading && part.reading !== part.text ? part.reading : ' '}
-          </ThemedText>
-          <Marked text={part.text} reached={reached[index] ?? 0} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-const toParts = (analysis: Analysis): TextPart[] =>
-  analysis.tokens.flatMap((token) => token.furigana ?? [{ text: token.surface, reading: null }]);
+const icons = {
+  play: studySymbol('play.fill', 'play_arrow'),
+  record: studySymbol('mic.fill', 'mic'),
+  stop: studySymbol('stop.fill', 'stop'),
+};
 
 type Props = {
   line: CaptionLine;
   index: number;
   active: boolean;
-  /** Fraction of the line already spoken; only given to the line being played. */
-  progress?: number;
   selected: boolean;
-  showFurigana: boolean;
+  /** Part of the A–B repeat range. */
+  looped: boolean;
+  showTranslation: boolean;
   score?: PronunciationResult;
   isRecording: boolean;
   busy: boolean;
@@ -54,38 +31,38 @@ type Props = {
   onStop: () => void;
 };
 
+/** One line of the subtitle list. Tapping plays it; the selected line offers replay and recording. */
 export const CaptionRow = memo(function CaptionRow({
-  line, index, active, progress, selected, showFurigana, score, isRecording, busy, message, onPlay, onRecord, onStop,
+  line, index, active, selected, looped, showTranslation, score, isRecording, busy, message, onPlay, onRecord, onStop,
 }: Props) {
-  const palette = useLearnerPalette();
-  // The readings also tell how long each word takes to say, so the highlighted line needs them too.
-  const analysis = useFurigana(line.text, showFurigana || active);
-  const parts = analysis.data ? toParts(analysis.data) : [{ text: line.text, reading: null }];
-  const reached = highlightedLengths(parts, progress ?? 0);
   const feedback = score ? pronunciationFeedback(score) : [];
 
   return (
-    <View style={[styles.row, {
-      borderColor: selected ? palette.accentText : 'transparent',
-      backgroundColor: active ? 'rgba(80,130,255,0.18)' : 'rgba(127,127,127,0.10)',
-    }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Phát câu ${index + 1}`} onPress={() => onPlay(index)}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {formatTime(line.start)}{score ? ` · ${Math.round(score.scores.overall)}/100` : ''}
-        </ThemedText>
-        {showFurigana && analysis.data
-          ? <Furigana parts={parts} reached={reached} />
-          : <Marked text={line.text} reached={reached.reduce((sum, length) => sum + length, 0)} />}
+    <View style={[styles.row, active && styles.active, looped && styles.looped]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Phát câu ${index + 1}, ${formatTime(line.start)}: ${line.text}`}
+        accessibilityState={{ selected: active }}
+        onPress={() => onPlay(index)}>
+        <ThemedText style={styles.text}>{line.text}</ThemedText>
+        {showTranslation && !!line.translation && (
+          <ThemedText type="small" themeColor="textSecondary">{line.translation}</ThemedText>
+        )}
+        {score && <ThemedText type="smallBold" style={styles.score}>{Math.round(score.scores.overall)}/100</ThemedText>}
       </Pressable>
       {selected && (
         <View style={styles.practice}>
-          <LearnerControl label="Nghe lại đoạn này" glyph="▶" disabled={isRecording || busy} onPress={() => onPlay(index)} />
-          <LearnerControl
-            label={isRecording ? 'Dừng ghi âm' : busy ? 'Đang chấm…' : 'Ghi âm đọc theo'}
-            tone="accent"
-            disabled={busy}
-            onPress={() => (isRecording ? onStop() : onRecord(index))}
-          />
+          <View style={styles.buttons}>
+            <Chip label="Nghe lại đoạn này" text="Nghe lại" icon={icons.play} disabled={isRecording || busy} onPress={() => onPlay(index)} />
+            <Chip
+              label={isRecording ? 'Dừng ghi âm' : 'Ghi âm đọc theo'}
+              text={isRecording ? 'Dừng ghi âm' : busy ? 'Đang chấm…' : 'Ghi âm'}
+              icon={isRecording ? icons.stop : icons.record}
+              selected
+              disabled={busy}
+              onPress={() => (isRecording ? onStop() : onRecord(index))}
+            />
+          </View>
           {!!message && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
           {score && (
             <View accessibilityLiveRegion="polite" style={styles.result}>
@@ -106,12 +83,12 @@ export const CaptionRow = memo(function CaptionRow({
 });
 
 const styles = StyleSheet.create({
-  row: { borderWidth: 2, borderRadius: 14, padding: 12, gap: 8, marginBottom: 8 },
-  furigana: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
-  part: { alignItems: 'center' },
-  reading: { fontSize: 10, lineHeight: 14 },
-  base: { fontSize: 19, lineHeight: 28 },
-  spoken: { backgroundColor: '#FFD84D', color: '#1A1A1A' },
+  row: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 8, borderLeftWidth: 3, borderLeftColor: 'transparent' },
+  active: { backgroundColor: shadowingGreenWash },
+  looped: { borderLeftColor: shadowingGreen },
+  text: { fontSize: 16, lineHeight: 24 },
+  score: { color: shadowingGreen },
   practice: { gap: 8 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   result: { gap: 4 },
 });

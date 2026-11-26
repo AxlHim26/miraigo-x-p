@@ -65,7 +65,7 @@ export function YouTubeEntryScreen() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push(`/practice/youtube/${item.videoId}` as Href)}
+            onPress={() => router.push(`/practice/youtube/${item.videoId}?channelId=${channel?.id}` as Href)}
             style={({ pressed }) => [styles.video, pressed && styles.pressed]}>
             <Image source={item.thumbnailUrl} style={styles.thumbnail} contentFit="cover" />
             <View style={styles.copy}>
