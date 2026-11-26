@@ -2,7 +2,14 @@
 
 > ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
-## 2026-11-26: thử luồng thi JLPT trên điện thoại (mới nhất)
+## 2026-11-26: shadowing mới và tiến độ xem (mới nhất)
+- App `../miraigo-x-p-main`: nhánh `feat/shadowing-layout` (bố cục mới theo mẫu Corodomo) → `feat/watch-progress` (mục "Xem gần đây", hộp thoại "Tiếp tục xem?"). Chưa push. Đã push trước đó: fork `JunCodera1/miraigo-x-p` nhánh `feat/ai-youtube-shadowing`; BE `fix/vocab-review-and-jlpt-answers`.
+- AI platform: nhánh `feat/youtube-translation` (phụ đề Việt do kênh làm). Chưa push.
+- Tiến độ xem chỉ lưu trên máy (file JSON theo tài khoản), không đồng bộ backend.
+- [V] trên điện thoại: lưu qua lần đóng app, tiếp tục đúng chỗ, xem lại từ đầu, đóng hộp thoại, 2 video xếp mới nhất trước.
+- Lỗi có sẵn của app: mở lại app luôn vào màn đăng nhập dù phiên còn hiệu lực (`app/_layout.tsx` `initialRouteName: 'login'`).
+
+## 2026-11-26: thử luồng thi JLPT trên điện thoại
 - App: worktree `../miraigo-x-p-main`, nhánh `feat/youtube-shadowing` (chồng trên `feat/ai-platform-integration`). BE: nhánh `local/dev-run` = `fix/vocab-review-lazy-init` + `fix/jlpt-answer-upsert`. Chưa push gì.
 - Lỗi chặn, đã sửa [V]: BE không lưu được đáp án (thiếu unique `(attempt_id, question_id)`; migration không được chạy). Nhánh `fix/jlpt-answer-upsert` (từ `main`), test `JlptSaveAnswersTest`. Chạy test: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw test -DargLine="-Dapi.version=1.44"`.
 - Đã qua [V] (đề N5): mở đề, làm 2 phần, đổi đáp án, đóng app rồi làm tiếp, nộp, điểm 36+30=66 khớp tính tay, xem đáp án, lịch sử, luyện từ vựng, xếp lớp.
