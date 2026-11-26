@@ -2,7 +2,14 @@
 
 > ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
-## 2026-11-26: tab Từ vựng (mới nhất)
+## 2026-11-26: khóa học đóng gói trong app (mới nhất)
+- App `../miraigo-x-p-main`, nhánh `feat/course-tracks` (trên `feat/vocabulary-tab`). Chưa push.
+- Quyết định của user: nội dung bài **đóng gói trong app** (không sửa BE), làm toàn bộ luồng với 1 khóa mẫu N5 (3 bài × từ vựng/ngữ pháp/kiểm tra) do mình soạn, chưa được người biết tiếng Nhật duyệt.
+- Code `src/features/tracks/` (nội dung `data/n5-starter.ts`; thêm khóa vào `data/catalog.ts`). Tiến độ lưu file trên máy. Khóa video của BE nằm ở mục "Video" trong tab Khóa học.
+- [V] trên điện thoại: danh sách, lộ trình, khóa bài, bài từ vựng/ngữ pháp, chọn nghĩa, gõ từ, điền câu, kiểm tra 9/10 → mở Bài 2, lịch sử. Bàn phím Telex làm hỏng romaji → ô trả lời mặc định chữ Latin (`visible-password`).
+- CHƯA thử: ghi âm chấm phát âm ở màn này, chính tả trả lời đúng/sai trong dạng nghe, iOS.
+
+## 2026-11-26: tab Từ vựng
 - App `../miraigo-x-p-main`, nhánh `feat/vocabulary-tab` (trên `feat/watch-progress`). Chưa push.
 - Tab thứ 6 "Từ vựng" (route chuyển sang nhóm `(vocabulary)`), trang Flashcards theo mẫu Corodomo, màn học bộ từ `/vocabulary/deck/[id]`, công cụ `/vocabulary/tools` (thêm/tạo/nhập/xuất CSV).
 - "Đã thuộc": từ khoá học = có lần ôn thành công (SRS backend); từ trong bộ tự tạo = đánh dấu lưu trên máy.
