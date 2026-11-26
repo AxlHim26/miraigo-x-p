@@ -114,7 +114,13 @@ function SetDetail({ set, scrollToActions }: { set: VocabularySet; scrollToActio
     onSuccess: async (copy, action) => {
       setEditor(null);
       setConfirmation(null);
-      if (action.kind === 'delete' && action.target.type === 'set') router.dismissTo(listPath);
+      if (action.kind === 'delete' && action.target.type === 'set') {
+        // Back to the vocabulary page, which also closes this set's flashcard screen if it is open underneath.
+        router.dismissTo('/vocabulary');
+        client.removeQueries({ queryKey: [...setsKey, set.id] });
+        await client.invalidateQueries({ queryKey: [...setsKey, 'list'] });
+        return;
+      }
       if (copy) router.replace(setHref(copy.id));
       await client.invalidateQueries({ queryKey: setsKey });
     },
