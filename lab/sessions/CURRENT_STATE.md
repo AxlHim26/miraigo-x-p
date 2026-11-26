@@ -2,7 +2,14 @@
 
 > ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
-## 2026-11-26: khóa học đóng gói trong app (mới nhất)
+## 2026-11-26: kho video và thẻ Tiến độ (mới nhất)
+- Đã push (trước đợt này): app fork `feat/study-experience`, AI platform `feat/youtube-translation`, BE `fix/vocab-review-and-jlpt-answers`.
+- Đợt này **chưa push**: app `feat/video-library`, AI platform `feat/video-library` (thêm `category`, `level`, `views`, `isShort`; 10 kênh trong `channels.yaml`; cấp độ kênh do mình ước lượng).
+- Tab: Trang chủ, Video, Khóa học, Luyện tập, Từ vựng, Cá nhân. "Tiến độ" là thẻ ở trang chủ, chi tiết ở `/progress`. Đường dẫn video đổi `/practice/youtube` → `/videos`.
+- Chỉ có 15 video mới nhất mỗi kênh (RSS). "Đang thịnh hành" = lượt xem/ngày trong số đó.
+- [V] trên điện thoại: thư viện, khám phá, kênh, danh sách, link dán, tìm từ khoá, Shorts (phụ đề, vuốt, Học ngay), thẻ Tiến độ. CHƯA thử: lưu/chia sẻ Short, iOS.
+
+## 2026-11-26: khóa học đóng gói trong app
 - App `../miraigo-x-p-main`, nhánh `feat/course-tracks` (trên `feat/vocabulary-tab`). Chưa push.
 - Quyết định của user: nội dung bài **đóng gói trong app** (không sửa BE), làm toàn bộ luồng với 1 khóa mẫu N5 (3 bài × từ vựng/ngữ pháp/kiểm tra) do mình soạn, chưa được người biết tiếng Nhật duyệt.
 - Code `src/features/tracks/` (nội dung `data/n5-starter.ts`; thêm khóa vào `data/catalog.ts`). Tiến độ lưu file trên máy. Khóa video của BE nằm ở mục "Video" trong tab Khóa học.
