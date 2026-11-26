@@ -16,6 +16,7 @@ import { dailyExercises, homeSymbols, shortcuts } from '@/features/home/data/hom
 import { useDailyStudy } from '@/features/home/hooks/use-daily-study';
 import { useHomeData } from '@/features/home/hooks/use-home-data';
 import { studyWeek, useStudyTime } from '@/features/home/hooks/use-study-time';
+import { RecentVideos } from '@/features/youtube/components/recent-videos';
 
 function cardStyle(colors: StudyColors) {
   return { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 5px 14px ${colors.shadow}` };
@@ -99,6 +100,8 @@ export function HomeDashboard() {
             </View>
           </Pressable>
         </View>
+
+        <RecentVideos />
 
         <StudyTimeChart colors={colors} />
 

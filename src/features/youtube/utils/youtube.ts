@@ -4,6 +4,10 @@ export const isVideoId = (value: string) => VIDEO_ID.test(value);
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 export const isChannelId = (value: string) => CHANNEL_ID.test(value);
 
+/** The shadowing screen of a video; the channel adds its playlist. */
+export const videoHref = (videoId: string, channelId?: string) =>
+  `/practice/youtube/${videoId}${channelId ? `?channelId=${channelId}` : ''}`;
+
 export type TimedLine = { start: number; end: number };
 
 /**

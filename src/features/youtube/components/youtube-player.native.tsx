@@ -10,8 +10,8 @@ const ORIGIN = 'https://miraigo.app';
 const ALLOWED = /^(about:blank|https:\/\/(miraigo\.app|([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|google\.com|googlevideo\.com|ytimg\.com|doubleclick\.net|gstatic\.com))(\/|$))/i;
 
 const message = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ready') }),
-  z.object({ type: z.literal('time'), t: z.number() }),
+  z.object({ type: z.literal('ready'), title: z.string() }),
+  z.object({ type: z.literal('time'), t: z.number(), d: z.number() }),
   z.object({ type: z.literal('segmentEnd') }),
   z.object({ type: z.literal('state'), playing: z.boolean() }),
   z.object({ type: z.literal('error'), code: z.number() }),
@@ -20,13 +20,18 @@ const message = z.discriminatedUnion('type', [
 export type YouTubePlayerHandle = {
   /** Play from `start` and pause automatically at `end` (seconds). */
   playSegment: (start: number, end: number) => void;
+  /** Play on from `start` (seconds). Only works once `onReady` has been called. */
+  playFrom: (start: number) => void;
   pause: () => void;
 };
 
 type Props = {
   ref?: Ref<YouTubePlayerHandle>;
   videoId: string;
-  onTime: (seconds: number) => void;
+  /** The player can take commands; `title` is empty if YouTube does not give it yet. */
+  onReady: (title: string) => void;
+  /** Position while playing, with the video's length (0 until known). */
+  onTime: (seconds: number, duration: number) => void;
   /** The segment started with `playSegment` has been played to its end. */
   onSegmentEnd: () => void;
   onPlayingChange: (playing: boolean) => void;
@@ -45,8 +50,15 @@ function onYouTubeIframeAPIReady() {
     videoId: '${videoId}',
     playerVars: { playsinline: 1, rel: 0, origin: '${ORIGIN}' },
     events: {
-      onReady: function () { send({ type: 'ready' }); },
-      onStateChange: function (e) { send({ type: 'state', playing: e.data === 1 }); },
+      onReady: function () {
+        var data = player.getVideoData ? player.getVideoData() : null;
+        send({ type: 'ready', title: (data && data.title) || '' });
+      },
+      onStateChange: function (e) {
+        // A finished video reports its full length, so that it is remembered as finished.
+        if (e.data === 0) send({ type: 'time', t: player.getDuration(), d: player.getDuration() });
+        send({ type: 'state', playing: e.data === 1 });
+      },
       onError: function (e) { send({ type: 'error', code: e.data }); }
     }
   });
@@ -59,13 +71,14 @@ setInterval(function () {
   }
   // The player still reports "playing" for a moment after pausing, at a time that is already in the next line.
   if (heldAt !== null) { if (Math.abs(t - heldAt) < 0.5) return; heldAt = null; }
-  send({ type: 'time', t: t });
+  send({ type: 'time', t: t, d: player.getDuration() || 0 });
 }, 100);
 window.playSegment = function (a, b) { if (!player) return; stopAt = b; heldAt = null; player.seekTo(a, true); player.playVideo(); };
+window.playFrom = function (a) { if (!player || !player.seekTo) return; stopAt = null; heldAt = null; player.seekTo(a, true); player.playVideo(); };
 window.pauseSegment = function () { stopAt = null; if (player) player.pauseVideo(); };
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
 
-export function YouTubePlayer({ ref, videoId, onTime, onSegmentEnd, onPlayingChange, onError }: Props) {
+export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onPlayingChange, onError }: Props) {
   const view = useRef<WebView<object>>(null);
   // `videoId` is interpolated into the page, so only a well-formed id is ever used.
   const source = useMemo(
@@ -76,6 +89,7 @@ export function YouTubePlayer({ ref, videoId, onTime, onSegmentEnd, onPlayingCha
   useImperativeHandle(ref, () => ({
     playSegment: (start, end) =>
       view.current?.injectJavaScript(`window.playSegment(${Number(start)}, ${Number(end)}); true;`),
+    playFrom: (start) => view.current?.injectJavaScript(`window.playFrom(${Number(start)}); true;`),
     pause: () => view.current?.injectJavaScript('window.pauseSegment(); true;'),
   }), []);
 
@@ -84,7 +98,8 @@ export function YouTubePlayer({ ref, videoId, onTime, onSegmentEnd, onPlayingCha
     try { data = JSON.parse(event.nativeEvent.data); } catch { return; }
     const parsed = message.safeParse(data);
     if (!parsed.success) return;
-    if (parsed.data.type === 'time') onTime(parsed.data.t);
+    if (parsed.data.type === 'ready') onReady(parsed.data.title);
+    else if (parsed.data.type === 'time') onTime(parsed.data.t, parsed.data.d);
     else if (parsed.data.type === 'segmentEnd') onSegmentEnd();
     else if (parsed.data.type === 'state') onPlayingChange(parsed.data.playing);
     else if (parsed.data.type === 'error') onError(parsed.data.code);

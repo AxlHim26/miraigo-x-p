@@ -11,14 +11,16 @@ import { describeVoiceError } from '@/features/practice/services/voice-errors';
 import { CaptionRow } from '@/features/youtube/components/caption-row';
 import { Chip } from '@/features/youtube/components/controls';
 import { PlaylistPanel } from '@/features/youtube/components/playlist-panel';
+import { ResumeDialog } from '@/features/youtube/components/resume-dialog';
 import { SubtitlePanel } from '@/features/youtube/components/subtitle-panel';
 import { SubtitleStage } from '@/features/youtube/components/subtitle-stage';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/features/youtube/components/youtube-player.native';
 import { useLineRecorder } from '@/features/youtube/hooks/use-line-recorder';
+import { useWatchSession } from '@/features/youtube/hooks/use-watch-session';
 import { useCaptions, useChannels, useChannelVideos } from '@/features/youtube/hooks/use-youtube';
 import { lineProgress } from '@/features/youtube/utils/highlight';
 import { nextLoop, type Loop } from '@/features/youtube/utils/subtitles';
-import { activeLineIndex, isChannelId, isVideoId } from '@/features/youtube/utils/youtube';
+import { activeLineIndex, isChannelId, isVideoId, videoHref } from '@/features/youtube/utils/youtube';
 import type { CaptionLine } from '@/integrations/ai/ai-client';
 
 const backIcon = studySymbol('chevron.left', 'chevron_left');
@@ -60,6 +62,13 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   // The line shown large: the one being spoken, else the one last chosen, else the first.
   const current = active >= 0 ? active : Math.max(selected, 0);
   const playlist = videos.data;
+  const watch = useWatchSession({
+    videoId,
+    channelId,
+    title: playlist?.find((video) => video.videoId === videoId)?.title,
+    playFrom: (seconds) => player.current?.playFrom(seconds),
+  });
+  const { track, flush } = watch;
 
   const stopRepeating = useCallback(() => {
     if (replay.current) clearTimeout(replay.current);
@@ -69,14 +78,16 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   useFocusEffect(useCallback(() => () => {
     stopRepeating();
     player.current?.pause();
-  }, [stopRepeating]));
+    flush();
+  }, [stopRepeating, flush]));
 
-  const onTime = useCallback((time: number) => {
+  const onTime = useCallback((time: number, duration: number) => {
+    track(time, duration);
     if (!lines) return;
     const index = activeLineIndex(lines, time);
     setActive(index);
     setProgress(index < 0 ? 0 : lineProgress(lines[index], time));
-  }, [lines]);
+  }, [lines, track]);
 
   const playRange = (from: number, to: number) => {
     if (!lines?.[from] || !lines[to]) return;
@@ -150,9 +161,13 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
       <YouTubePlayer
         ref={player}
         videoId={videoId}
+        onReady={watch.onPlayerReady}
         onTime={onTime}
         onSegmentEnd={onSegmentEnd}
-        onPlayingChange={setPlaying}
+        onPlayingChange={(value) => {
+          setPlaying(value);
+          if (!value) flush();
+        }}
         onError={() => setPlayerError(true)}
       />
       {playerError && (
@@ -202,9 +217,12 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
           videoId={videoId}
           expanded={!subtitles}
           onToggle={() => setSubtitles((value) => !value)}
-          onSelect={(next) => router.replace(`/practice/youtube/${next}?channelId=${channelId}` as Href)}
+          onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
         />
       ) : !channelId && <LearnerBack href={'/practice/youtube' as Href} label="Chọn video khác" />}
+      {watch.offer !== null && (
+        <ResumeDialog position={watch.offer} onResume={watch.resume} onRestart={watch.restart} onClose={watch.dismiss} />
+      )}
     </ThemedView>
   );
 }

@@ -10,7 +10,7 @@ import { LearnerBack } from '@/components/ui/learner-detail';
 import { LearnerControl } from '@/components/ui/learner-glass';
 import { describeVoiceError } from '@/features/practice/services/voice-errors';
 import { useChannels, useChannelVideos } from '@/features/youtube/hooks/use-youtube';
-import { formatDate } from '@/features/youtube/utils/youtube';
+import { formatDate, videoHref } from '@/features/youtube/utils/youtube';
 
 /** Pick a video from the Japanese shadowing channels configured on the AI platform. */
 export function YouTubeEntryScreen() {
@@ -65,7 +65,7 @@ export function YouTubeEntryScreen() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push(`/practice/youtube/${item.videoId}?channelId=${channel?.id}` as Href)}
+            onPress={() => router.push(videoHref(item.videoId, channel?.id) as Href)}
             style={({ pressed }) => [styles.video, pressed && styles.pressed]}>
             <Image source={item.thumbnailUrl} style={styles.thumbnail} contentFit="cover" />
             <View style={styles.copy}>
