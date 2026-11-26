@@ -2,6 +2,12 @@
 
 > ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
+## 2026-11-26: thử luồng thi JLPT trên điện thoại (mới nhất)
+- App: worktree `../miraigo-x-p-main`, nhánh `feat/youtube-shadowing` (chồng trên `feat/ai-platform-integration`). BE: nhánh `local/dev-run` = `fix/vocab-review-lazy-init` + `fix/jlpt-answer-upsert`. Chưa push gì.
+- Lỗi chặn, đã sửa [V]: BE không lưu được đáp án (thiếu unique `(attempt_id, question_id)`; migration không được chạy). Nhánh `fix/jlpt-answer-upsert` (từ `main`), test `JlptSaveAnswersTest`. Chạy test: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw test -DargLine="-Dapi.version=1.44"`.
+- Đã qua [V] (đề N5): mở đề, làm 2 phần, đổi đáp án, đóng app rồi làm tiếp, nộp, điểm 36+30=66 khớp tính tay, xem đáp án, lịch sử, luyện từ vựng, xếp lớp.
+- Còn tồn: đồng hồ cộng thêm 5 phút (phần thi +2); đề ghi 90 phút nhưng 2 phần cộng 45; ngưỡng đậu N5 (80 tổng, 38 mỗi phần) áp lên đề tối đa 120; nút bị khoá trông như bật; không có câu nghe/đọc hiểu; xếp lớp không bao giờ ra N1; index V25 (một lượt thi đang mở) chưa có.
+- Chưa thử: hết giờ, cấp N4–N1.
 
 ## Đã xong
 - Chạy được app (web + Android emulator Pixel_4) và backend Docker. Đăng nhập admin qua `POST /auth/authenticate` OK.
