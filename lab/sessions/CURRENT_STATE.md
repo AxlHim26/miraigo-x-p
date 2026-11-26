@@ -8,6 +8,8 @@
 - Tab: Trang chủ, Video, Khóa học, Luyện tập, Từ vựng, Cá nhân. "Tiến độ" là thẻ ở trang chủ, chi tiết ở `/progress`. Đường dẫn video đổi `/practice/youtube` → `/videos`.
 - Chỉ có 15 video mới nhất mỗi kênh (RSS). "Đang thịnh hành" = lượt xem/ngày trong số đó.
 - [V] trên điện thoại: thư viện, khám phá, kênh, danh sách, link dán, tìm từ khoá, Shorts (phụ đề, vuốt, Học ngay), thẻ Tiến độ. CHƯA thử: lưu/chia sẻ Short, iOS.
+- Shorts đổi sang dạng cuộn dọc kiểu YouTube (vuốt ngay trên video chạy [V], theo dõi/lưu/ẩn phụ đề [V]). Không phủ gì lên trình phát.
+- ⚠ Lỗi BE có sẵn [V]: token hết hạn (24h) → `JwtAuthenticationFilter` ném lỗi, không trả 401 → app không tự refresh, mọi tính năng lỗi tới khi đăng nhập lại. Bản sửa cũ nằm ở `backup/pre-revert-20261114` (a3642b5), chưa áp dụng.
 
 ## 2026-11-26: khóa học đóng gói trong app
 - App `../miraigo-x-p-main`, nhánh `feat/course-tracks` (trên `feat/vocabulary-tab`). Chưa push.
