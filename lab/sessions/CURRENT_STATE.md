@@ -2,7 +2,15 @@
 
 > ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
-## 2026-11-26: shadowing mới và tiến độ xem (mới nhất)
+## 2026-11-26: tab Từ vựng (mới nhất)
+- App `../miraigo-x-p-main`, nhánh `feat/vocabulary-tab` (trên `feat/watch-progress`). Chưa push.
+- Tab thứ 6 "Từ vựng" (route chuyển sang nhóm `(vocabulary)`), trang Flashcards theo mẫu Corodomo, màn học bộ từ `/vocabulary/deck/[id]`, công cụ `/vocabulary/tools` (thêm/tạo/nhập/xuất CSV).
+- "Đã thuộc": từ khoá học = có lần ôn thành công (SRS backend); từ trong bộ tự tạo = đánh dấu lưu trên máy.
+- [V] trên điện thoại: tab, trang tổng, lật/phân trang/xáo/đánh dấu, tạo bộ, thêm từ, nhập danh sách dán tay, bài tập, huỷ hộp chọn thư mục khi xuất, xoá bộ.
+- CHƯA thử: chọn file CSV, lưu file CSV thật, bộ cộng đồng (chưa có dữ liệu), iOS (6 tab sẽ gom vào "More").
+- BE giữ thứ tự từ trong bộ theo ID ngẫu nhiên (`findByIdSetIdOrderByIdWordIdAsc`), nên thứ tự nhập không được giữ.
+
+## 2026-11-26: shadowing mới và tiến độ xem
 - App `../miraigo-x-p-main`: nhánh `feat/shadowing-layout` (bố cục mới theo mẫu Corodomo) → `feat/watch-progress` (mục "Xem gần đây", hộp thoại "Tiếp tục xem?"). Chưa push. Đã push trước đó: fork `JunCodera1/miraigo-x-p` nhánh `feat/ai-youtube-shadowing`; BE `fix/vocab-review-and-jlpt-answers`.
 - AI platform: nhánh `feat/youtube-translation` (phụ đề Việt do kênh làm). Chưa push.
 - Tiến độ xem chỉ lưu trên máy (file JSON theo tài khoản), không đồng bộ backend.
