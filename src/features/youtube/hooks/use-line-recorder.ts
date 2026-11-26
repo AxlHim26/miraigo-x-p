@@ -19,7 +19,7 @@ const discard = (uri: string | null) => {
 export type LineScore = { line: number; result: PronunciationResult };
 
 /** Records the learner repeating one caption line and has the AI platform score it. */
-export function useLineRecorder() {
+export function useLineRecorder(onScore?: (line: number, result: PronunciationResult) => void) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const { isRecording } = useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,10 @@ export function useLineRecorder() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef<AbortController | null>(null);
   const alive = useRef(true);
+  const report = useRef(onScore);
+  useEffect(() => {
+    report.current = onScore;
+  });
 
   useEffect(() => {
     alive.current = true;
@@ -59,6 +63,7 @@ export function useLineRecorder() {
       if (prediction.pronunciation) {
         const result = prediction.pronunciation;
         setScores((previous) => ({ ...previous, [current.line]: result }));
+        report.current?.(current.line, result);
       } else {
         setMessage('Dịch vụ giọng nói hiện tại không chấm phát âm.');
       }

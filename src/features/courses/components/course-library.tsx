@@ -33,7 +33,8 @@ const icons = {
 const row = { flexDirection: 'row', gap: 8 } as const;
 type Entry = ReturnType<typeof orderedLessons>[number];
 
-export function CourseLibraryHome() {
+/** The video courses served by the backend. */
+export function CourseLibraryContent() {
   const router = useRouter();
   const query = useHomeData();
   const resume = useResumeLesson();
@@ -45,7 +46,7 @@ export function CourseLibraryHome() {
   const choices = courses.filter((course) => courseLevel(course) === level || (level === 'N5' && !courseLevel(course)));
   const active = choices.find((course) => course.id === resume?.courseId) ?? choices[0];
   return (
-    <StudyScreen title="Khóa học" hint="日本語のコース" largeTitle>
+    <>
       <LearnerLoadState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
       {active && <CourseHomeCard key={active.id} course={active} />}
       <StudyPills options={[...courseLevels]} current={level} onSelect={select} />
@@ -55,7 +56,7 @@ export function CourseLibraryHome() {
         <StudyLinkRow key={course.id} title={course.name} icon={icons.chapter} onPress={() => router.push(courseHref(course.id))} />
       ))}
       {active && <CourseContinue course={active} />}
-    </StudyScreen>
+    </>
   );
 }
 

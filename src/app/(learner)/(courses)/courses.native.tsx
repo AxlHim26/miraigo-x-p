@@ -1,1 +1,1 @@
-export { CourseLibraryHome as default } from '@/features/courses/components/course-library';
+export { CourseHub as default } from '@/features/tracks/components/course-hub';
