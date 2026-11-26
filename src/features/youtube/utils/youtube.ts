@@ -6,7 +6,7 @@ export const isChannelId = (value: string) => CHANNEL_ID.test(value);
 
 /** The shadowing screen of a video; the channel adds its playlist. */
 export const videoHref = (videoId: string, channelId?: string) =>
-  `/practice/youtube/${videoId}${channelId ? `?channelId=${channelId}` : ''}`;
+  `/videos/${videoId}${channelId ? `?channelId=${channelId}` : ''}`;
 
 export type TimedLine = { start: number; end: number };
 

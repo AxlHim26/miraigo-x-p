@@ -136,11 +136,26 @@ export const captionsSchema = z.object({
 });
 
 export const channelsSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), description: z.string(), captions: z.enum(['manual', 'auto']) }),
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    captions: z.enum(['manual', 'auto']),
+    category: z.enum(['podcast', 'daily', 'lesson', 'news']).default('daily'),
+    /** Approximate level, set by hand on the platform. */
+    level: z.enum(['N5-N4', 'N3-N2', 'N2-N1']).default('N5-N4'),
+  }),
 );
 
 export const channelVideosSchema = z.array(
-  z.object({ videoId: z.string(), title: z.string(), publishedAt: z.string(), thumbnailUrl: z.string() }),
+  z.object({
+    videoId: z.string(),
+    title: z.string(),
+    publishedAt: z.string(),
+    thumbnailUrl: z.string(),
+    views: z.number().nullish(),
+    isShort: z.boolean().default(false),
+  }),
 );
 
 export type Channel = z.infer<typeof channelsSchema>[number];

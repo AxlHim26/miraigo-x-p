@@ -186,7 +186,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
         />
       )}
       <View style={styles.toolbar}>
-        <Chip label="Về danh sách video" icon={backIcon} onPress={() => router.dismissTo('/practice/youtube' as Href)} />
+        <Chip label="Về danh sách video" icon={backIcon} onPress={() => router.dismissTo('/videos' as Href)} />
         <Chip label="Hiện phụ đề" text="Phụ đề" selected={subtitles} onPress={() => setSubtitles((value) => !value)} />
         <Chip label="Hiện bản dịch" text="Bản dịch" selected={translation && translated} disabled={!translated} onPress={() => setTranslation((value) => !value)} />
         <Chip label="Hiện furigana" text="Furigana" selected={furigana} onPress={() => setFurigana((value) => !value)} />
@@ -219,7 +219,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
           onToggle={() => setSubtitles((value) => !value)}
           onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
         />
-      ) : !channelId && <LearnerBack href={'/practice/youtube' as Href} label="Chọn video khác" />}
+      ) : !channelId && <LearnerBack href={'/videos' as Href} label="Chọn video khác" />}
       {watch.offer !== null && (
         <ResumeDialog position={watch.offer} onResume={watch.resume} onRestart={watch.restart} onClose={watch.dismiss} />
       )}

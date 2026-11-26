@@ -17,14 +17,16 @@ export const useChannels = () =>
     retry: 1,
   });
 
+export const channelVideosQuery = (channelId: string) => ({
+  queryKey: ['youtube', 'channel-videos', channelId],
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    (await requireClient()).youtubeChannelVideos(channelId, { signal }),
+  staleTime: 10 * 60_000,
+  retry: 1,
+});
+
 export const useChannelVideos = (channelId: string | undefined) =>
-  useQuery({
-    queryKey: ['youtube', 'channel-videos', channelId],
-    queryFn: async ({ signal }) => (await requireClient()).youtubeChannelVideos(channelId!, { signal }),
-    enabled: !!channelId,
-    staleTime: 10 * 60_000,
-    retry: 1,
-  });
+  useQuery({ ...channelVideosQuery(channelId ?? ''), enabled: !!channelId });
 
 export const useCaptions = (videoId: string) =>
   useQuery({

@@ -54,7 +54,7 @@ export function SpeakingHome() {
       </View>
       {Platform.OS !== 'web' && (
         <StudyLinkRow title="Shadowing YouTube" subtitle="Video từ kênh podcast tiếng Nhật, đọc theo từng câu" icon={speakingIcons.play}
-          onPress={() => router.push('/practice/youtube' as Href)} />
+          onPress={() => router.push('/videos' as Href)} />
       )}
       <StudyLinkRow title="Lịch luyện nói" subtitle="Hoạt động học trong tuần" icon={speakingIcons.calendar} onPress={() => router.push('/practice/plan')} />
       <StudyLinkRow title="Tiến độ luyện nói" icon={speakingIcons.chart} onPress={() => router.push('/practice/speaking/stats')} />

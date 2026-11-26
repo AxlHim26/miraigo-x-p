@@ -23,7 +23,7 @@ export function YouTubeHistoryScreen() {
       {ready && entries.length === 0 && (
         <>
           <ThemedText>Bạn chưa xem video nào.</ThemedText>
-          <LearnerControl label="Chọn video để shadowing" tone="accent" onPress={() => router.push('/practice/youtube' as Href)} />
+          <LearnerControl label="Chọn video để shadowing" tone="accent" onPress={() => router.push('/videos' as Href)} />
         </>
       )}
       {entries.map((entry) => (

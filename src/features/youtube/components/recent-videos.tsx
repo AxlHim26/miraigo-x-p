@@ -30,7 +30,7 @@ export function RecentVideos() {
         </View>
         <Pressable
           accessibilityRole="link"
-          onPress={() => router.push('/practice/youtube/history' as Href)}
+          onPress={() => router.push('/videos/history' as Href)}
           style={styles.all}>
           <ThemedText type="smallBold" style={styles.allText}>Xem tất cả ›</ThemedText>
         </Pressable>

@@ -1,5 +1,5 @@
 import { useImperativeHandle, useMemo, useRef, type Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { z } from 'zod';
 
@@ -36,6 +36,8 @@ type Props = {
   onSegmentEnd: () => void;
   onPlayingChange: (playing: boolean) => void;
   onError: (code: number) => void;
+  /** Replaces the default 16:9 shape. */
+  style?: StyleProp<ViewStyle>;
 };
 
 /** Uses YouTube's official IFrame Player API inside a WebView. */
@@ -78,7 +80,7 @@ window.playFrom = function (a) { if (!player || !player.seekTo) return; stopAt =
 window.pauseSegment = function () { stopAt = null; if (player) player.pauseVideo(); };
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
 
-export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onPlayingChange, onError }: Props) {
+export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onPlayingChange, onError, style }: Props) {
   const view = useRef<WebView<object>>(null);
   // `videoId` is interpolated into the page, so only a well-formed id is ever used.
   const source = useMemo(
@@ -106,7 +108,7 @@ export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onP
   }
 
   return (
-    <View style={styles.frame}>
+    <View style={[styles.frame, style]}>
       <WebView<object>
         ref={view}
         source={source}
