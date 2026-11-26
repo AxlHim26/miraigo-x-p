@@ -36,12 +36,14 @@ type Props = {
   onSegmentEnd: () => void;
   onPlayingChange: (playing: boolean) => void;
   onError: (code: number) => void;
+  /** Whether YouTube shows its control bar. */
+  controls?: boolean;
   /** Replaces the default 16:9 shape. */
   style?: StyleProp<ViewStyle>;
 };
 
 /** Uses YouTube's official IFrame Player API inside a WebView. */
-const page = (videoId: string) => `<!doctype html><html><head>
+const page = (videoId: string, controls: boolean) => `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000}</style></head>
 <body><div id="player"></div><script>
@@ -50,7 +52,7 @@ function send(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
 function onYouTubeIframeAPIReady() {
   player = new YT.Player('player', {
     videoId: '${videoId}',
-    playerVars: { playsinline: 1, rel: 0, origin: '${ORIGIN}' },
+    playerVars: { playsinline: 1, rel: 0, controls: ${controls ? 1 : 0}, origin: '${ORIGIN}' },
     events: {
       onReady: function () {
         var data = player.getVideoData ? player.getVideoData() : null;
@@ -80,12 +82,12 @@ window.playFrom = function (a) { if (!player || !player.seekTo) return; stopAt =
 window.pauseSegment = function () { stopAt = null; if (player) player.pauseVideo(); };
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
 
-export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onPlayingChange, onError, style }: Props) {
+export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onPlayingChange, onError, style, controls = true }: Props) {
   const view = useRef<WebView<object>>(null);
   // `videoId` is interpolated into the page, so only a well-formed id is ever used.
   const source = useMemo(
-    () => ({ html: page(isVideoId(videoId) ? videoId : ''), baseUrl: ORIGIN }),
-    [videoId],
+    () => ({ html: page(isVideoId(videoId) ? videoId : '', controls), baseUrl: ORIGIN }),
+    [videoId, controls],
   );
 
   useImperativeHandle(ref, () => ({

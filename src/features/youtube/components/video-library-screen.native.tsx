@@ -9,6 +9,7 @@ import {
   filterNames, filters, forYou, levelNames, levels, longVideos, matchesFilter, parseVideoLink, searchVideos,
   shelfForLevel, trending, type Filter, type LibraryVideo, type Level,
 } from '@/features/youtube/data/library';
+import { useFollowedChannels } from '@/features/youtube/hooks/use-followed-channels';
 import { useVideoLibrary } from '@/features/youtube/hooks/use-video-library';
 import { useWatchProgress } from '@/features/youtube/hooks/use-watch-progress';
 import { videoHref } from '@/features/youtube/utils/youtube';
@@ -46,6 +47,7 @@ function Shelves({ library }: { library: Library }) {
   const colors = useVideoColors();
   const { width } = useWindowDimensions();
   const { entries } = useWatchProgress();
+  const followed = useFollowedChannels(library.channels.map((channel) => channel.id));
   const [now] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -111,7 +113,7 @@ function Shelves({ library }: { library: Library }) {
             }}
           />
 
-          <Shelf title="Dành cho bạn" videos={forYou(videos, entries)} width={cardWidth} onAll={() => list('for-you')} />
+          <Shelf title="Dành cho bạn" videos={forYou(videos, entries, followed)} width={cardWidth} onAll={() => list('for-you')} />
           <Shelf title="Đang thịnh hành" videos={trending(videos, now)} width={cardWidth} onAll={() => list('trending')} />
           {levels.map((level: Level) => (
             <Shelf key={level} title={levelNames[level]} videos={shelfForLevel(videos, level)} width={cardWidth} onAll={() => list(level)} />

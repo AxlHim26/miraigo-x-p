@@ -6,12 +6,12 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { useLearnerPalette } from '@/components/ui/learner-glass';
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { studyColors } from '@/constants/study-colors';
+import { categoryColors } from '@/features/youtube/components/channel-avatar';
 import { categoryNames, formatViews, levelNames, videoImage, type LibraryVideo } from '@/features/youtube/data/library';
 import { timeAgo } from '@/features/youtube/utils/watch-progress';
 import { videoHref } from '@/features/youtube/utils/youtube';
 
 const eye = studySymbol('eye', 'visibility');
-const categoryColors = { podcast: '#8B7CF6', daily: '#10B981', lesson: '#F59E0B', news: '#EF4444' } as const;
 
 export const useVideoColors = () => studyColors[useLearnerPalette().dark ? 'dark' : 'light'];
 

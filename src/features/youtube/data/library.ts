@@ -50,14 +50,15 @@ export function trending(videos: readonly LibraryVideo[], now: number): LibraryV
   return varied(ranked, 2, SHELF);
 }
 
-/** Videos not watched yet, from the channels watched most recently first, then the newest of the rest. */
+/** Videos not watched yet: followed channels first, then those watched most recently, then the newest of the rest. */
 export function forYou(
   videos: readonly LibraryVideo[],
   watched: readonly { videoId: string; channelId?: string; updatedAt: number }[],
+  followed: readonly string[] = [],
 ): LibraryVideo[] {
   const seen = new Set(watched.map((entry) => entry.videoId));
   const channels = [...watched].sort((a, b) => b.updatedAt - a.updatedAt).flatMap((entry) => entry.channelId ?? []);
-  const order = [...new Set(channels)];
+  const order = [...new Set([...followed, ...channels])];
   const rank = (video: LibraryVideo) => {
     const index = order.indexOf(video.channelId);
     return index < 0 ? order.length : index;
