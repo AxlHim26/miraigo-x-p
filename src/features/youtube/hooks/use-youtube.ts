@@ -45,3 +45,21 @@ export const useFurigana = (text: string, enabled: boolean) =>
     staleTime: Infinity,
     retry: 1,
   });
+
+/** Pitch accent of a caption line or a word; results do not change, so they are cached. */
+export const useAccent = (text: string, enabled = true) =>
+  useQuery({
+    queryKey: ['youtube', 'accent', text],
+    queryFn: async ({ signal }) => (await requireClient()).accent(text, { signal }),
+    enabled: enabled && text.length <= 300,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const useDictionary = (term: string) =>
+  useQuery({
+    queryKey: ['youtube', 'dictionary', term],
+    queryFn: async ({ signal }) => (await requireClient()).lookup(term, { signal }),
+    staleTime: Infinity,
+    retry: false,
+  });

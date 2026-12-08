@@ -1,9 +1,12 @@
 import type { TextPart } from '@/features/youtube/utils/highlight';
 
-/** One word of the large subtitle: its text split into furigana parts, then the punctuation that follows it. */
-export type Word = { parts: TextPart[]; trailing: TextPart[] };
+/** What a tap on a word looks up. */
+export type LookupWord = { surface: string; lemma: string; pos: string };
 
-type Token = { surface: string; furigana?: TextPart[] | null };
+/** One word of the large subtitle: its text split into furigana parts, then the punctuation that follows it. */
+export type Word = { parts: TextPart[]; trailing: TextPart[]; lookup?: LookupWord };
+
+type Token = { surface: string; furigana?: TextPart[] | null; lemma?: string; pos?: string; isWord?: boolean };
 
 const PUNCTUATION = /^[、。！？!?,.…・「」『』（）()【】〜~\s]+$/;
 
@@ -15,7 +18,8 @@ export function toWords(tokens: readonly Token[]): Word[] {
   for (const token of tokens) {
     const parts = token.furigana ?? [{ text: token.surface, reading: null }];
     if (!PUNCTUATION.test(token.surface)) {
-      words.push({ parts, trailing: [] });
+      const lookup = token.isWord && token.lemma ? { surface: token.surface, lemma: token.lemma, pos: token.pos ?? '' } : undefined;
+      words.push({ parts, trailing: [], lookup });
       continue;
     }
     const previous = words.at(-1);

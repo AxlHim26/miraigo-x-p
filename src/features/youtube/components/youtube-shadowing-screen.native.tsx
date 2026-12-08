@@ -14,12 +14,13 @@ import { PlaylistPanel } from '@/features/youtube/components/playlist-panel';
 import { ResumeDialog } from '@/features/youtube/components/resume-dialog';
 import { SubtitlePanel } from '@/features/youtube/components/subtitle-panel';
 import { SubtitleStage } from '@/features/youtube/components/subtitle-stage';
+import { WordSheet } from '@/features/youtube/components/word-sheet';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/features/youtube/components/youtube-player.native';
 import { useLineRecorder } from '@/features/youtube/hooks/use-line-recorder';
 import { useWatchSession } from '@/features/youtube/hooks/use-watch-session';
 import { useCaptions, useChannels, useChannelVideos } from '@/features/youtube/hooks/use-youtube';
 import { lineProgress } from '@/features/youtube/utils/highlight';
-import { nextLoop, type Loop } from '@/features/youtube/utils/subtitles';
+import { nextLoop, type LookupWord, type Loop } from '@/features/youtube/utils/subtitles';
 import { activeLineIndex, isChannelId, isVideoId, videoHref } from '@/features/youtube/utils/youtube';
 import type { CaptionLine } from '@/integrations/ai/ai-client';
 
@@ -53,6 +54,8 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   const [selected, setSelected] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [furigana, setFurigana] = useState(true);
+  const [pitch, setPitch] = useState(false);
+  const [word, setWord] = useState<LookupWord | null>(null);
   const [translation, setTranslation] = useState(true);
   const [subtitles, setSubtitles] = useState(true);
   const [loop, setLoop] = useState<Loop>(null);
@@ -103,6 +106,14 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
       stopRepeating();
       replay.current = setTimeout(() => playRange(from, to), LOOP_PAUSE_MS);
     }
+  };
+
+  // The video waits while the learner reads about a word.
+  const lookUp = (tapped: LookupWord) => {
+    stopRepeating();
+    player.current?.pause();
+    setSelected(current);
+    setWord(tapped);
   };
 
   const toggleLoop = () => {
@@ -182,7 +193,9 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
           progress={current === active ? progress : 0}
           showFurigana={furigana}
           showTranslation={translation}
+          showAccent={pitch}
           translated={translated}
+          onWord={lookUp}
         />
       )}
       <View style={styles.toolbar}>
@@ -190,6 +203,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
         <Chip label="Hiện phụ đề" text="Phụ đề" selected={subtitles} onPress={() => setSubtitles((value) => !value)} />
         <Chip label="Hiện bản dịch" text="Bản dịch" selected={translation && translated} disabled={!translated} onPress={() => setTranslation((value) => !value)} />
         <Chip label="Hiện furigana" text="Furigana" selected={furigana} onPress={() => setFurigana((value) => !value)} />
+        <Chip label="Hiện âm nhấn" text="Âm nhấn" selected={pitch} onPress={() => setPitch((value) => !value)} />
       </View>
       {captions.isPending && <ActivityIndicator style={styles.notice} />}
       {captions.isError && (
@@ -220,6 +234,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
           onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
         />
       ) : !channelId && <LearnerBack href={'/videos' as Href} label="Chọn video khác" />}
+      {word && <WordSheet word={word} onClose={() => setWord(null)} />}
       {watch.offer !== null && (
         <ResumeDialog position={watch.offer} onResume={watch.resume} onRestart={watch.restart} onClose={watch.dismiss} />
       )}
