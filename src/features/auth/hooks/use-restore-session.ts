@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { env } from '@/core/config/env';
@@ -14,6 +14,7 @@ const CHECK_TIMEOUT_MS = 8_000;
  */
 export function useRestoreSession() {
   const [checking, setChecking] = useState(!env.demoMode);
+  const navigation = useNavigation();
 
   useEffect(() => {
     if (env.demoMode) return;
@@ -25,7 +26,8 @@ export function useRestoreSession() {
       try {
         if (!(await authStorage.getAccessToken())) return;
         await getCurrentUser(controller.signal).catch(() => undefined);
-        if (active && (await authStorage.getAccessToken())) router.replace('/');
+        // The form also stays mounted beneath a screen opened by a link, which must not be replaced.
+        if (active && (await authStorage.getAccessToken()) && navigation.isFocused()) router.replace('/');
       } catch {
         // Secure storage is unavailable: fall back to the sign-in form.
       } finally {
@@ -39,7 +41,7 @@ export function useRestoreSession() {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
+  }, [navigation]);
 
   return checking;
 }
