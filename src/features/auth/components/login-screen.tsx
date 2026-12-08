@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 
 import {
   AuthBrand,
@@ -11,6 +12,7 @@ import {
   AuthScreen,
 } from '@/features/auth/components/auth-screen';
 import { env } from '@/core/config/env';
+import { useRestoreSession } from '@/features/auth/hooks/use-restore-session';
 import { authenticate } from '@/features/auth/services/auth-service';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { ApiError } from '@/shared/utils/api-error';
@@ -25,11 +27,23 @@ export function LoginScreen() {
       router.replace('/');
     },
   });
+  const restoring = useRestoreSession();
+  const { expired } = useLocalSearchParams<{ expired?: string }>();
+
+  if (restoring) {
+    return (
+      <AuthScreen>
+        <AuthBrand />
+        <ActivityIndicator accessibilityLabel="Đang kiểm tra phiên đăng nhập" />
+      </AuthScreen>
+    );
+  }
 
   return (
     <AuthScreen>
       <AuthBrand />
       {env.demoMode && <AuthButton title="Mở bản demo" onPress={() => router.replace('/')} />}
+      {expired && !mutation.isError ? <AuthMessage message="Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." /> : null}
       {mutation.isError ? (
         <AuthMessage
           message={
