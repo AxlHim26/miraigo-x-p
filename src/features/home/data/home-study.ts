@@ -22,7 +22,7 @@ export const homeSymbols = {
 type Shortcut = { title: string; glyph: StudySymbol; href: Href };
 
 export const shortcuts = [
-  { title: 'Video', glyph: homeSymbols.video, href: '/courses' },
+  { title: 'Video', glyph: homeSymbols.video, href: '/videos' },
   { title: 'Từ vựng', glyph: homeSymbols.vocabulary, href: '/vocabulary' },
   { title: 'Ngữ pháp', glyph: homeSymbols.library, href: '/grammar' },
   { title: 'Luyện nghe', glyph: homeSymbols.listening, href: '/practice/listening' },

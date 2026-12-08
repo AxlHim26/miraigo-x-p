@@ -82,7 +82,7 @@ function StatisticsContent() {
 }
 
 export function LearnerProgressScreen() {
-  return <StudyScreen title="Tiến độ" largeTitle><ProgressOverview /></StudyScreen>;
+  return <StudyScreen title="Tiến độ" back="/" largeTitle><ProgressOverview /></StudyScreen>;
 }
 
 function ProgressOverview() {

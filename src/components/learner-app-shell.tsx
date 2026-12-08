@@ -25,6 +25,8 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
   const immersive = shouldHideLearnerTabs(pathname);
   const hasScreenHeader = pathname === '/' || pathname === '/progress'
     || /^\/(?:vocabulary|grammar|courses|account|settings)(?:\/|$)/.test(pathname)
+    // The video pages draw their own header; a video being studied and the history keep the app's.
+    || /^\/videos(?:$|\/(?:shorts|channel|list)(?:\/|$))/.test(pathname)
     || /^\/practice(?:$|\/(?:listening|reading|speaking|chat|ai-dialogue|catalog|drill|plan|review|saved|reading-quiz)(?:\/|$))/.test(pathname);
   const colors = studyColors[palette.dark ? 'dark' : 'light'];
 

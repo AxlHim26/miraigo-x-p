@@ -15,7 +15,8 @@ import { orderedLessons } from '@/features/courses/utils/course-outline';
 import { dailyExercises, homeSymbols, shortcuts } from '@/features/home/data/home-study';
 import { useDailyStudy } from '@/features/home/hooks/use-daily-study';
 import { useHomeData } from '@/features/home/hooks/use-home-data';
-import { studyWeek, useStudyTime } from '@/features/home/hooks/use-study-time';
+import { ProgressCard } from '@/features/home/components/progress-card';
+import { RecentVideos } from '@/features/youtube/components/recent-videos';
 
 function cardStyle(colors: StudyColors) {
   return { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 5px 14px ${colors.shadow}` };
@@ -82,25 +83,9 @@ export function HomeDashboard() {
           <View style={styles.courseNext}><StudyIcon name={homeSymbols.next} color={studyColors.light.icon} size={17} /></View>
         </Pressable>
 
-        <View style={styles.row}>
-          <View style={[styles.stat, card]}>
-            <StudyIcon name={homeSymbols.flame} color={colors.icon} size={26} />
-            <View style={styles.statCopy}>
-              <Text style={[styles.statNumber, { color: colors.title }]}>{study.available ? `${study.streak} ngày` : '—'}</Text>
-              <Text style={[styles.statLabel, { color: colors.secondary }]}>Học liên tiếp</Text>
-            </View>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Xem mục tiêu hôm nay"
-            style={({ pressed }) => [styles.stat, card, pressed && styles.pressed]} onPress={() => setShowPlan(true)}>
-            <StudyIcon name={homeSymbols.goal} color={colors.icon} size={26} />
-            <View style={styles.statCopy}>
-              <Text style={[styles.statNumber, { color: colors.title }]}>{study.available ? `${study.completed.length}/${dailyExercises.length} bài` : '—'}</Text>
-              <Text style={[styles.statLabel, { color: colors.secondary }]}>Mục tiêu hôm nay</Text>
-            </View>
-          </Pressable>
-        </View>
+        <ProgressCard colors={colors} study={study} onGoal={() => setShowPlan(true)} />
 
-        <StudyTimeChart colors={colors} />
+        <RecentVideos />
 
         <View style={styles.shortcuts}>
           {rows.map((row) => (
@@ -157,37 +142,6 @@ export function HomeDashboard() {
   );
 }
 
-function StudyTimeChart({ colors }: { colors: StudyColors }) {
-  const { days } = useStudyTime();
-  const [previous, setPrevious] = useState(false);
-  const week = studyWeek(days, previous);
-  const max = Math.max(60, ...week.map((day) => day.seconds));
-  return (
-    <View style={[styles.chart, cardStyle(colors)]}>
-      <View style={styles.chartHeading}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.title }]}>Thời gian học</Text>
-        <Pressable accessibilityRole="button" accessibilityHint="Đổi tuần hiển thị" onPress={() => setPrevious((value) => !value)}
-          style={[styles.week, { backgroundColor: colors.iconFill }]}>
-          <Text style={[styles.weekLabel, { color: colors.text }]}>{previous ? 'Tuần trước' : 'Tuần này'}</Text>
-          <StudyIcon name={homeSymbols.down} color={colors.icon} size={12} />
-        </Pressable>
-      </View>
-      <View style={styles.chartBars}>
-        {week.map(({ label, seconds }) => (
-          <View key={label} accessible accessibilityLabel={`${label}, ${Math.floor(seconds / 60)} phút học`} style={styles.chartDay}>
-            <View style={[styles.bar, {
-              height: seconds > 0 ? Math.max(4, seconds / max * 47) : 2,
-              backgroundColor: seconds > 0 ? colors.icon : colors.track,
-              opacity: seconds > 0 ? 0.7 : 1,
-            }]} />
-            <Text style={[styles.dayLabel, { color: colors.secondary }]}>{label}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingTop: 13, paddingHorizontal: 17, paddingBottom: 24, gap: 13 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 4, paddingBottom: 3 },
@@ -207,19 +161,7 @@ const styles = StyleSheet.create({
   percent: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   courseNext: { width: 37, height: 37, backgroundColor: '#F3F7FB', borderRadius: 19, justifyContent: 'center', alignItems: 'center' },
   row: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 10, minHeight: 64, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth },
-  statCopy: { flexShrink: 1, gap: 1 },
-  statNumber: { fontSize: 17, fontWeight: '800' },
-  statLabel: { fontSize: 12 },
-  chart: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 13, gap: 9 },
-  chartHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
   sectionTitle: { fontSize: 16, fontWeight: '800' },
-  week: { minHeight: 29, borderRadius: 15, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  weekLabel: { fontSize: 12, fontWeight: '600' },
-  chartBars: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 66 },
-  chartDay: { flex: 1, gap: 6, alignItems: 'center' },
-  bar: { width: 17, borderRadius: 5 },
-  dayLabel: { fontSize: 11, fontWeight: '600' },
   shortcuts: { gap: 10 },
   shortcut: { flex: 1, minWidth: 0, minHeight: 73, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 3, paddingVertical: 8, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
   shortcutLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center' },

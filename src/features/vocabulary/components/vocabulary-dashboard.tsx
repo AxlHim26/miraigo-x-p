@@ -1,115 +1,21 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { LearnerLoadState } from '@/components/ui/learner-detail';
-import { StudyIcon } from '@/components/ui/study-icon';
-import { studyColors } from '@/constants/study-colors';
 import {
-  StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors,
+  StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors,
 } from '@/components/ui/study-screen';
-import { VocabularyRow, vocabularyArt, vocabularyIcons } from '@/features/vocabulary/components/vocabulary-ui';
-import { vocabularyDay, vocabularyFilters, vocabularySessionHref, wordsForFilter, wordsMatching, type VocabularyFilter } from '@/features/vocabulary/data/vocabulary-study';
+import { VocabularyRow, vocabularyIcons } from '@/features/vocabulary/components/vocabulary-ui';
+import { vocabularyFilters, vocabularySessionHref, wordsForFilter, wordsMatching, type VocabularyFilter } from '@/features/vocabulary/data/vocabulary-study';
 import {
   useVocabularyFavorites, useVocabularyProgress, useVocabularyWords, vocabularyLevels, type VocabularyLevel,
 } from '@/features/vocabulary/hooks/use-vocabulary-data';
 import { parseRouteId } from '@/shared/utils/route-id';
 
 const root = '/vocabulary';
-const shortcuts = [
-  { label: 'Học mới', mode: 'new', icon: vocabularyIcons.plus },
-  { label: 'Ôn tập', mode: 'due', icon: vocabularyIcons.repeat },
-  { label: 'Flashcard', mode: 'flashcard', icon: vocabularyIcons.flashcards },
-  { label: 'Bài tập', mode: 'quiz', icon: vocabularyIcons.target },
-] as const;
 
-export function VocabularyDashboard() {
-  const [searching, setSearching] = useState(false);
-  return (
-    <StudyScreen title="Từ vựng" largeTitle
-      action={<StudyIconButton icon={vocabularyIcons.search} label={searching ? 'Đóng tìm kiếm' : 'Tìm từ vựng'}
-        selected={searching} onPress={() => setSearching((open) => !open)} />}>
-      {searching ? <VocabularySearch /> : <VocabularyOverview />}
-    </StudyScreen>
-  );
-}
-
-function VocabularyOverview() {
-  const router = useRouter();
-  const colors = useStudyColors();
-  const data = useVocabularyWords(undefined, undefined, false);
-  const { progress } = useVocabularyProgress();
-  const [today] = useState(vocabularyDay);
-  const active = vocabularyLevels.find((level) => {
-    const atLevel = data.courses.filter((course) => course.level?.toUpperCase() === level);
-    return atLevel.length > 0;
-  });
-  const levelCourses = data.courses.filter((course) => !active || course.level?.toUpperCase() === active);
-  const levelIds = new Set(levelCourses.map((course) => course.id));
-  const total = levelCourses.reduce((sum, course) => sum + course.totalWords, 0);
-  const learned = progress.data?.filter((entry) => levelIds.has(entry.courseId)).length;
-  const fraction = data.catalog.isSuccess && !data.catalog.hasNextPage && total > 0 && learned !== undefined
-    ? Math.min(1, learned / total) : null;
-  const todayCount = progress.data?.filter((entry) => entry.createdAt?.slice(0, 10) === today).length;
-  const openTopics = () => router.push({ pathname: '/vocabulary/topics', params: { ...(active ? { level: active } : {}) } });
-
-  return (
-    <>
-      <Pressable accessibilityRole="link" accessibilityLabel="Mở thư viện từ vựng" onPress={openTopics}
-        style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
-        <Image accessible={false} source={vocabularyArt} contentFit="cover" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.overlay} />
-        <View style={styles.heroText}>
-          <Text style={styles.heroTitle}>{active ?? 'Từ vựng'}</Text>
-          <Text style={styles.heroCopy}>{fraction !== null ? `Đang học · ${Math.round(fraction * 100)}%` : 'Lộ trình từ vựng JLPT'}</Text>
-          <View style={styles.heroTrack}><View style={[styles.heroFill, { width: `${(fraction ?? 0) * 100}%` }]} /></View>
-        </View>
-        <View style={styles.heroNext}><StudyIcon name={vocabularyIcons.next} color={studyColors.light.icon} size={18} /></View>
-      </Pressable>
-      <View style={styles.shortcuts}>
-        {shortcuts.map((item) => (
-          <Pressable accessibilityRole="link" onPress={() => item.mode === 'due' ? router.push('/vocabulary/review') : router.push(vocabularySessionHref(item.mode, active))}
-            key={item.mode} style={({ pressed }) => [styles.shortcut, {
-              backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 3px 8px ${colors.shadow}`, opacity: pressed ? 0.65 : 1,
-            }]}>
-            <StudyIcon name={item.icon} color={colors.icon} size={23} />
-            <Text style={[styles.shortcutLabel, { color: colors.text }]}>{item.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.sectionHeading}>
-        <StudyText heading>Hôm nay</StudyText>
-        <Pressable accessibilityRole="link" hitSlop={6} onPress={openTopics} style={styles.inline}>
-          <Text style={{ color: colors.secondary, fontSize: 13 }}>Xem tất cả</Text>
-          <StudyIcon name={vocabularyIcons.next} color={colors.icon} size={12} />
-        </Pressable>
-      </View>
-      <Pressable accessibilityRole="link" accessibilityLabel="Học từ mới hôm nay" onPress={() => router.push(vocabularySessionHref('new', active))}>
-        <StudyPanel style={styles.daily}>
-          <View style={[styles.dailyIcon, { backgroundColor: colors.iconFill }]}>
-            <StudyIcon name={vocabularyIcons.book} color={colors.icon} size={23} />
-          </View>
-          <View style={styles.dailyText}>
-            <Text style={[styles.wordTitle, { color: colors.title }]}>Học 20 từ mới</Text>
-            <Text style={[styles.small, { color: colors.secondary }]}>Mục tiêu từ vựng hôm nay</Text>
-            <StudyProgressBar fraction={Math.min(1, (todayCount ?? 0) / 20)} />
-          </View>
-          <StudyRing size={52} progress={(todayCount ?? 0) / 20}>
-            <Text style={[styles.small, { color: colors.title }]}>{todayCount === undefined ? '—' : `${todayCount}/20`}</Text>
-          </StudyRing>
-        </StudyPanel>
-      </Pressable>
-      <VocabularyRow icon={vocabularyIcons.book} title="Bảng chữ" subtitle="Hiragana và Katakana" onPress={() => router.push('/kana')} />
-      <VocabularyRow icon={vocabularyIcons.list} title="Hán tự" subtitle="Tra cứu và ôn chữ Kanji" onPress={() => router.push('/kanji')} />
-      <VocabularyRow icon={vocabularyIcons.chart} title="Thống kê từ vựng" onPress={() => router.push('/vocabulary/stats')} />
-      <VocabularyRow icon={vocabularyIcons.topic} title="Bộ từ cá nhân và cộng đồng" onPress={() => router.push('/vocabulary/sets')} />
-      {data.error && <LearnerLoadState pending={false} error={data.error} retry={data.retry} />}
-    </>
-  );
-}
-
-function VocabularySearch() {
+export function VocabularySearch() {
   const colors = useStudyColors();
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(24);
@@ -222,25 +128,6 @@ function WordsList({ words }: { words: ReturnType<typeof useVocabularyWords>['wo
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 22, minHeight: 143, padding: 15, flexDirection: 'row', alignItems: 'flex-end', gap: 14, overflow: 'hidden', backgroundColor: '#547998' },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(31,66,106,0.42)', backgroundImage: 'linear-gradient(180deg, rgba(31,66,106,0.12), rgba(25,55,83,0.78))' },
-  heroText: { flex: 1, gap: 5, minWidth: 0 },
-  heroTitle: { color: '#FFFFFF', fontSize: 31, fontWeight: '800' },
-  heroCopy: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  heroTrack: { width: '92%', height: 8, backgroundColor: '#FFFFFF50', borderRadius: 10, overflow: 'hidden', marginTop: 4 },
-  heroFill: { height: '100%', borderRadius: 10, backgroundColor: '#FFFFFF' },
-  heroNext: { width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F9FF' },
-  shortcuts: { flexDirection: 'row', gap: 7 },
-  shortcut: { flex: 1, minWidth: 0, minHeight: 70, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 3 },
-  shortcutLabel: { textAlign: 'center', fontSize: 12, fontWeight: '600' },
-  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 },
-  inline: { flexDirection: 'row', gap: 3, alignItems: 'center', minHeight: 26 },
-  daily: { flexDirection: 'row', alignItems: 'center', minHeight: 76 },
-  dailyIcon: { width: 42, height: 42, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  dailyText: { flex: 1, minWidth: 0, gap: 4 },
-  wordTitle: { fontSize: 15, fontWeight: '800' },
-  small: { fontSize: 12, fontWeight: '500' },
   rows: { gap: 7 },
-  pressed: { opacity: 0.72 },
   search: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 13, fontSize: 15, minHeight: 47 },
 });
