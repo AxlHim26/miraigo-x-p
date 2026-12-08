@@ -53,6 +53,8 @@ function ProfileAvatar({ avatar, size = 68 }: { avatar: string; size?: number })
   );
 }
 
+const reviewIcon = studySymbol('checkmark.seal', 'fact_check');
+
 export function ProfileHome() {
   const router = useRouter();
   const profile = useLearnerProfile();
@@ -70,6 +72,10 @@ export function ProfileHome() {
           <StudyChevron />
         </Pressable>
       </StudyPanel>
+      {profile.user.data?.role === 'LECTURER' && (
+        <StudyLinkRow title="Duyệt đề thi" subtitle="Dành cho giảng viên tiếng Nhật" icon={reviewIcon}
+          onPress={() => router.push('/account/review' as Href)} />
+      )}
       <StudyCover title={profile.data.currentLevel} subtitle="Cấp độ hiện tại" onPress={() => router.push('/account/learning')} />
       {[profileLinks.slice(0, 3), profileLinks.slice(3)].map((links, index) => (
         <View key={index} style={styles.row}>
