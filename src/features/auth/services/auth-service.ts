@@ -12,6 +12,7 @@ export type CurrentUser = {
   id: number;
   username: string;
   email: string;
+  role?: 'USER' | 'ADMIN' | 'LECTURER';
 };
 
 export async function getCurrentUser(signal?: AbortSignal) {
