@@ -1,6 +1,7 @@
 import { env } from '@/core/config/env';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { createLocalSession } from '@/integrations/auth/local-session';
+import { notifySessionExpired } from '@/integrations/auth/session-events';
 import type { ApiEnvelope, ApiRequestOptions } from '@/shared/types/api';
 import { ApiError } from '@/shared/utils/api-error';
 
@@ -90,11 +91,13 @@ export const apiResponse = async (
     } catch {
       // Expired or unavailable refresh cookie: clear the local access token below.
     }
+    const hadSession = Boolean(await authStorage.getAccessToken());
     await authStorage.clear();
     if (env.autoLogin) {
       await createLocalSession();
       return apiResponse(path, options, transport, true);
     }
+    if (hadSession) notifySessionExpired();
   }
 
   if (!response.ok) {
