@@ -24,5 +24,5 @@ export function shouldHideLearnerTabs(pathname: string) {
 
 /** The exam and its result and review draw their own dark bars, so the app header is left out there. */
 export function isJlptAttemptPath(pathname: string) {
-  return /^\/practice\/jlpt\/attempt\/[^/]+/.test(pathname);
+  return /^\/practice\/jlpt\//.test(pathname);
 }

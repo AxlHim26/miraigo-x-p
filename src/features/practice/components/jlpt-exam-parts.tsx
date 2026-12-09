@@ -1,14 +1,11 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { useLearnerPalette } from '@/components/ui/learner-glass';
+import { InkButton, TickBar, Txt } from '@/features/practice/components/jlpt-ui';
 import { RubyText, TextTools } from '@/features/practice/components/ruby-text';
+import { CIRCLED, useJlptTheme } from '@/features/practice/theme/jlpt-theme';
 import { stripRuby } from '@/features/practice/utils/ruby';
 
-export const NAVY = '#1E293B';
-export const AMBER = '#F59E0B';
 const WARNING_SECONDS = 5 * 60;
 
 /** Seconds as m:ss, or h:mm:ss for an hour or more. */
@@ -20,170 +17,63 @@ export function formatClock(seconds: number) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-/** The dark bar at the top of every exam screen: a back control, a title, and whatever sits on the right. */
-export function ExamBar({ onBack, backLabel, backHint, title, badge, glyph = '✕', children }: {
-  onBack: () => void; backLabel: string; backHint?: string; title: string; badge?: string; glyph?: string; children?: ReactNode;
-}) {
-  return (
-    <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel={backLabel} accessibilityHint={backHint} onPress={onBack} style={styles.back} hitSlop={8}>
-        <ThemedText style={styles.backGlyph}>{glyph}</ThemedText>
-        <ThemedText type="small" style={styles.mutedOnNavy}>{backLabel}</ThemedText>
-      </Pressable>
-      <View style={styles.barTitle}>
-        <ThemedText type="smallBold" style={styles.onNavy} numberOfLines={2}>{title}</ThemedText>
-        {badge ? <View style={styles.badge}><ThemedText type="smallBold" style={styles.onNavy}>{badge}</ThemedText></View> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** Time left in the open section (the one that matters), with the whole exam under it. */
-export function TimerPill({ sectionLeft, left }: { sectionLeft?: number; left: number }) {
+/** The clock, in large serif numerals: the open section's time, and the whole exam's beneath it. It turns vermilion in the last five minutes. */
+export function ExamTimer({ sectionLeft, left }: { sectionLeft?: number; left: number }) {
   const shown = sectionLeft ?? left;
   const urgent = shown <= WARNING_SECONDS;
   return (
-    <View accessible accessibilityLabel={`Còn lại ${formatClock(shown)}${sectionLeft !== undefined ? `, cả bài còn ${formatClock(left)}` : ''}`}
-      style={[styles.timer, urgent && { borderColor: AMBER }]}>
-      <ThemedText style={[styles.timerValue, { color: urgent ? AMBER : '#FFFFFF' }]}>⏱ {formatClock(shown)}</ThemedText>
-      <ThemedText type="small" style={styles.mutedOnNavy}>{sectionLeft !== undefined ? `Cả bài ${formatClock(left)}` : 'Còn lại'}</ThemedText>
+    <View accessible accessibilityLabel={`Còn lại ${formatClock(shown)}${sectionLeft !== undefined ? `, cả bài còn ${formatClock(left)}` : ''}`} style={styles.timer}>
+      <Txt serif size={28} weight="700" color={urgent ? 'shu' : 'ink'} style={styles.numerals}>{formatClock(shown)}</Txt>
+      <Txt size={11} color="soft" weight="600">{sectionLeft !== undefined ? `CẢ BÀI ${formatClock(left)}` : 'CÒN LẠI'}</Txt>
     </View>
   );
 }
 
-export function SubmitButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[styles.submit, disabled && { opacity: 0.5 }]}>
-      <ThemedText type="smallBold" style={styles.onAmber}>{label}</ThemedText>
-    </Pressable>
-  );
-}
-
-/** Where the learner is in the section: the part, the question count, flags, and a progress bar. */
-export function ExamSubBar({ sectionTitle, index, total, answered, flagged }: {
-  sectionTitle: string; index: number; total: number; answered: number; flagged: number;
+/** Which part and question the learner is on, with a tick per question beneath. */
+export function QuestionHeader({ sectionTitle, answered, flagged, current, total }: {
+  sectionTitle: string; answered: readonly boolean[]; flagged: readonly boolean[]; current: number; total: number;
 }) {
-  const palette = useLearnerPalette();
+  const done = answered.filter(Boolean).length;
   return (
-    <View style={[styles.sub, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
-      <View style={styles.subRow}>
-        <ThemedText type="smallBold" style={styles.subTitle} numberOfLines={2}>{sectionTitle}</ThemedText>
-        <View style={styles.subCount}>
-          <ThemedText type="smallBold">Câu {index + 1} / {total}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary"> (Đã làm {answered} câu)</ThemedText>
-          {flagged > 0 && (
-            <View style={styles.flagChip}><ThemedText type="smallBold" style={styles.flagText}>🚩 {flagged}</ThemedText></View>
-          )}
-        </View>
+    <View style={styles.header}>
+      <View style={styles.headerRow}>
+        <Txt serif size={17} weight="700" style={styles.headerTitle} numberOfLines={2}>{sectionTitle}</Txt>
+        <Txt size={13} color="soft" weight="600">Câu {current + 1}/{total} · đã làm {done}{flagged.some(Boolean) ? ` · ⚑ ${flagged.filter(Boolean).length}` : ''}</Txt>
       </View>
-      <ProgressBar label="Số câu đã làm" value={answered} max={total} />
+      <TickBar answered={answered} current={current} flagged={flagged} />
     </View>
   );
 }
 
-export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
-  const palette = useLearnerPalette();
-  const share = max > 0 ? Math.min(1, value / max) : 0;
+/** The reading passage: no box, a margin rule at its left like a quotation in a book, with the reading tools above. */
+export function PassageBlock({ text }: { text?: string | null }) {
+  const t = useJlptTheme();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: value }}
-      style={[styles.track, { backgroundColor: palette.selection }]}>
-      <View style={[styles.fill, { backgroundColor: '#2563EB', width: `${share * 100}%` }]} />
-    </View>
-  );
-}
-
-/** The bar that stays at the bottom: previous, flag, the question list, next. */
-export function ExamBottomBar({ onPrev, onNext, onFlag, onList, canPrev, canNext, flagged, position, disabled }: {
-  onPrev: () => void; onNext: () => void; onFlag: () => void; onList: () => void;
-  canPrev: boolean; canNext: boolean; flagged: boolean; position: string; disabled?: boolean;
-}) {
-  const palette = useLearnerPalette();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.bottom, { backgroundColor: palette.surface, borderTopColor: palette.border, paddingBottom: Math.max(10, insets.bottom) }]}>
-      <BarButton label="◀ Trước" accessibilityLabel="Câu trước" disabled={!canPrev || disabled} onPress={onPrev} />
-      <BarButton label={flagged ? '🚩 Bỏ dấu' : '🚩 Đánh dấu'} accessibilityLabel={flagged ? 'Bỏ đánh dấu' : 'Đánh dấu câu'} selected={flagged} onPress={onFlag} />
-      <BarButton label={`⊞ ${position}`} accessibilityLabel={`Danh sách câu, đang ở ${position}`} onPress={onList} />
-      <BarButton label="Sau ▶" accessibilityLabel="Câu sau" primary disabled={!canNext || disabled} onPress={onNext} />
-    </View>
-  );
-}
-
-export function BarButton({ label, accessibilityLabel, onPress, disabled, primary, selected }: {
-  label: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean; primary?: boolean; selected?: boolean;
-}) {
-  const palette = useLearnerPalette();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress}
-      style={[styles.barButton, {
-        backgroundColor: primary ? '#2563EB' : selected ? palette.selection : palette.background,
-        borderColor: primary ? '#2563EB' : selected ? AMBER : palette.border,
-      }, disabled && { opacity: 0.4 }]}>
-      <ThemedText type="smallBold" style={{ color: primary ? '#FFFFFF' : palette.text }} numberOfLines={1}>{label}</ThemedText>
-    </Pressable>
-  );
-}
-
-/** A sheet that rises from the bottom over the exam; tapping outside closes it. */
-export function BottomSheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const palette = useLearnerPalette();
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Đóng" style={styles.scrim} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: palette.surface, paddingBottom: Math.max(16, insets.bottom) }]}>
-        <ThemedText type="smallBold" style={styles.sheetTitle}>{title}</ThemedText>
-        <ScrollView contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
-      </View>
-    </Modal>
-  );
-}
-
-/** One chip per question: answered ones are filled, flagged ones carry a mark, the current one is outlined. */
-export function QuestionPalette({ answered, flagged, current, onSelect }: {
-  answered: readonly boolean[];
-  flagged: readonly boolean[];
-  current: number;
-  onSelect: (index: number) => void;
-}) {
-  const palette = useLearnerPalette();
-  return (
-    <View style={styles.palette}>
-      {answered.map((done, index) => {
-        const active = index === current;
-        const state = [done ? 'đã trả lời' : 'chưa trả lời', flagged[index] ? 'đã đánh dấu' : ''].filter(Boolean).join(', ');
-        return (
-          <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Câu ${index + 1}, ${state}`} accessibilityState={{ selected: active }}
-            onPress={() => onSelect(index)}
-            style={[styles.cell, {
-              backgroundColor: done ? '#2563EB' : palette.background,
-              borderColor: active ? AMBER : done ? '#2563EB' : palette.border,
-              borderWidth: active ? 2 : StyleSheet.hairlineWidth,
-            }]}>
-            <ThemedText type="smallBold" style={{ color: done ? '#FFFFFF' : palette.text }}>{index + 1}</ThemedText>
-            {flagged[index] && <View style={[styles.flag, { backgroundColor: palette.danger }]} />}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/** The reading passage on a paper-toned card, with the reading tools above it. */
-export function PassageCard({ text }: { text?: string | null }) {
-  const palette = useLearnerPalette();
-  return (
-    <View style={[styles.paper, { backgroundColor: palette.dark ? '#2B2A27' : '#FAF8F5', borderColor: palette.dark ? '#3D3A34' : '#EDE7DD' }]}>
+    <View style={styles.passage}>
       <TextTools />
-      {text ? <RubyText text={text} style={styles.passageText} /> : null}
+      {text ? (
+        <View style={[styles.passageBody, { borderLeftColor: t.ink }]}>
+          <RubyText text={text} style={styles.passageText} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
-/** An answer choice: the whole card is the target; the chosen one is marked by colour, a check and its label. */
-export function OptionCard({ optionKey, text, selected, disabled, struck, onPress, onLongPress }: {
+/** 問 18 and the question: the number large in vermilion, the stem in serif. */
+export function QuestionStem({ number, prompt }: { number: number; prompt: string }) {
+  return (
+    <View style={styles.stem}>
+      <Txt serif size={30} weight="800" color="shu" style={styles.stemNo}>問{number}</Txt>
+      <View style={styles.stemText}><RubyText text={prompt} style={styles.promptText} /></View>
+    </View>
+  );
+}
+
+/** An answer, printed as on the paper: a circled numeral, then the text, between hairlines. Chosen: the numeral is stamped in vermilion. */
+export function OptionRow({ optionKey, index, text, selected, disabled, struck, onPress, onLongPress }: {
   optionKey: string;
+  index: number;
   text: string;
   selected: boolean;
   disabled?: boolean;
@@ -192,62 +82,94 @@ export function OptionCard({ optionKey, text, selected, disabled, struck, onPres
   onPress: () => void;
   onLongPress?: () => void;
 }) {
-  const palette = useLearnerPalette();
-  const info = palette.dark ? '#172554' : '#EFF6FF';
+  const t = useJlptTheme();
   return (
     <Pressable accessibilityRole="radio" accessibilityLabel={`${optionKey}. ${stripRuby(text)}${struck ? ', đã loại trừ' : ''}`} accessibilityState={{ selected, disabled }}
       accessibilityHint="Chạm giữ để loại trừ đáp án" disabled={disabled} onPress={onPress} onLongPress={onLongPress}
-      style={({ pressed }) => [styles.option, {
-        backgroundColor: selected ? info : palette.surface,
-        borderColor: selected ? '#2563EB' : palette.border,
-        borderWidth: selected ? 2 : 1,
-      }, pressed && !disabled && styles.pressed]}>
-      <View style={[styles.optionNo, { backgroundColor: selected ? '#2563EB' : 'transparent', borderColor: selected ? '#2563EB' : palette.border }]}>
-        <ThemedText type="smallBold" style={{ color: selected ? '#FFFFFF' : palette.text }}>{selected ? '✓' : optionKey}</ThemedText>
-      </View>
-      <View style={styles.optionBody}>
-        <View style={struck ? styles.struck : undefined}><RubyText text={text} style={styles.optionText} /></View>
-        {selected && <ThemedText type="small" style={{ color: '#2563EB' }}>Đã chọn</ThemedText>}
+      style={({ pressed }) => [styles.option, { borderBottomColor: t.rule, backgroundColor: selected ? t.paperDeep : 'transparent' }, pressed && !disabled && { opacity: 0.6 }]}>
+      {selected && <View style={[styles.optionMark, { backgroundColor: t.shu }]} />}
+      {selected
+        ? <View style={[styles.stamp, { backgroundColor: t.shu }]}><Txt serif size={17} weight="800" color="onInk">{optionKey}</Txt></View>
+        : <Txt serif size={30} weight="400" style={styles.circled}>{CIRCLED[index] ?? optionKey}</Txt>}
+      <View style={[styles.optionText, struck && { opacity: 0.35 }]}>
+        <RubyText text={text} style={styles.optionTextStyle} />
+        {struck && <View style={[styles.strike, { backgroundColor: t.ink }]} />}
       </View>
     </Pressable>
   );
 }
 
+/** Kept at the bottom: previous, flag, the list of questions, and next as the one solid control. */
+export function ExamBottomBar({ onPrev, onNext, onFlag, onList, canPrev, canNext, flagged, position, disabled }: {
+  onPrev: () => void; onNext: () => void; onFlag: () => void; onList: () => void;
+  canPrev: boolean; canNext: boolean; flagged: boolean; position: string; disabled?: boolean;
+}) {
+  const t = useJlptTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.bottom, { backgroundColor: t.paper, borderTopColor: t.ink, paddingBottom: Math.max(12, insets.bottom) }]}>
+      <TextControl label="← Trước" accessibilityLabel="Câu trước" disabled={!canPrev || disabled} onPress={onPrev} />
+      <TextControl label={flagged ? '⚑ Bỏ dấu' : '⚑ Đánh dấu'} accessibilityLabel={flagged ? 'Bỏ đánh dấu' : 'Đánh dấu câu'} active={flagged} onPress={onFlag} />
+      <TextControl label={`☰ ${position}`} accessibilityLabel={`Danh sách câu, đang ở ${position}`} onPress={onList} />
+      <InkButton solid label="Sau →" disabled={!canNext || disabled} onPress={onNext} style={styles.next} />
+    </View>
+  );
+}
+
+export function TextControl({ label, accessibilityLabel, onPress, disabled, active }: {
+  label: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean; active?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, selected: active }} disabled={disabled} onPress={onPress}
+      hitSlop={6} style={[styles.control, disabled && { opacity: 0.3 }]}>
+      <Txt size={14} weight="700" color={active ? 'shu' : 'ink'} numberOfLines={1}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+/** One chip per question for the sheet: stamped when answered, outlined in vermilion when current. */
+export function QuestionGrid({ answered, flagged, current, onSelect }: {
+  answered: readonly boolean[]; flagged: readonly boolean[]; current: number; onSelect: (index: number) => void;
+}) {
+  const t = useJlptTheme();
+  return (
+    <View style={styles.grid}>
+      {answered.map((done, index) => (
+        <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Câu ${index + 1}, ${done ? 'đã trả lời' : 'chưa trả lời'}${flagged[index] ? ', đã đánh dấu' : ''}`}
+          accessibilityState={{ selected: index === current }} onPress={() => onSelect(index)}
+          style={[styles.cell, { backgroundColor: done ? t.ink : 'transparent', borderColor: index === current ? t.shu : t.rule, borderWidth: index === current ? 2.5 : 1 }]}>
+          <Txt serif size={17} weight="700" style={{ color: done ? t.onInk : t.ink }}>{index + 1}</Txt>
+          {flagged[index] && <View style={[styles.cellFlag, { backgroundColor: t.shu }]} />}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  bar: { backgroundColor: NAVY, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingBottom: 10, paddingTop: 4 },
-  back: { alignItems: 'center', minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backGlyph: { color: '#FFFFFF', fontSize: 20, lineHeight: 22 },
-  barTitle: { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' },
-  badge: { backgroundColor: '#334155', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 1 },
-  onNavy: { color: '#FFFFFF' },
-  mutedOnNavy: { color: '#CBD5E1' },
-  onAmber: { color: '#1F1300' },
-  timer: { alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: '#475569', backgroundColor: '#0F172A', paddingHorizontal: 10, paddingVertical: 4 },
-  timerValue: { fontSize: 18, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  submit: { backgroundColor: AMBER, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
-  sub: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  subRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  subTitle: { flexShrink: 1 },
-  subCount: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  flagChip: { backgroundColor: '#FEF3C7', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 },
-  flagText: { color: '#92400E' },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3 },
-  bottom: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  barButton: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 16, paddingHorizontal: 16, maxHeight: '75%' },
-  sheetTitle: { fontSize: 17, marginBottom: 12 },
-  sheetBody: { gap: 14, paddingBottom: 8 },
-  palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { width: 46, height: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  flag: { position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: 4 },
-  paper: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 12 },
-  passageText: { fontSize: 16, lineHeight: 34 },
-  option: { minHeight: 60, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  optionNo: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  optionBody: { flex: 1, minWidth: 0, gap: 2 },
-  optionText: { fontSize: 17, lineHeight: 34 },
-  struck: { opacity: 0.45 },
-  pressed: { opacity: 0.7 },
+  timer: { alignItems: 'flex-end' },
+  numerals: { fontVariant: ['tabular-nums'], lineHeight: 32 },
+  header: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 10, gap: 12 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
+  headerTitle: { flexShrink: 1 },
+  passage: { gap: 10 },
+  passageBody: { borderLeftWidth: 3, paddingLeft: 16 },
+  passageText: { fontSize: 17, lineHeight: 36 },
+  stem: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
+  stemNo: { lineHeight: 42, minWidth: 64 },
+  stemText: { flex: 1, minWidth: 0, paddingTop: 2 },
+  promptText: { fontSize: 19, lineHeight: 36, fontWeight: '600' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 6, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 64 },
+  optionMark: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  circled: { width: 38, textAlign: 'center', lineHeight: 40 },
+  stamp: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
+  optionText: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  optionTextStyle: { fontSize: 18, lineHeight: 36 },
+  strike: { position: 'absolute', left: 0, right: 0, top: '50%', height: 1.5 },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 2 },
+  control: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4, flexShrink: 1 },
+  next: { marginLeft: 'auto', minWidth: 92 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cell: { width: 48, height: 48, borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
+  cellFlag: { position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: 4 },
 });
