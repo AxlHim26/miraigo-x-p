@@ -1,15 +1,13 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { LearnerPanel, useLearnerPalette } from '@/components/ui/learner-glass';
-import { FuriganaToggle, RubyText } from '@/features/practice/components/ruby-text';
-import { stripRuby } from '@/features/practice/utils/ruby';
 import { ProgressBar } from '@/features/practice/components/jlpt-exam-parts';
-import type { JlptAttemptResult, JlptAttemptResultQuestion, JlptAttemptSectionResult } from '@/features/practice/types/jlpt-schema';
+import type { JlptAttemptResult, JlptAttemptSectionResult } from '@/features/practice/types/jlpt-schema';
 
-function useOutcomeColors() {
+export function useOutcomeColors() {
   const palette = useLearnerPalette();
   return {
     ok: palette.dark ? '#86EFAC' : '#15803D',
@@ -107,87 +105,37 @@ export function ScoreHero({ result }: { result: JlptAttemptResult }) {
   );
 }
 
-/** Each section as a row with its accuracy; tap to open the question-by-question review. */
-export function SectionReview({ section, open, onToggle }: { section: JlptAttemptSectionResult; open: boolean; onToggle: () => void }) {
+/** One section: how many were right, with a bar; tapping opens its answers and explanations. */
+export function SectionRow({ section, onPress }: { section: JlptAttemptSectionResult; onPress: () => void }) {
   const palette = useLearnerPalette();
-  const [filter, setFilter] = useState<'all' | 'wrong' | 'right'>('all');
   const wrong = section.questions.filter((question) => !question.correct).length;
-  const shown = filter === 'wrong' ? section.questions.filter((question) => !question.correct)
-    : filter === 'right' ? section.questions.filter((question) => question.correct) : section.questions;
   return (
-    <LearnerPanel>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${section.title}: đúng ${section.rawScore} trên ${section.rawMaxScore}, ${open ? 'thu gọn' : 'xem chi tiết'}`}
-        onPress={onToggle} style={styles.sectionHead}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${section.title}: đúng ${section.rawScore} trên ${section.rawMaxScore}. Xem đáp án`} onPress={onPress}
+      style={({ pressed }) => [styles.sectionRow, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && { opacity: 0.7 }]}>
+      <View style={styles.sectionHead}>
         <View style={styles.sectionTitle}>
           <ThemedText type="smallBold">{section.title}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">Đúng {section.rawScore}/{section.rawMaxScore} · sai hoặc bỏ qua {wrong}</ThemedText>
         </View>
-        <ThemedText type="smallBold" style={{ color: palette.accentText }}>{open ? 'Thu gọn ▲' : 'Chi tiết ▼'}</ThemedText>
-      </Pressable>
+        <ThemedText type="smallBold" style={{ color: palette.accentText }}>Xem đáp án ›</ThemedText>
+      </View>
       <ProgressBar label={`${section.title}: số câu đúng`} value={section.rawScore} max={section.rawMaxScore} />
-      {open && (
-        <>
-          <FuriganaToggle />
-          <View style={styles.filter}>
-            <FilterChip label={`Tất cả (${section.questions.length})`} active={filter === 'all'} onPress={() => setFilter('all')} />
-            <FilterChip label={`✕ Câu sai (${wrong})`} active={filter === 'wrong'} onPress={() => setFilter('wrong')} />
-            <FilterChip label={`✓ Câu đúng (${section.questions.length - wrong})`} active={filter === 'right'} onPress={() => setFilter('right')} />
-          </View>
-          {shown.length === 0 && <ThemedText type="small" themeColor="textSecondary">Không có câu nào trong mục này.</ThemedText>}
-          {shown.map((question) => <QuestionReview key={question.questionId} question={question} fallbackNumber={section.questions.indexOf(question) + 1} />)}
-        </>
-      )}
-    </LearnerPanel>
-  );
-}
-
-function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const palette = useLearnerPalette();
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
-      style={[styles.chip, { backgroundColor: active ? palette.selection : palette.surface, borderColor: active ? palette.accentText : palette.border }]}>
-      <ThemedText type="small" style={{ color: active ? palette.accentText : palette.text }}>{label}</ThemedText>
     </Pressable>
   );
 }
 
-/** One question: the verdict, then every option marked as correct, picked-but-wrong, or neither. */
-function QuestionReview({ question, fallbackNumber }: { question: JlptAttemptResultQuestion; fallbackNumber: number }) {
+/** The bar kept at the bottom of the result: sit the exam again, or go through the answers. */
+export function ResultActions({ onRetake, onReview }: { onRetake: () => void; onReview: () => void }) {
   const palette = useLearnerPalette();
-  const colors = useOutcomeColors();
-  const skipped = !question.selectedOptionKey;
-  const tone = question.correct ? colors.ok : colors.bad;
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.question, { borderColor: palette.border, borderLeftColor: tone }]}>
-      <ThemedText type="smallBold" style={{ color: tone }}>
-        Câu {question.questionNumber ?? fallbackNumber} · {question.correct ? 'Đúng' : skipped ? 'Bỏ qua' : 'Sai'}
-      </ThemedText>
-      {question.passageText ? <RubyText text={question.passageText} style={styles.passage} /> : null}
-      <RubyText text={question.prompt} style={styles.prompt} />
-      {question.options.map((option) => {
-        const isCorrect = option.key === question.correctOptionKey;
-        const picked = option.key === question.selectedOptionKey;
-        const color = isCorrect ? colors.ok : picked ? colors.bad : palette.text;
-        const mark = isCorrect ? 'Đáp án đúng' : picked ? 'Bạn đã chọn' : '';
-        return (
-          <View key={option.key} accessible accessibilityLabel={`${option.key}. ${stripRuby(option.text)}${mark ? `, ${mark}` : ''}`}
-            style={[styles.review, {
-              borderColor: isCorrect ? colors.ok : picked ? colors.bad : palette.border,
-              backgroundColor: isCorrect ? colors.okSurface : picked ? colors.badSurface : 'transparent',
-            }]}>
-            <ThemedText type="smallBold" style={{ color }}>{option.key}</ThemedText>
-            <View style={styles.reviewText}><RubyText text={option.text} style={[styles.reviewTextStyle, { color }]} /></View>
-            {!!mark && <ThemedText type="small" style={{ color }}>{mark}</ThemedText>}
-          </View>
-        );
-      })}
-      {question.explanation ? (
-        <View style={styles.explain}>
-          <ThemedText type="smallBold" style={{ color: '#92400E' }}>💡 GIẢI THÍCH CHI TIẾT</ThemedText>
-          <ThemedText type="small" style={{ color: '#451A03' }}>{question.explanation}</ThemedText>
-        </View>
-      ) : null}
+    <View style={[styles.actions, { backgroundColor: palette.surface, borderTopColor: palette.border, paddingBottom: Math.max(10, insets.bottom) }]}>
+      <Pressable accessibilityRole="button" onPress={onRetake} style={[styles.action, { borderColor: palette.border }]}>
+        <ThemedText type="smallBold" numberOfLines={1}>🔄 Thi lại đề này</ThemedText>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onReview} style={[styles.action, styles.actionPrimary]}>
+        <ThemedText type="smallBold" style={{ color: '#1F1300' }} numberOfLines={1}>📖 Xem đáp án & Giải thích</ThemedText>
+      </Pressable>
     </View>
   );
 }
@@ -207,6 +155,10 @@ export function SubmitSummary({ answered, total }: { answered: number; total: nu
 }
 
 const styles = StyleSheet.create({
+  sectionRow: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  action: { flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  actionPrimary: { backgroundColor: '#F59E0B', borderColor: '#F59E0B', flex: 1.4 },
   hero: { backgroundColor: '#1A2B4C', borderRadius: 18, padding: 18, gap: 14, alignItems: 'center' },
   onNavy: { color: '#FFFFFF' },
   onNavyMuted: { color: '#CBD5E1' },

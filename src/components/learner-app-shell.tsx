@@ -7,7 +7,7 @@ import { env } from '@/core/config/env';
 import { BrandLogo } from '@/components/brand-logo';
 import { LearnerBottomNavigation } from '@/components/learner-bottom-navigation';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
-import { shouldHideLearnerTabs } from '@/constants/learner-navigation';
+import { isJlptAttemptPath, shouldHideLearnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
 import { useLearnerProfile } from '@/features/auth/profile/use-learner-profile';
 import { useStudyTimeTracking } from '@/features/home/hooks/use-study-time';
@@ -23,6 +23,7 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
   }, [theme]);
   useStudyTimeTracking(pathname);
   const immersive = shouldHideLearnerTabs(pathname);
+  const examScreen = isJlptAttemptPath(pathname);
   const hasScreenHeader = pathname === '/' || pathname === '/progress'
     || /^\/(?:vocabulary|grammar|courses|account|settings)(?:\/|$)/.test(pathname)
     // The video pages draw their own header; a video being studied and the history keep the app's.
@@ -34,9 +35,9 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
     <View style={[styles.root, { backgroundColor: palette.background }]}>
       <SafeAreaView
         edges={['top']}
-        style={hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
+        style={examScreen ? { backgroundColor: '#1E293B' } : hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         {env.demoMode && <Text accessibilityRole="text" style={[styles.demo, { color: colors.blue, backgroundColor: colors.iconFill }]}>Bản demo · Dữ liệu mẫu</Text>}
-        {!hasScreenHeader && (
+        {!hasScreenHeader && !examScreen && (
           <View style={styles.header}>
             <BrandLogo compact wordmarkColor={palette.text} />
           </View>
