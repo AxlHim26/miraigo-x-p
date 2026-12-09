@@ -8,7 +8,7 @@ import { getHttpUrl, LearnerBack, LearnerLoadState } from '@/components/ui/learn
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
-import type { JlptExamDetail, JlptStartAttemptResponse } from '@/features/practice/types/jlpt-schema';
+import type { JlptExamDetail, JlptStartAttemptResponse, JlptAttemptResult } from '@/features/practice/types/jlpt-schema';
 import { parseRouteId } from '@/shared/utils/route-id';
 
 const attemptKey = (id: number) => ['jlpt', 'attempt', id] as const;
@@ -228,7 +228,9 @@ export function JlptHistoryScreen() {
       {query.data?.map((item) => (
         <LearnerPanel key={item.attemptId}>
           <ThemedText type="smallBold">{item.examTitle}</ThemedText>
-          {item.totalScaledScore != null && <ThemedText>{item.totalScaledScore} điểm</ThemedText>}
+          {item.totalScaledScore != null && (
+            <ThemedText>{item.maxScaledScore ? `${item.totalScaledScore}/${item.maxScaledScore}` : item.totalScaledScore} điểm</ThemedText>
+          )}
           <LearnerControl
             label={item.status === 'SUBMITTED' ? 'Xem kết quả' : 'Tiếp tục làm bài'}
             onPress={() => router.push(item.status === 'SUBMITTED' ? resultHref(item.attemptId) : attemptHref(item.attemptId))}
@@ -256,10 +258,10 @@ export function JlptResultScreen() {
       <LearnerLoadState pending={id !== null && result.isPending} error={result.error} missing={!id} retry={() => void result.refetch()} />
       {result.data && (
         <>
-          <LearnerPanel><ThemedText type="smallBold">{result.data.totalScaledScore} điểm · {result.data.passed ? 'Đạt' : 'Chưa đạt'}</ThemedText></LearnerPanel>
+          <ScoreSummary result={result.data} />
           {result.data.sections.map((section) => (
             <LearnerPanel key={section.sectionId}>
-              <ThemedText type="smallBold">{section.title} · {section.scaledScore}/{section.scaledMaxScore}</ThemedText>
+              <ThemedText type="smallBold">{section.title} · đúng {section.rawScore}/{section.rawMaxScore}</ThemedText>
               <LearnerControl label={openSection === section.sectionId ? 'Ẩn đáp án' : 'Xem đáp án'} accessibilityState={{ expanded: openSection === section.sectionId }} onPress={() => setOpenSection(openSection === section.sectionId ? null : section.sectionId)} style={styles.action} />
               {openSection === section.sectionId && section.questions.map((question) => (
                 <View key={question.questionId} style={styles.answer}>
@@ -274,6 +276,38 @@ export function JlptResultScreen() {
         </>
       )}
     </LearnerCanvas>
+  );
+}
+
+const scoreGroupNames: Record<string, string> = {
+  KNOWLEDGE: 'Kiến thức ngôn ngữ (từ vựng, ngữ pháp)',
+  KNOWLEDGE_READING: 'Kiến thức ngôn ngữ và đọc hiểu',
+  READING: 'Đọc hiểu',
+  LISTENING: 'Nghe hiểu',
+};
+const partNames: Record<string, string> = { KNOWLEDGE: 'từ vựng và ngữ pháp', READING: 'đọc hiểu', LISTENING: 'nghe hiểu' };
+
+/** Total against the pass mark, then each JLPT scoring section against its minimum. */
+function ScoreSummary({ result }: { result: JlptAttemptResult }) {
+  const { totalScaledScore, maxScaledScore, passMark, scoreGroups, missingParts, passed } = result;
+  return (
+    <LearnerPanel>
+      <ThemedText type="smallBold">
+        {maxScaledScore ? `${totalScaledScore}/${maxScaledScore}` : totalScaledScore} điểm · {passed ? 'Đạt' : 'Chưa đạt'}
+      </ThemedText>
+      {passMark !== undefined && <ThemedText type="small">Điểm đậu: từ {passMark} điểm và không phần nào dưới mức sàn.</ThemedText>}
+      {scoreGroups?.map((group) => (
+        <ThemedText key={group.code} type="small">
+          {group.passed ? '✓' : '✗'} {scoreGroupNames[group.code] ?? group.code}: {group.score}/{group.maxScore} (sàn {group.minimum})
+        </ThemedText>
+      ))}
+      {!!missingParts?.length && (
+        <ThemedText type="small" themeColor="textSecondary">
+          Đề này không có phần {missingParts.map((part) => partNames[part] ?? part).join(', ')} nên điểm đậu được quy đổi theo
+          tỉ lệ. Kết quả chỉ để tham khảo.
+        </ThemedText>
+      )}
+    </LearnerPanel>
   );
 }
 
