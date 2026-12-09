@@ -22,7 +22,7 @@ export function shouldHideLearnerTabs(pathname: string) {
   return pathname !== '/practice/speaking' && pathname !== '/practice/chat' && /^\/(?:vocabulary|grammar|courses|practice|account|videos)\/[^/]+/.test(pathname);
 }
 
-/** The exam and its result and review draw their own dark bars, so the app header is left out there. */
+/** The practice hub, its lists and the whole JLPT flow draw their own paper screens, so the app header is left out there. */
 export function isJlptAttemptPath(pathname: string) {
-  return /^\/practice\/jlpt\//.test(pathname);
+  return /^\/practice\/jlpt\//.test(pathname) || pathname === '/practice' || /^\/practice\/(?:catalog|saved)(?:\/|$)/.test(pathname);
 }

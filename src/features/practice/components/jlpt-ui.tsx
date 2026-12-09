@@ -175,9 +175,28 @@ const styles = StyleSheet.create({
   sheet: { borderTopWidth: 3, paddingTop: 20, paddingHorizontal: 22, maxHeight: '78%' },
   sheetTitle: { marginBottom: 14 },
   sheetBody: { gap: 16, paddingBottom: 8 },
+  levels: { flexDirection: 'row', gap: 4 },
+  level: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   state: { gap: 12, paddingVertical: 24 },
   stateButton: { alignSelf: 'flex-start' },
 });
+
+/** Levels as large serif numerals in a row; the chosen one is underlined in vermilion. */
+export function LevelTabs<T extends string>({ options, current, onSelect }: { options: readonly T[]; current: T; onSelect: (level: T) => void }) {
+  const t = useJlptTheme();
+  return (
+    <View accessibilityRole="tablist" style={styles.levels}>
+      {options.map((option) => {
+        const active = option === current;
+        return (
+          <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => onSelect(option)} style={[styles.level, { borderBottomColor: active ? t.shu : t.rule, borderBottomWidth: active ? 3 : StyleSheet.hairlineWidth }]}>
+            <Txt serif size={22} weight={active ? '800' : '500'} color={active ? 'ink' : 'soft'}>{option}</Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 /** Loading, missing and error states in the paper style. */
 export function LoadState({ pending, error, retry, missing }: { pending: boolean; error?: unknown; retry: () => void; missing?: boolean }) {
