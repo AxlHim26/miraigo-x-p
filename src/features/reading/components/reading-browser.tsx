@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { StudyIcon } from '@/components/ui/study-icon';
-import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
+import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, usePaper, useStudyColors } from '@/components/ui/study-screen';
+import { StudyCover } from '@/components/ui/study-navigation';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { ArticleRow, readingIcons } from '@/features/reading/components/reading-ui';
 import { readingLibrary } from '@/features/reading/data/reading-library';
@@ -37,6 +38,7 @@ export function ReadingHome() {
 function HomeContent() {
   const router = useRouter();
   const colors = useStudyColors();
+  const paper = usePaper();
   const study = useReadingProgress();
   const { entries } = study.progress;
   const collection = [...readingLibrary, ...study.progress.articles];
@@ -55,6 +57,9 @@ function HomeContent() {
 
   return (
     <>
+      {paper ? (
+        <StudyCover title={level} subtitle={`Tiến độ luyện đọc · ${completed}/${atLevel.length} bài đã hoàn thành`} fraction={fraction} onPress={() => open('library')} />
+      ) : (
       <Pressable accessibilityRole="link" accessibilityLabel={`Bài đọc ${level}, hoàn thành ${Math.round(fraction * 100)} phần trăm`}
         onPress={() => open('library')}
         style={({ pressed }) => [styles.banner, { opacity: pressed ? 0.7 : 1 }]}>
@@ -69,6 +74,7 @@ function HomeContent() {
           <Text style={styles.bannerPercent}>{Math.round(fraction * 100)}%</Text>
         </StudyRing>
       </Pressable>
+      )}
 
       <View style={styles.shortcuts}>
         {shortcuts.map(({ title, icon, mode }) => (

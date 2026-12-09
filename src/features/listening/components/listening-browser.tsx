@@ -3,6 +3,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { StudyCover } from '@/components/ui/study-navigation';
+import { usePaper } from '@/components/ui/study-screen';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import {
@@ -43,6 +45,7 @@ export function ListeningHome() {
 function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress> }) {
   const router = useRouter();
   const colors = useListeningColors();
+  const paper = usePaper();
   const { width, fontScale } = useWindowDimensions();
   const { progress } = study;
   const recent = [...listeningLessons]
@@ -60,6 +63,9 @@ function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress>
 
   return (
     <>
+      {paper ? (
+        <StudyCover title={level} subtitle={`Tiến độ luyện nghe · ${completed}/${levelLessons.length} bài hoàn thành`} fraction={fraction} onPress={() => openSection('all')} />
+      ) : (
       <Pressable accessibilityRole="link" accessibilityLabel={`Luyện nghe ${level}, ${Math.round(fraction * 100)}% hoàn thành`}
         onPress={() => openSection('all')}
         style={({ pressed }) => [styles.banner, { backgroundColor: colors.iconFill, opacity: pressed ? 0.75 : 1 }]}>
@@ -74,6 +80,7 @@ function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress>
           <Text style={[styles.percent, { color: colors.title }]}>{Math.round(fraction * 100)}%</Text>
         </ListeningRing>
       </Pressable>
+      )}
 
       <View style={[styles.shortcuts, (width < 350 || fontScale > 1.25) && styles.shortcutsWrapped]}>
         {sections.map((section) => (

@@ -1,3 +1,5 @@
+import { paperDark, paperLight } from '@/constants/paper-colors';
+
 export const studyColors = {
   light: {
     background: '#EBEFF5',
@@ -16,6 +18,7 @@ export const studyColors = {
     divider: '#DDE4EE',
     track: '#D7E0ED',
     green: '#07835D',
+    accent: '#086FC9',
   },
   dark: {
     background: '#141923',
@@ -34,7 +37,18 @@ export const studyColors = {
     divider: '#324D69',
     track: '#3A536E',
     green: '#55DCAD',
+    accent: '#8DC8FF',
   },
 };
 
 export type StudyColors = typeof studyColors.light;
+
+
+const fromPaper = (p: typeof paperLight): StudyColors => ({
+  background: p.paper, sky: p.paper, wave: p.paperDeep, crest: p.rule, surface: p.paperDeep, border: p.rule, shadow: 'transparent',
+  title: p.ink, text: p.ink, secondary: p.inkSoft, blue: p.ai, icon: p.ink, iconFill: p.paperDeep,
+  divider: p.rule, track: p.rule, green: p.matsu, accent: p.shu,
+});
+
+/** The same keys, drawn as paper and ink: what the practice pages use instead of the blue palette. */
+export const studyPaperColors = { light: fromPaper(paperLight), dark: fromPaper(paperDark) };
