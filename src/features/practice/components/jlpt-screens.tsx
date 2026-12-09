@@ -7,9 +7,10 @@ import { ThemedText } from '@/components/themed-text';
 import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
+import { ScoreHero, SectionReview, SubmitSummary } from '@/features/practice/components/jlpt-result-parts';
 import { ExamClock, OptionCard, PassageBox, ProgressBar, QuestionPalette } from '@/features/practice/components/jlpt-exam-parts';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
-import type { JlptExamDetail, JlptStartAttemptResponse, JlptAttemptResult } from '@/features/practice/types/jlpt-schema';
+import type { JlptExamDetail, JlptStartAttemptResponse } from '@/features/practice/types/jlpt-schema';
 import { parseRouteId } from '@/shared/utils/route-id';
 
 const attemptKey = (id: number) => ['jlpt', 'attempt', id] as const;
@@ -185,6 +186,10 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
                 </>
               ) : <ThemedText>Phần này chưa có câu hỏi.</ThemedText>}
               <LearnerControl label="Danh sách phần thi" disabled={action.isPending} onPress={() => { setSectionId(null); setConfirm(null); }} style={styles.action} />
+              {confirm === 'section' && (
+                <SubmitSummary total={section.questions.length}
+                  answered={section.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length} />
+              )}
               {confirm === 'section'
                 ? <Confirm label="Xác nhận nộp phần này" pending={action.isPending} onCancel={() => setConfirm(null)} onSubmit={() => action.mutate({ type: 'close', sectionId: section.id })} />
                 : <LearnerControl label="Nộp phần thi" tone="accent" disabled={action.isPending} onPress={() => setConfirm('section')} style={styles.action} />}
@@ -268,20 +273,10 @@ export function JlptResultScreen() {
       <LearnerLoadState pending={id !== null && result.isPending} error={result.error} missing={!id} retry={() => void result.refetch()} />
       {result.data && (
         <>
-          <ScoreSummary result={result.data} />
+          <ScoreHero result={result.data} />
           {result.data.sections.map((section) => (
-            <LearnerPanel key={section.sectionId}>
-              <ThemedText type="smallBold">{section.title} · đúng {section.rawScore}/{section.rawMaxScore}</ThemedText>
-              <LearnerControl label={openSection === section.sectionId ? 'Ẩn đáp án' : 'Xem đáp án'} accessibilityState={{ expanded: openSection === section.sectionId }} onPress={() => setOpenSection(openSection === section.sectionId ? null : section.sectionId)} style={styles.action} />
-              {openSection === section.sectionId && section.questions.map((question) => (
-                <View key={question.questionId} style={styles.answer}>
-                  <ThemedText type="smallBold">{question.questionNumber ? `${question.questionNumber}. ` : ''}{question.prompt}</ThemedText>
-                  <ThemedText type="small">{question.correct ? 'Đúng' : 'Sai / bỏ qua'} · Đã chọn: {question.selectedOptionKey ?? '—'}</ThemedText>
-                  <ThemedText type="small">Đáp án: {question.correctOptionKey}. {question.options.find((option) => option.key === question.correctOptionKey)?.text}</ThemedText>
-                  {question.explanation && <ThemedText type="small" themeColor="textSecondary">{question.explanation}</ThemedText>}
-                </View>
-              ))}
-            </LearnerPanel>
+            <SectionReview key={section.sectionId} section={section} open={openSection === section.sectionId}
+              onToggle={() => setOpenSection(openSection === section.sectionId ? null : section.sectionId)} />
           ))}
         </>
       )}
@@ -289,40 +284,7 @@ export function JlptResultScreen() {
   );
 }
 
-const scoreGroupNames: Record<string, string> = {
-  KNOWLEDGE: 'Kiến thức ngôn ngữ (từ vựng, ngữ pháp)',
-  KNOWLEDGE_READING: 'Kiến thức ngôn ngữ và đọc hiểu',
-  READING: 'Đọc hiểu',
-  LISTENING: 'Nghe hiểu',
-};
-const partNames: Record<string, string> = { KNOWLEDGE: 'từ vựng và ngữ pháp', READING: 'đọc hiểu', LISTENING: 'nghe hiểu' };
-
-/** Total against the pass mark, then each JLPT scoring section against its minimum. */
-function ScoreSummary({ result }: { result: JlptAttemptResult }) {
-  const { totalScaledScore, maxScaledScore, passMark, scoreGroups, missingParts, passed } = result;
-  return (
-    <LearnerPanel>
-      <ThemedText type="smallBold">
-        {maxScaledScore ? `${totalScaledScore}/${maxScaledScore}` : totalScaledScore} điểm · {passed ? 'Đạt' : 'Chưa đạt'}
-      </ThemedText>
-      {passMark !== undefined && <ThemedText type="small">Điểm đậu: từ {passMark} điểm và không phần nào dưới mức sàn.</ThemedText>}
-      {scoreGroups?.map((group) => (
-        <ThemedText key={group.code} type="small">
-          {group.passed ? '✓' : '✗'} {scoreGroupNames[group.code] ?? group.code}: {group.score}/{group.maxScore} (sàn {group.minimum})
-        </ThemedText>
-      ))}
-      {!!missingParts?.length && (
-        <ThemedText type="small" themeColor="textSecondary">
-          Đề này không có phần {missingParts.map((part) => partNames[part] ?? part).join(', ')} nên điểm đậu được quy đổi theo
-          tỉ lệ. Kết quả chỉ để tham khảo.
-        </ThemedText>
-      )}
-    </LearnerPanel>
-  );
-}
-
 const styles = StyleSheet.create({
-  answer: { gap: 5, marginTop: 10 },
   action: { alignSelf: 'flex-start', maxWidth: '100%' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   prompt: { fontSize: 18, lineHeight: 28, fontWeight: '600' },
