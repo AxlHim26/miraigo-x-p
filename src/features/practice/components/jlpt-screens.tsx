@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
+import { ExamClock, OptionCard, PassageBox, ProgressBar, QuestionPalette } from '@/features/practice/components/jlpt-exam-parts';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
 import type { JlptExamDetail, JlptStartAttemptResponse, JlptAttemptResult } from '@/features/practice/types/jlpt-schema';
 import { parseRouteId } from '@/shared/utils/route-id';
@@ -154,24 +155,31 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
         <LearnerControl label="Xem kết quả" tone="accent" onPress={() => router.replace(resultHref(id))} style={styles.action} />
       ) : (
         <>
-          <ThemedText type="smallBold">Còn lại {formatTime(left)}</ThemedText>
+          <ExamClock left={left} sectionLeft={section && !sectionSubmitted ? sectionLeft : undefined} />
           {left === 0 ? (
             <LearnerControl label="Xem kết quả khi hết giờ" onPress={() => router.replace(resultHref(id))} style={styles.action} />
           ) : section && !sectionSubmitted ? (
             <LearnerPanel>
-              <ThemedText type="smallBold">{section.title} · {formatTime(sectionLeft)}</ThemedText>
+              <ThemedText type="smallBold">{section.title}</ThemedText>
+              <QuestionPalette current={questionIndex} onSelect={setQuestionIndex}
+                answered={section.questions.map((item) => session.answers.some((a) => a.questionId === item.id && Boolean(a.selectedOptionKey)))}
+                flagged={section.questions.map((item) => Boolean(flagged[item.id]))} />
               {question ? (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">Câu {questionIndex + 1} / {section.questions.length}</ThemedText>
-                  {question.passageText && <ThemedText selectable>{question.passageText}</ThemedText>}
-                  <ThemedText selectable>{question.prompt}</ThemedText>
+                  {question.passageText && <PassageBox text={question.passageText} />}
+                  <ThemedText selectable style={styles.prompt}>{question.prompt}</ThemedText>
                   {audio && <><StudyAudio url={audio} /><ThemedText type="small" themeColor="textSecondary">{VOICE_CREDIT}</ThemedText></>}
-                  {question.options.map((option) => (
-                    <LearnerControl key={option.key} selected={currentAnswer === option.key} label={`${option.key}. ${option.text}`} disabled={action.isPending || sectionLeft === 0 || confirm !== null} onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
-                  ))}
+                  <View accessibilityRole="radiogroup" style={styles.options}>
+                    {question.options.map((option) => (
+                      <OptionCard key={option.key} optionKey={option.key} text={option.text} selected={currentAnswer === option.key}
+                        disabled={action.isPending || sectionLeft === 0 || confirm !== null}
+                        onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
+                    ))}
+                  </View>
                   <View style={styles.controls}>
                     <LearnerControl label="Câu trước" disabled={questionIndex === 0 || action.isPending} onPress={() => setQuestionIndex((i) => i - 1)} />
-                    <LearnerControl label="Câu sau" disabled={questionIndex >= section.questions.length - 1 || action.isPending} onPress={() => setQuestionIndex((i) => i + 1)} />
+                    <LearnerControl label="Câu sau" tone="accent" disabled={questionIndex >= section.questions.length - 1 || action.isPending} onPress={() => setQuestionIndex((i) => i + 1)} />
                     <LearnerControl label={flagged[question.id] ? 'Bỏ đánh dấu' : 'Đánh dấu câu'} selected={Boolean(flagged[question.id])} onPress={() => setFlagged((old) => ({ ...old, [question.id]: !old[question.id] }))} />
                   </View>
                 </>
@@ -189,7 +197,9 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
                 return (
                   <LearnerPanel key={item.id}>
                     <ThemedText type="smallBold">{item.title}</ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary">{item.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length} / {item.questions.length} câu đã chọn</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">{item.durationMinutes} phút · {item.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length} / {item.questions.length} câu đã chọn</ThemedText>
+                    <ProgressBar label={`${item.title}: đã chọn đáp án`} max={item.questions.length}
+                      value={item.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length} />
                     {status === 'SUBMITTED'
                       ? <ThemedText type="small">Đã nộp</ThemedText>
                       : <LearnerControl label={status ? 'Tiếp tục phần thi' : 'Bắt đầu phần thi'} disabled={action.isPending || confirm !== null} onPress={() => action.mutate({ type: 'start', sectionId: item.id })} style={styles.action} />}
@@ -311,12 +321,10 @@ function ScoreSummary({ result }: { result: JlptAttemptResult }) {
   );
 }
 
-function formatTime(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 const styles = StyleSheet.create({
   answer: { gap: 5, marginTop: 10 },
   action: { alignSelf: 'flex-start', maxWidth: '100%' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  prompt: { fontSize: 18, lineHeight: 28, fontWeight: '600' },
+  options: { gap: 10 },
 });
