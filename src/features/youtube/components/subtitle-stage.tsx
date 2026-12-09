@@ -1,23 +1,27 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { shadowingGreen } from '@/features/youtube/components/controls';
-import { useFurigana } from '@/features/youtube/hooks/use-youtube';
+import { PitchLine } from '@/features/youtube/components/pitch-line';
+import { useAccent, useFurigana } from '@/features/youtube/hooks/use-youtube';
 import { highlightedLengths, type TextPart } from '@/features/youtube/utils/highlight';
-import { toWords, type Word } from '@/features/youtube/utils/subtitles';
+import { toWords, type LookupWord, type Word } from '@/features/youtube/utils/subtitles';
 import type { CaptionLine } from '@/integrations/ai/ai-client';
 
 /** The current line in large type: one underlined block per word, marked yellow as far as it has been spoken. */
-export function SubtitleStage({ line, progress, showFurigana, showTranslation, translated }: {
+export function SubtitleStage({ line, progress, showFurigana, showTranslation, showAccent, translated, onWord }: {
   line: CaptionLine;
   /** Fraction of the line already spoken. */
   progress: number;
   showFurigana: boolean;
   showTranslation: boolean;
+  showAccent: boolean;
+  onWord: (word: LookupWord) => void;
   /** Whether the video has any translation at all. */
   translated: boolean;
 }) {
   const analysis = useFurigana(line.text, true);
+  const accent = useAccent(line.text, showAccent);
   const words: Word[] = analysis.data
     ? toWords(analysis.data.tokens)
     : [{ parts: [], trailing: [{ text: line.text, reading: null }] }];
@@ -39,15 +43,28 @@ export function SubtitleStage({ line, progress, showFurigana, showTranslation, t
   );
 
   return (
-    <ScrollView style={styles.stage} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.stage, showAccent && styles.tall]} contentContainerStyle={styles.content}>
       <View style={styles.words}>
         {words.map((word, index) => (
           <View key={index} style={styles.word}>
-            {word.parts.length > 0 && <View style={[styles.word, styles.underlined]}>{word.parts.map(renderPart)}</View>}
+            {word.parts.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Tra từ ${word.parts.map((part) => part.text).join('')}`}
+                disabled={!word.lookup}
+                onPress={() => word.lookup && onWord(word.lookup)}
+                style={({ pressed }) => [styles.word, styles.underlined, pressed && styles.pressed]}>
+                {word.parts.map(renderPart)}
+              </Pressable>
+            )}
             {word.trailing.length > 0 && <View style={[styles.word, styles.trailing]}>{word.trailing.map(renderPart)}</View>}
           </View>
         ))}
       </View>
+      {showAccent && accent.data && <PitchLine phrases={accent.data.phrases} />}
+      {showAccent && accent.isError && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>Chưa lấy được âm nhấn.</ThemedText>
+      )}
       {showTranslation && !!line.translation && <ThemedText style={styles.translation}>{line.translation}</ThemedText>}
       {!translated && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
@@ -60,6 +77,8 @@ export function SubtitleStage({ line, progress, showFurigana, showTranslation, t
 
 const styles = StyleSheet.create({
   stage: { height: 164, flexGrow: 0 },
+  tall: { height: 212 },
+  pressed: { opacity: 0.55 },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
   words: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-end', columnGap: 4, rowGap: 4 },
   word: { flexDirection: 'row', alignItems: 'flex-end' },

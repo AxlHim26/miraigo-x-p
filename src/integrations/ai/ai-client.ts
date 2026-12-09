@@ -122,6 +122,29 @@ export const analysisSchema = z.object({
   ),
 });
 
+export const accentSchema = z.object({
+  text: z.string(),
+  phrases: z.array(z.object({
+    moras: z.array(z.object({ kana: z.string(), high: z.boolean() })),
+    /** The pitch falls after this mora (counted from 1). */
+    drop: z.number().nullable(),
+  })),
+});
+export type AccentPhrase = z.infer<typeof accentSchema>['phrases'][number];
+
+export const dictionarySchema = z.object({
+  term: z.string(),
+  reading: z.string(),
+  entries: z.array(z.object({
+    kanji: z.array(z.string()),
+    kana: z.array(z.string()),
+    common: z.boolean(),
+    senses: z.array(z.object({ pos: z.array(z.string()), gloss: z.array(z.string()) })),
+  })),
+  vietnamese: z.array(z.object({ pos: z.string(), gloss: z.string() })),
+  attribution: z.string(),
+});
+
 export const captionsSchema = z.object({
   videoId: z.string(),
   language: z.string(),
@@ -255,6 +278,20 @@ export const createAiClient = ({
         '/api/v1/language/analyze',
         () => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, splitMode }) }),
         analysisSchema,
+        options.signal,
+      ),
+    accent: (text: string, options: { signal?: AbortSignal } = {}) =>
+      request(
+        '/api/v1/language/accent',
+        () => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }),
+        accentSchema,
+        options.signal,
+      ),
+    lookup: (term: string, options: { signal?: AbortSignal } = {}) =>
+      request(
+        `/api/v1/dictionary/lookup?term=${encodeURIComponent(term)}`,
+        () => ({ method: 'GET' }),
+        dictionarySchema,
         options.signal,
       ),
     transcribe: (file: AiFile, options: { model?: string; wordTimestamps?: boolean; signal?: AbortSignal } = {}) =>
