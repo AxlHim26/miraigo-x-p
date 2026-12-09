@@ -55,7 +55,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   const [playing, setPlaying] = useState(false);
   const [furigana, setFurigana] = useState(true);
   const [pitch, setPitch] = useState(false);
-  const [word, setWord] = useState<LookupWord | null>(null);
+  const [lookup, setLookup] = useState<{ word: LookupWord; line: CaptionLine } | null>(null);
   const [translation, setTranslation] = useState(true);
   const [subtitles, setSubtitles] = useState(true);
   const [loop, setLoop] = useState<Loop>(null);
@@ -113,7 +113,8 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
     stopRepeating();
     player.current?.pause();
     setSelected(current);
-    setWord(tapped);
+    // Kept with the word: the line on screen may change behind the sheet.
+    if (lines?.[current]) setLookup({ word: tapped, line: lines[current] });
   };
 
   const toggleLoop = () => {
@@ -234,7 +235,10 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
           onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
         />
       ) : !channelId && <LearnerBack href={'/videos' as Href} label="Chọn video khác" />}
-      {word && <WordSheet word={word} onClose={() => setWord(null)} />}
+      {lookup && (
+        <WordSheet word={lookup.word} example={lookup.line.text} translation={lookup.line.translation}
+          onClose={() => setLookup(null)} />
+      )}
       {watch.offer !== null && (
         <ResumeDialog position={watch.offer} onResume={watch.resume} onRestart={watch.restart} onClose={watch.dismiss} />
       )}
