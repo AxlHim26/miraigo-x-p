@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { getHttpUrl, LearnerBack, LearnerLoadState } from '@/components/ui/learner-detail';
+import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
@@ -141,7 +141,7 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
   });
 
   const question = section?.questions[questionIndex];
-  const audio = getHttpUrl(question?.audioUrl);
+  const audio = getMediaUrl(question?.audioUrl);
   const currentAnswer = session.answers.find((answer) => answer.questionId === question?.id)?.selectedOptionKey;
   const sectionSubmitted = timer?.sectionStatus === 'SUBMITTED';
   const allSubmitted = exam.sections.every((item) => session.sectionAttempts?.some((value) => value.sectionId === item.id && value.sectionStatus === 'SUBMITTED'));
@@ -165,7 +165,7 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
                   <ThemedText type="small" themeColor="textSecondary">Câu {questionIndex + 1} / {section.questions.length}</ThemedText>
                   {question.passageText && <ThemedText selectable>{question.passageText}</ThemedText>}
                   <ThemedText selectable>{question.prompt}</ThemedText>
-                  {audio && <StudyAudio url={audio} />}
+                  {audio && <><StudyAudio url={audio} /><ThemedText type="small" themeColor="textSecondary">{VOICE_CREDIT}</ThemedText></>}
                   {question.options.map((option) => (
                     <LearnerControl key={option.key} selected={currentAnswer === option.key} label={`${option.key}. ${option.text}`} disabled={action.isPending || sectionLeft === 0 || confirm !== null} onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
                   ))}

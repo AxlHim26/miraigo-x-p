@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { getHttpUrl, LearnerBack, LearnerLoadState } from '@/components/ui/learner-detail';
+import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
 import { evaluatePlacement, getJlptQuestions, getPublishedExams } from '@/features/practice/services/jlpt-service';
@@ -113,7 +113,7 @@ function Quiz({ questions, placement, onRestart }: {
   const question = questions[index];
   const selected = answers[question.id];
   const correctKey = question.correctOptionKey?.trim().toUpperCase();
-  const audio = getHttpUrl(question.audioUrl);
+  const audio = getMediaUrl(question.audioUrl);
   const last = index === questions.length - 1;
 
   if (finished) {
@@ -146,7 +146,7 @@ function Quiz({ questions, placement, onRestart }: {
       <ThemedText type="smallBold">Câu {index + 1} / {questions.length}</ThemedText>
       {question.passageText && <ThemedText selectable>{question.passageText}</ThemedText>}
       <ThemedText selectable>{question.prompt}</ThemedText>
-      {audio && <StudyAudio url={audio} />}
+      {audio && <><StudyAudio url={audio} /><ThemedText type="small" themeColor="textSecondary">{VOICE_CREDIT}</ThemedText></>}
       {question.options.map((option) => (
         <LearnerControl key={option.key} label={`${option.key}. ${option.text}`} selected={selected === option.key}
           disabled={checked || assessment.isPending} onPress={() => setAnswers((old) => ({ ...old, [question.id]: option.key }))} />
