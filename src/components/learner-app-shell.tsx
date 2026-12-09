@@ -7,7 +7,6 @@ import { env } from '@/core/config/env';
 import { BrandLogo } from '@/components/brand-logo';
 import { LearnerBottomNavigation } from '@/components/learner-bottom-navigation';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
-import { usePaperChrome } from '@/components/ui/paper-chrome';
 import { PAPER } from '@/features/practice/theme/jlpt-theme';
 import { isJlptAttemptPath, shouldHideLearnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
@@ -25,8 +24,7 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
   }, [theme]);
   useStudyTimeTracking(pathname);
   const immersive = shouldHideLearnerTabs(pathname);
-  const paperChrome = usePaperChrome((state) => state.on);
-  const examScreen = isJlptAttemptPath(pathname) || paperChrome;
+  const examScreen = isJlptAttemptPath(pathname);
   const hasScreenHeader = pathname === '/' || pathname === '/progress'
     || /^\/(?:vocabulary|grammar|courses|account|settings)(?:\/|$)/.test(pathname)
     // The video pages draw their own header; a video being studied and the history keep the app's.
