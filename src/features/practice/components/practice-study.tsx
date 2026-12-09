@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { stripRuby } from '@/features/practice/utils/ruby';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -203,8 +204,8 @@ export function PracticeReadingQuiz() {
   const deck = query.data?.flatMap((entry) => {
     const answerIndex = entry.options.findIndex((option) => option.key === entry.correctOptionKey);
     if (answerIndex < 0 || entry.options.length < 2) return [];
-    return [{ passage: entry.passageText, question: { type: 'choice' as const, prompt: entry.prompt, answerIndex,
-      choices: entry.options.map((option) => option.text), explanation: entry.explanation ?? '' } }];
+    return [{ passage: entry.passageText ? stripRuby(entry.passageText) : entry.passageText, question: { type: 'choice' as const, prompt: stripRuby(entry.prompt), answerIndex,
+      choices: entry.options.map((option) => stripRuby(option.text)), explanation: entry.explanation ?? '' } }];
   }) ?? [];
   if (deck.length) return <GrammarQuiz key={query.dataUpdatedAt} back={back} kind="choice" level={level} title="Luyện tập − Đọc hiểu"
     passages={deck.map((entry) => entry.passage)} questions={deck.map((entry) => entry.question)} />;

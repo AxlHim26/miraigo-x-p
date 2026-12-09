@@ -4,6 +4,8 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { LearnerPanel, useLearnerPalette } from '@/components/ui/learner-glass';
+import { FuriganaToggle, RubyText } from '@/features/practice/components/ruby-text';
+import { stripRuby } from '@/features/practice/utils/ruby';
 import { ProgressBar } from '@/features/practice/components/jlpt-exam-parts';
 import type { JlptAttemptResult, JlptAttemptResultQuestion, JlptAttemptSectionResult } from '@/features/practice/types/jlpt-schema';
 
@@ -126,6 +128,7 @@ export function SectionReview({ section, open, onToggle }: { section: JlptAttemp
       <ProgressBar label={`${section.title}: số câu đúng`} value={section.rawScore} max={section.rawMaxScore} />
       {open && (
         <>
+          <FuriganaToggle />
           <View style={styles.filter}>
             <FilterChip label={`Tất cả (${section.questions.length})`} active={filter === 'all'} onPress={() => setFilter('all')} />
             <FilterChip label={`✕ Câu sai (${wrong})`} active={filter === 'wrong'} onPress={() => setFilter('wrong')} />
@@ -160,21 +163,21 @@ function QuestionReview({ question, fallbackNumber }: { question: JlptAttemptRes
       <ThemedText type="smallBold" style={{ color: tone }}>
         Câu {question.questionNumber ?? fallbackNumber} · {question.correct ? 'Đúng' : skipped ? 'Bỏ qua' : 'Sai'}
       </ThemedText>
-      {question.passageText ? <ThemedText type="small" themeColor="textSecondary" numberOfLines={4}>{question.passageText}</ThemedText> : null}
-      <ThemedText selectable style={styles.prompt}>{question.prompt}</ThemedText>
+      {question.passageText ? <RubyText text={question.passageText} style={styles.passage} /> : null}
+      <RubyText text={question.prompt} style={styles.prompt} />
       {question.options.map((option) => {
         const isCorrect = option.key === question.correctOptionKey;
         const picked = option.key === question.selectedOptionKey;
         const color = isCorrect ? colors.ok : picked ? colors.bad : palette.text;
         const mark = isCorrect ? 'Đáp án đúng' : picked ? 'Bạn đã chọn' : '';
         return (
-          <View key={option.key} accessible accessibilityLabel={`${option.key}. ${option.text}${mark ? `, ${mark}` : ''}`}
+          <View key={option.key} accessible accessibilityLabel={`${option.key}. ${stripRuby(option.text)}${mark ? `, ${mark}` : ''}`}
             style={[styles.review, {
               borderColor: isCorrect ? colors.ok : picked ? colors.bad : palette.border,
               backgroundColor: isCorrect ? colors.okSurface : picked ? colors.badSurface : 'transparent',
             }]}>
             <ThemedText type="smallBold" style={{ color }}>{option.key}</ThemedText>
-            <ThemedText style={[styles.reviewText, { color }]}>{option.text}</ThemedText>
+            <View style={styles.reviewText}><RubyText text={option.text} style={[styles.reviewTextStyle, { color }]} /></View>
             {!!mark && <ThemedText type="small" style={{ color }}>{mark}</ThemedText>}
           </View>
         );
@@ -227,8 +230,10 @@ const styles = StyleSheet.create({
   filter: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   question: { gap: 8, borderWidth: StyleSheet.hairlineWidth, borderLeftWidth: 4, borderRadius: 14, padding: 12, marginTop: 6 },
-  prompt: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  prompt: { fontSize: 16, lineHeight: 34, fontWeight: '600' },
   review: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
-  reviewText: { flex: 1, minWidth: 80, fontSize: 15, lineHeight: 22 },
+  reviewText: { flex: 1, minWidth: 80 },
+  reviewTextStyle: { fontSize: 15, lineHeight: 30 },
+  passage: { fontSize: 14, lineHeight: 30 },
   summary: { borderRadius: 14, padding: 12, gap: 4 },
 });

@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
+import { FuriganaToggle, RubyText } from '@/features/practice/components/ruby-text';
 import { ScoreHero, SectionReview, SubmitSummary } from '@/features/practice/components/jlpt-result-parts';
 import { ExamClock, ExamHeader, OptionCard, PassageBox, ProgressBar, QuestionPalette } from '@/features/practice/components/jlpt-exam-parts';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
@@ -174,7 +175,8 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
                 <>
                   <ThemedText type="small" themeColor="textSecondary">Câu {questionIndex + 1} / {section.questions.length}</ThemedText>
                   {question.passageText && <PassageBox text={question.passageText} />}
-                  <ThemedText selectable style={styles.prompt}>{question.prompt}</ThemedText>
+                  <FuriganaToggle />
+                  <RubyText text={question.prompt} style={styles.prompt} />
                   {audio && <><StudyAudio url={audio} /><ThemedText type="small" themeColor="textSecondary">{VOICE_CREDIT}</ThemedText></>}
                   <View accessibilityRole="radiogroup" style={styles.options}>
                     {question.options.map((option) => (
@@ -295,6 +297,6 @@ export function JlptResultScreen() {
 const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start', maxWidth: '100%' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  prompt: { fontSize: 18, lineHeight: 28, fontWeight: '600' },
+  prompt: { fontSize: 18, lineHeight: 36, fontWeight: '600' },
   options: { gap: 10 },
 });

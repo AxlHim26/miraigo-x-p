@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
+import { RubyText } from '@/features/practice/components/ruby-text';
+import { stripRuby } from '@/features/practice/utils/ruby';
 
 /** Seconds as m:ss, or h:mm:ss for an hour or more. */
 export function formatClock(seconds: number) {
@@ -115,7 +117,7 @@ export function PassageBox({ text }: { text: string }) {
   const palette = useLearnerPalette();
   return (
     <View style={[styles.passage, { backgroundColor: palette.hero, borderLeftColor: palette.accentText }]}>
-      <ThemedText selectable style={styles.passageText}>{text}</ThemedText>
+      <RubyText text={text} style={styles.passageText} />
     </View>
   );
 }
@@ -133,7 +135,7 @@ export function OptionCard({ optionKey, text, selected, disabled, struck, onPres
 }) {
   const palette = useLearnerPalette();
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={`${optionKey}. ${text}${struck ? ', đã loại trừ' : ''}`} accessibilityState={{ selected, disabled }}
+    <Pressable accessibilityRole="radio" accessibilityLabel={`${optionKey}. ${stripRuby(text)}${struck ? ', đã loại trừ' : ''}`} accessibilityState={{ selected, disabled }}
       accessibilityHint="Chạm giữ để loại trừ đáp án" disabled={disabled} onPress={onPress} onLongPress={onLongPress}
       style={({ pressed }) => [styles.option, {
         backgroundColor: selected ? palette.selection : palette.surface,
@@ -144,7 +146,7 @@ export function OptionCard({ optionKey, text, selected, disabled, struck, onPres
         <ThemedText type="smallBold" style={{ color: selected ? palette.background : palette.text }}>{optionKey}</ThemedText>
       </View>
       <View style={styles.optionBody}>
-        <ThemedText selectable style={[styles.optionText, struck && styles.struck]}>{text}</ThemedText>
+        <View style={struck ? styles.struck : undefined}><RubyText text={text} style={styles.optionText} /></View>
         {selected && <ThemedText type="small" style={{ color: palette.accentText }}>✓ Đã chọn</ThemedText>}
       </View>
     </Pressable>
@@ -173,11 +175,11 @@ const styles = StyleSheet.create({
   cell: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   flag: { position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: 4 },
   passage: { borderLeftWidth: 4, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  passageText: { lineHeight: 28 },
+  passageText: { fontSize: 16, lineHeight: 34 },
   option: { minHeight: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   badge: { width: 32, height: 32, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   optionBody: { flex: 1, minWidth: 0, gap: 2 },
-  optionText: { fontSize: 17, lineHeight: 26 },
+  optionText: { fontSize: 17, lineHeight: 34 },
   struck: { textDecorationLine: 'line-through', opacity: 0.45 },
   pressed: { opacity: 0.7 },
 });

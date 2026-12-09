@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { stripRuby } from '@/features/practice/utils/ruby';
 import { ThemedText } from '@/components/themed-text';
 import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/components/ui/learner-detail';
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel } from '@/components/ui/learner-glass';
@@ -144,11 +145,11 @@ function Quiz({ questions, placement, onRestart }: {
   return (
     <LearnerPanel>
       <ThemedText type="smallBold">Câu {index + 1} / {questions.length}</ThemedText>
-      {question.passageText && <ThemedText selectable>{question.passageText}</ThemedText>}
-      <ThemedText selectable>{question.prompt}</ThemedText>
+      {question.passageText && <ThemedText selectable>{stripRuby(question.passageText)}</ThemedText>}
+      <ThemedText selectable>{stripRuby(question.prompt)}</ThemedText>
       {audio && <><StudyAudio url={audio} /><ThemedText type="small" themeColor="textSecondary">{VOICE_CREDIT}</ThemedText></>}
       {question.options.map((option) => (
-        <LearnerControl key={option.key} label={`${option.key}. ${option.text}`} selected={selected === option.key}
+        <LearnerControl key={option.key} label={`${option.key}. ${stripRuby(option.text)}`} selected={selected === option.key}
           disabled={checked || assessment.isPending} onPress={() => setAnswers((old) => ({ ...old, [question.id]: option.key }))} />
       ))}
       {checked && (
