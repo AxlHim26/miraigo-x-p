@@ -8,7 +8,7 @@ import { getMediaUrl, LearnerBack, VOICE_CREDIT, LearnerLoadState } from '@/comp
 import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
 import { StudyAudio } from '@/components/ui/study-audio';
 import { ScoreHero, SectionReview, SubmitSummary } from '@/features/practice/components/jlpt-result-parts';
-import { ExamClock, OptionCard, PassageBox, ProgressBar, QuestionPalette } from '@/features/practice/components/jlpt-exam-parts';
+import { ExamClock, ExamHeader, OptionCard, PassageBox, ProgressBar, QuestionPalette } from '@/features/practice/components/jlpt-exam-parts';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
 import type { JlptExamDetail, JlptStartAttemptResponse } from '@/features/practice/types/jlpt-schema';
 import { parseRouteId } from '@/shared/utils/route-id';
@@ -96,6 +96,7 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [confirm, setConfirm] = useState<'section' | 'exam' | null>(null);
   const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [struck, setStruck] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(sessionUpdatedAt);
   const id = session.attemptId;
   const section = exam.sections.find((item) => item.id === sectionId);
@@ -150,18 +151,22 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
 
   return (
     <>
-      <LearnerHeading eyebrow={exam.level} title={exam.title} />
+      {!(open && left > 0 && section && !sectionSubmitted) && <LearnerHeading eyebrow={exam.level} title={exam.title} />}
       {action.isError && <ThemedText accessibilityLiveRegion="polite">Không cập nhật được bài thi. Kiểm tra kết nối và thử lại.</ThemedText>}
       {!open ? (
         <LearnerControl label="Xem kết quả" tone="accent" onPress={() => router.replace(resultHref(id))} style={styles.action} />
       ) : (
         <>
-          <ExamClock left={left} sectionLeft={section && !sectionSubmitted ? sectionLeft : undefined} />
+          {section && !sectionSubmitted && left > 0 ? (
+            <ExamHeader title={exam.title} level={exam.level} sectionTitle={section.title} left={left} sectionLeft={sectionLeft}
+              index={questionIndex} total={section.questions.length}
+              answered={section.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length}
+              flagged={section.questions.filter((q) => flagged[q.id]).length} />
+          ) : <ExamClock left={left} />}
           {left === 0 ? (
             <LearnerControl label="Xem kết quả khi hết giờ" onPress={() => router.replace(resultHref(id))} style={styles.action} />
           ) : section && !sectionSubmitted ? (
             <LearnerPanel>
-              <ThemedText type="smallBold">{section.title}</ThemedText>
               <QuestionPalette current={questionIndex} onSelect={setQuestionIndex}
                 answered={section.questions.map((item) => session.answers.some((a) => a.questionId === item.id && Boolean(a.selectedOptionKey)))}
                 flagged={section.questions.map((item) => Boolean(flagged[item.id]))} />
@@ -174,10 +179,13 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
                   <View accessibilityRole="radiogroup" style={styles.options}>
                     {question.options.map((option) => (
                       <OptionCard key={option.key} optionKey={option.key} text={option.text} selected={currentAnswer === option.key}
+                        struck={Boolean(struck[`${question.id}:${option.key}`])}
+                        onLongPress={() => setStruck((old) => ({ ...old, [`${question.id}:${option.key}`]: !old[`${question.id}:${option.key}`] }))}
                         disabled={action.isPending || sectionLeft === 0 || confirm !== null}
                         onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
                     ))}
                   </View>
+                  <ThemedText type="small" themeColor="textSecondary">💡 Chạm giữ một đáp án để loại trừ.</ThemedText>
                   <View style={styles.controls}>
                     <LearnerControl label="Câu trước" disabled={questionIndex === 0 || action.isPending} onPress={() => setQuestionIndex((i) => i - 1)} />
                     <LearnerControl label="Câu sau" tone="accent" disabled={questionIndex >= section.questions.length - 1 || action.isPending} onPress={() => setQuestionIndex((i) => i + 1)} />

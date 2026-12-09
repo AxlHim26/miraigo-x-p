@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { LearnerPanel, useLearnerPalette } from '@/components/ui/learner-glass';
@@ -37,43 +38,62 @@ function ScoreBar({ score, max, mark, color }: { score: number; max: number; mar
   );
 }
 
-/** The verdict first, then the total against the pass mark, then each scoring group against its floor. */
+function ScoreRing({ score, max, color }: { score: number; max: number; color: string }) {
+  const size = 150;
+  const stroke = 12;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const share = max > 0 ? Math.min(1, score / max) : 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke="#334155" strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={`${circumference * share} ${circumference}`} rotation={-90} originX={size / 2} originY={size / 2} />
+      </Svg>
+      <ThemedText style={styles.score}>{score}</ThemedText>
+      {max > 0 && <ThemedText type="small" style={styles.onNavyMuted}>/ {max}</ThemedText>}
+    </View>
+  );
+}
+
+/** The verdict first, then the total in a ring, then each scoring group against its floor. */
 export function ScoreHero({ result }: { result: JlptAttemptResult }) {
-  const palette = useLearnerPalette();
   const colors = useOutcomeColors();
   const { totalScaledScore, maxScaledScore, passMark, scoreGroups, missingParts, passed, level } = result;
-  const tone = passed ? colors.ok : colors.bad;
+  const ring = passed ? '#F59E0B' : '#F87171';
   const correct = result.sections.reduce((sum, section) => sum + section.rawScore, 0);
   const total = result.sections.reduce((sum, section) => sum + section.rawMaxScore, 0);
   return (
-    <LearnerPanel>
-      <View style={[styles.verdict, { backgroundColor: passed ? colors.okSurface : colors.badSurface }]}>
-        <ThemedText type="smallBold" style={{ color: tone }}>{passed ? '✓ Đạt' : '✗ Chưa đạt'} · {level}</ThemedText>
+    <>
+      <View style={styles.hero}>
+        <ThemedText type="smallBold" style={{ color: ring }}>{passed ? '🎉 CHÚC MỪNG! BẠN ĐÃ ĐẠT (合格)' : 'CHƯA ĐẠT (不合格)'} · {level}</ThemedText>
+        <ScoreRing score={totalScaledScore} max={maxScaledScore ?? 0} color={ring} />
+        {passMark !== undefined && <ThemedText type="small" style={styles.onNavyMuted}>Điểm đậu tối thiểu: {passMark}{maxScaledScore ? `/${maxScaledScore}` : ''}</ThemedText>}
+        <View style={styles.heroStats}>
+          <View style={styles.heroStat}>
+            <ThemedText type="small" style={styles.onNavyMuted}>Số câu đúng</ThemedText>
+            <ThemedText type="smallBold" style={styles.onNavy}>{correct} / {total} câu{total > 0 ? ` (${Math.round((correct / total) * 100)}%)` : ''}</ThemedText>
+          </View>
+        </View>
       </View>
-      <View style={styles.scoreRow}>
-        <ThemedText style={[styles.score, { color: tone }]}>{totalScaledScore}</ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.scoreMax}>{maxScaledScore ? `/ ${maxScaledScore} điểm` : 'điểm'}</ThemedText>
-      </View>
-      {maxScaledScore ? <ScoreBar score={totalScaledScore} max={maxScaledScore} mark={passMark} color={tone} /> : null}
-      {passMark !== undefined && (
-        <ThemedText type="small" themeColor="textSecondary">Vạch đậu: {passMark} điểm, và không phần nào dưới mức sàn.</ThemedText>
-      )}
-      <ThemedText type="small" themeColor="textSecondary">Đúng {correct} / {total} câu</ThemedText>
       {!!scoreGroups?.length && (
-        <View style={[styles.groups, { borderTopColor: palette.border }]}>
+        <LearnerPanel>
+          <ThemedText type="smallBold">Chi tiết điểm từng phần (dưới mức sàn là không đạt)</ThemedText>
           {scoreGroups.map((group) => (
             <View key={group.code} style={styles.group}>
               <View style={styles.groupHead}>
                 <ThemedText type="small" style={styles.groupName}>{scoreGroupNames[group.code] ?? group.code}</ThemedText>
-                <ThemedText type="smallBold" style={{ color: group.passed ? colors.ok : colors.bad }}>
-                  {group.passed ? '✓' : '✗'} {group.score}/{group.maxScore}
-                </ThemedText>
+                <ThemedText type="smallBold">{group.score} / {group.maxScore} đ</ThemedText>
+                <View style={[styles.badge, { backgroundColor: group.passed ? colors.okSurface : colors.badSurface }]}>
+                  <ThemedText type="small" style={{ color: group.passed ? colors.ok : colors.bad }}>{group.passed ? '✓ Đạt' : '✕ Dưới sàn'}</ThemedText>
+                </View>
               </View>
               <ScoreBar score={group.score} max={group.maxScore} mark={group.minimum} color={group.passed ? colors.ok : colors.bad} />
               <ThemedText type="small" themeColor="textSecondary">Mức sàn {group.minimum}</ThemedText>
             </View>
           ))}
-        </View>
+        </LearnerPanel>
       )}
       {!!missingParts?.length && (
         <ThemedText type="small" themeColor="textSecondary">
@@ -81,16 +101,17 @@ export function ScoreHero({ result }: { result: JlptAttemptResult }) {
           tỉ lệ. Kết quả chỉ để tham khảo.
         </ThemedText>
       )}
-    </LearnerPanel>
+    </>
   );
 }
 
 /** Each section as a row with its accuracy; tap to open the question-by-question review. */
 export function SectionReview({ section, open, onToggle }: { section: JlptAttemptSectionResult; open: boolean; onToggle: () => void }) {
   const palette = useLearnerPalette();
-  const [onlyWrong, setOnlyWrong] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'wrong' | 'right'>('all');
   const wrong = section.questions.filter((question) => !question.correct).length;
-  const shown = onlyWrong ? section.questions.filter((question) => !question.correct) : section.questions;
+  const shown = filter === 'wrong' ? section.questions.filter((question) => !question.correct)
+    : filter === 'right' ? section.questions.filter((question) => question.correct) : section.questions;
   return (
     <LearnerPanel>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
@@ -106,10 +127,11 @@ export function SectionReview({ section, open, onToggle }: { section: JlptAttemp
       {open && (
         <>
           <View style={styles.filter}>
-            <FilterChip label={`Tất cả (${section.questions.length})`} active={!onlyWrong} onPress={() => setOnlyWrong(false)} />
-            <FilterChip label={`Chỉ câu sai (${wrong})`} active={onlyWrong} onPress={() => setOnlyWrong(true)} />
+            <FilterChip label={`Tất cả (${section.questions.length})`} active={filter === 'all'} onPress={() => setFilter('all')} />
+            <FilterChip label={`✕ Câu sai (${wrong})`} active={filter === 'wrong'} onPress={() => setFilter('wrong')} />
+            <FilterChip label={`✓ Câu đúng (${section.questions.length - wrong})`} active={filter === 'right'} onPress={() => setFilter('right')} />
           </View>
-          {shown.length === 0 && <ThemedText type="small" themeColor="textSecondary">Không có câu sai nào trong phần này.</ThemedText>}
+          {shown.length === 0 && <ThemedText type="small" themeColor="textSecondary">Không có câu nào trong mục này.</ThemedText>}
           {shown.map((question) => <QuestionReview key={question.questionId} question={question} fallbackNumber={section.questions.indexOf(question) + 1} />)}
         </>
       )}
@@ -157,7 +179,12 @@ function QuestionReview({ question, fallbackNumber }: { question: JlptAttemptRes
           </View>
         );
       })}
-      {question.explanation ? <ThemedText type="small" themeColor="textSecondary">{question.explanation}</ThemedText> : null}
+      {question.explanation ? (
+        <View style={styles.explain}>
+          <ThemedText type="smallBold" style={{ color: '#92400E' }}>💡 GIẢI THÍCH CHI TIẾT</ThemedText>
+          <ThemedText type="small" style={{ color: '#451A03' }}>{question.explanation}</ThemedText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -177,9 +204,16 @@ export function SubmitSummary({ answered, total }: { answered: number; total: nu
 }
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: '#1A2B4C', borderRadius: 18, padding: 18, gap: 14, alignItems: 'center' },
+  onNavy: { color: '#FFFFFF' },
+  onNavyMuted: { color: '#CBD5E1' },
+  heroStats: { alignSelf: 'stretch', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#475569', paddingTop: 12, alignItems: 'center' },
+  heroStat: { alignItems: 'center', gap: 2 },
+  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  explain: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
   verdict: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  score: { fontSize: 52, lineHeight: 60, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  score: { fontSize: 44, lineHeight: 50, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   scoreMax: { fontSize: 18 },
   track: { height: 10, borderRadius: 5, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 5 },

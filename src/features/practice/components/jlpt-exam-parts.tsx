@@ -12,6 +12,36 @@ export function formatClock(seconds: number) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+const NAVY = '#1E293B';
+const AMBER = '#F59E0B';
+
+/** The dark exam bar: what is being sat, the clocks, and where the learner is in the section. */
+export function ExamHeader({ title, level, sectionTitle, left, sectionLeft, index, total, answered, flagged }: {
+  title: string; level: string; sectionTitle: string; left: number; sectionLeft: number;
+  index: number; total: number; answered: number; flagged: number;
+}) {
+  const urgent = sectionLeft <= WARNING_SECONDS;
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerTop}>
+        <View style={styles.headerTitle}>
+          <ThemedText type="smallBold" style={styles.onNavy} numberOfLines={2}>{title}</ThemedText>
+          <View style={styles.levelBadge}><ThemedText type="smallBold" style={styles.onNavy}>{level}</ThemedText></View>
+        </View>
+        <View accessible accessibilityLabel={`Phần này còn ${formatClock(sectionLeft)}, cả bài còn ${formatClock(left)}`} style={[styles.timer, urgent && { borderColor: AMBER }]}>
+          <ThemedText style={[styles.timerValue, { color: urgent ? AMBER : '#FFFFFF' }]}>{formatClock(sectionLeft)}</ThemedText>
+          <ThemedText type="small" style={styles.mutedOnNavy}>Cả bài {formatClock(left)}</ThemedText>
+        </View>
+      </View>
+      <View style={styles.headerMeta}>
+        <ThemedText type="smallBold" style={[styles.onNavy, styles.sectionName]} numberOfLines={1}>{sectionTitle}</ThemedText>
+        <ThemedText type="small" style={styles.mutedOnNavy}>Câu {index + 1} / {total} · đã làm {answered}{flagged > 0 ? ` · 🚩 ${flagged}` : ''}</ThemedText>
+      </View>
+      <View style={styles.headerTrack}><View style={[styles.headerFill, { width: `${total > 0 ? (answered / total) * 100 : 0}%` }]} /></View>
+    </View>
+  );
+}
+
 const WARNING_SECONDS = 5 * 60;
 
 /** The time left for the whole exam and for the open section; the section turns red in its last five minutes. */
@@ -91,17 +121,20 @@ export function PassageBox({ text }: { text: string }) {
 }
 
 /** An answer choice: the whole card is the target, and the chosen one is marked by colour and by its badge. */
-export function OptionCard({ optionKey, text, selected, disabled, onPress }: {
+export function OptionCard({ optionKey, text, selected, disabled, struck, onPress, onLongPress }: {
   optionKey: string;
   text: string;
   selected: boolean;
   disabled?: boolean;
+  /** Ruled out by the learner (long press); purely a visual aid, never sent to the server. */
+  struck?: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
 }) {
   const palette = useLearnerPalette();
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={`${optionKey}. ${text}`} accessibilityState={{ selected, disabled }}
-      disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="radio" accessibilityLabel={`${optionKey}. ${text}${struck ? ', đã loại trừ' : ''}`} accessibilityState={{ selected, disabled }}
+      accessibilityHint="Chạm giữ để loại trừ đáp án" disabled={disabled} onPress={onPress} onLongPress={onLongPress}
       style={({ pressed }) => [styles.option, {
         backgroundColor: selected ? palette.selection : palette.surface,
         borderColor: selected ? palette.accentText : palette.border,
@@ -110,12 +143,27 @@ export function OptionCard({ optionKey, text, selected, disabled, onPress }: {
       <View style={[styles.badge, { backgroundColor: selected ? palette.accentText : 'transparent', borderColor: selected ? palette.accentText : palette.border }]}>
         <ThemedText type="smallBold" style={{ color: selected ? palette.background : palette.text }}>{optionKey}</ThemedText>
       </View>
-      <ThemedText selectable style={styles.optionText}>{text}</ThemedText>
+      <View style={styles.optionBody}>
+        <ThemedText selectable style={[styles.optionText, struck && styles.struck]}>{text}</ThemedText>
+        {selected && <ThemedText type="small" style={{ color: palette.accentText }}>✓ Đã chọn</ThemedText>}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  header: { backgroundColor: NAVY, borderRadius: 18, padding: 14, gap: 10 },
+  headerTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerTitle: { flex: 1, minWidth: 0, gap: 6, alignItems: 'flex-start' },
+  levelBadge: { backgroundColor: '#334155', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  onNavy: { color: '#FFFFFF' },
+  mutedOnNavy: { color: '#CBD5E1' },
+  timer: { alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#475569', backgroundColor: '#0F172A', paddingHorizontal: 12, paddingVertical: 6 },
+  timerValue: { fontSize: 24, lineHeight: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  headerMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  sectionName: { flexShrink: 1 },
+  headerTrack: { height: 6, borderRadius: 3, backgroundColor: '#475569', overflow: 'hidden' },
+  headerFill: { height: '100%', borderRadius: 3, backgroundColor: '#3B82F6' },
   clock: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 8 },
   clockValue: { fontVariant: ['tabular-nums'], fontSize: 16 },
@@ -128,6 +176,8 @@ const styles = StyleSheet.create({
   passageText: { lineHeight: 28 },
   option: { minHeight: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   badge: { width: 32, height: 32, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  optionText: { flex: 1, minWidth: 0, fontSize: 17, lineHeight: 26 },
+  optionBody: { flex: 1, minWidth: 0, gap: 2 },
+  optionText: { fontSize: 17, lineHeight: 26 },
+  struck: { textDecorationLine: 'line-through', opacity: 0.45 },
   pressed: { opacity: 0.7 },
 });
