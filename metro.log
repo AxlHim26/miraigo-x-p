@@ -1,0 +1,24 @@
+npm notice run my-app@1.0.0 npx
+npm notice run 'expo' start --port 8081 --clear
+Starting project at /home/jun/projects/miraigo-x-p-main
+Using src/app as the root directory for Expo Router.
+React Compiler enabled
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+
+warning: Bundler cache is empty, rebuilding (this may take a minute)
+Waiting on http://localhost:8081
+
+Logs for your project will appear below.
+Android Bundled 16054ms node_modules/expo-router/entry.js (3561 modules)
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+Android Bundled 61ms node_modules/expo-router/entry.js (1 module)
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+Android Bundled 58ms node_modules/expo-router/entry.js (1 module)
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.

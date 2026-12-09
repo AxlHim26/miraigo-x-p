@@ -7,7 +7,7 @@ import { env } from '@/core/config/env';
 import { BrandLogo } from '@/components/brand-logo';
 import { LearnerBottomNavigation } from '@/components/learner-bottom-navigation';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
-import { PAPER } from '@/features/practice/theme/jlpt-theme';
+import { EXAM_BAR } from '@/features/practice/theme/jlpt-theme';
 import { isJlptAttemptPath, shouldHideLearnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
 import { useLearnerProfile } from '@/features/auth/profile/use-learner-profile';
@@ -36,7 +36,7 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
     <View style={[styles.root, { backgroundColor: palette.background }]}>
       <SafeAreaView
         edges={['top']}
-        style={examScreen ? { backgroundColor: palette.dark ? PAPER.dark : PAPER.light } : hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
+        style={examScreen ? { backgroundColor: palette.dark ? EXAM_BAR.dark : EXAM_BAR.light } : hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         {env.demoMode && <Text accessibilityRole="text" style={[styles.demo, { color: colors.blue, backgroundColor: colors.iconFill }]}>Bản demo · Dữ liệu mẫu</Text>}
         {!hasScreenHeader && !examScreen && (
           <View style={styles.header}>

@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { Txt } from '@/features/practice/components/jlpt-ui';
-import { SERIF, useJlptTheme } from '@/features/practice/theme/jlpt-theme';
+import { useJlptTheme } from '@/features/practice/theme/jlpt-theme';
 import { useFurigana } from '@/features/practice/utils/furigana-store';
 import { parseRuby, stripRuby } from '@/features/practice/utils/ruby';
 
-/** Japanese set in a serif, with furigana over the annotated kanji; plain selectable text when furigana is off or there is none. */
+/** Japanese text with furigana over the annotated kanji; plain selectable text when furigana is off or there is none. */
 export function RubyText({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
   const t = useJlptTheme();
   const visible = useFurigana((state) => state.visible);
@@ -14,7 +14,7 @@ export function RubyText({ text, style }: { text: string; style?: StyleProp<Text
   const flat = StyleSheet.flatten(style) ?? {};
   const fontSize = (flat.fontSize ?? 17) * size;
   const lineHeight = (flat.lineHeight ?? flat.fontSize ?? 17) * size;
-  const base = [{ fontFamily: SERIF, color: t.ink }, style, { fontSize, lineHeight }];
+  const base = [{ color: t.ink }, style, { fontSize, lineHeight }];
   if (!visible || plain === text) return <Text selectable style={base}>{plain}</Text>;
 
   const rubySize = Math.max(8, Math.round(fontSize * 0.5));
@@ -24,7 +24,7 @@ export function RubyText({ text, style }: { text: string; style?: StyleProp<Text
         ? <View key={index} style={styles.newline} />
         : (
           <View key={index} style={styles.piece}>
-            <Text accessible={false} style={{ fontSize: rubySize, lineHeight: rubySize + 3, color: t.inkSoft, fontWeight: '600', textAlign: 'center' }}>{piece.reading ?? ' '}</Text>
+            <Text accessible={false} style={{ fontSize: rubySize, lineHeight: rubySize + 3, color: t.soft, fontWeight: '600', textAlign: 'center' }}>{piece.reading ?? ' '}</Text>
             <Text style={base.concat([{ lineHeight: Math.max(fontSize, lineHeight - rubySize) }])}>{piece.text}</Text>
           </View>
         ))}
@@ -38,19 +38,19 @@ export function FuriganaToggle() {
   const { visible, toggle } = useFurigana();
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: visible }} accessibilityLabel="Furigana" onPress={toggle} hitSlop={8} style={styles.tool}>
-      <Txt size={13} weight="700" style={{ color: visible ? t.shu : t.inkSoft }}>ふりがな {visible ? '有' : '無'}</Txt>
+      <Txt size={13} weight="700" style={{ color: visible ? t.accent : t.soft }}>ふりがな {visible ? '有' : '無'}</Txt>
     </Pressable>
   );
 }
 
-/** Furigana and text size: a single hairline-quiet row over the passage, not a toolbar. */
+/** Furigana and text size: one quiet row over the passage. */
 export function TextTools() {
   const { bigger, smaller } = useFurigana();
   return (
     <View style={styles.tools}>
       <FuriganaToggle />
-      <Pressable accessibilityRole="button" accessibilityLabel="Giảm cỡ chữ" onPress={smaller} hitSlop={8} style={styles.tool}><Txt size={13} weight="700" color="soft">文字 −</Txt></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tăng cỡ chữ" onPress={bigger} hitSlop={8} style={styles.tool}><Txt size={13} weight="700" color="soft">＋</Txt></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Giảm cỡ chữ" onPress={smaller} hitSlop={8} style={styles.tool}><Txt size={13} weight="700" color="soft">Aa −</Txt></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Tăng cỡ chữ" onPress={bigger} hitSlop={8} style={styles.tool}><Txt size={13} weight="700" color="soft">Aa +</Txt></Pressable>
     </View>
   );
 }
