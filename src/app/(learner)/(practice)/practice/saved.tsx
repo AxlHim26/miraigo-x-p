@@ -1,1 +1,1 @@
-export { PracticeSavedExamsPaper as default } from '@/features/practice/components/practice-hub';
+export { PracticeSavedExams as default } from '@/features/practice/components/practice-study';

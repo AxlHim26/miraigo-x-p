@@ -1,1 +1,1 @@
-export { PracticeHome as default } from '@/features/practice/components/practice-hub';
+export { PracticeStudyHome as default } from '@/features/practice/components/practice-study';
