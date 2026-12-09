@@ -24,3 +24,16 @@ export const xpSummaryKey = ['xp', 'summary'] as const;
 
 export const getXpSummary = async (signal?: AbortSignal) =>
   XpSummarySchema.parse((await api.get<ApiEnvelope<unknown>>('/api/v1/xp/summary', { signal })).data);
+
+const LeaderboardSchema = z.object({
+  weekStart: z.string(),
+  weekEnd: z.string(),
+  entries: z.array(z.object({ rank: z.number(), username: z.string(), xp: z.number(), you: z.boolean() })),
+  me: z.object({ rank: z.number().nullable(), xp: z.number() }),
+});
+export type Leaderboard = z.infer<typeof LeaderboardSchema>;
+
+export const leaderboardKey = ['xp', 'leaderboard'] as const;
+
+export const getLeaderboard = async (signal?: AbortSignal) =>
+  LeaderboardSchema.parse((await api.get<ApiEnvelope<unknown>>('/api/v1/xp/leaderboard', { signal })).data);

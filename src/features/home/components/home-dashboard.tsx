@@ -13,6 +13,7 @@ import { useCourseLearning } from '@/features/courses/hooks/use-course-learning'
 import { useResumeLesson } from '@/features/courses/hooks/use-resume-lesson';
 import { orderedLessons } from '@/features/courses/utils/course-outline';
 import { dailyExercises, homeSymbols, shortcuts } from '@/features/home/data/home-study';
+import { LeaderboardCard } from '@/features/home/components/leaderboard-card';
 import { XpCard } from '@/features/home/components/xp-card';
 import { useDailyStudy } from '@/features/home/hooks/use-daily-study';
 import { useHomeData } from '@/features/home/hooks/use-home-data';
@@ -85,6 +86,8 @@ export function HomeDashboard() {
         </Pressable>
 
         <XpCard colors={colors} />
+
+        <LeaderboardCard colors={colors} />
 
         <ProgressCard colors={colors} study={study} onGoal={() => setShowPlan(true)} />
 
