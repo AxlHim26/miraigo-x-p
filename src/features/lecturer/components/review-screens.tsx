@@ -3,8 +3,9 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { LearnerLoadState } from '@/components/ui/learner-detail';
+import { getMediaUrl, LearnerLoadState, VOICE_CREDIT } from '@/components/ui/learner-detail';
 import { studySymbol } from '@/components/ui/study-icon';
+import { StudyAudio } from '@/components/ui/study-audio';
 import { StudyLinkRow } from '@/components/ui/study-navigation';
 import { StudyActionButton, StudyPanel, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import {
@@ -98,8 +99,10 @@ function Section({ section }: { section: ReviewDetail['sections'][number] }) {
 /** One question with its answer key marked, as the reviewer checks it. */
 function Question({ question }: { question: ReviewDetail['sections'][number]['questions'][number] }) {
   const colors = useStudyColors();
+  const audio = getMediaUrl(question.audioUrl);
   return (
     <StudyPanel>
+      {audio && <><StudyAudio url={audio} /><Text style={[styles.passage, { color: colors.text }]}>{VOICE_CREDIT}</Text></>}
       {!!question.passageText && <Text style={[styles.passage, { color: colors.text }]}>{question.passageText}</Text>}
       <Text style={[styles.prompt, { color: colors.title }]}>{`Câu ${question.number}. ${question.prompt}`}</Text>
       {question.options.map((option) => {

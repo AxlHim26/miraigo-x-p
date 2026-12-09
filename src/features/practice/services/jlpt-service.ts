@@ -50,6 +50,7 @@ export type JlptAttemptHistoryItem = {
   level: string;
   status: string;
   totalScaledScore: number | null;
+  maxScaledScore?: number | null;
 };
 
 export const getJlptHistory = async (signal?: AbortSignal) =>

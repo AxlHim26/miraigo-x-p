@@ -33,6 +33,7 @@ const detail = z.object({
       number: z.number(),
       prompt: z.string(),
       passageText: z.string().nullish(),
+      audioUrl: z.string().nullish(),
       options: z.array(z.object({ key: z.string(), text: z.string() })),
       correctOptionKey: z.string().nullish(),
       explanation: z.string().nullish(),

@@ -2,6 +2,7 @@ import { Link, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, StyleSheet } from 'react-native';
 
+import { env } from '@/core/config/env';
 import { ThemedText } from '@/components/themed-text';
 import { LearnerControl, LearnerPanel } from '@/components/ui/learner-glass';
 import { ApiError } from '@/shared/utils/api-error';
@@ -39,6 +40,14 @@ export function getHttpUrl(raw: string | null | undefined) {
     return null;
   }
 }
+
+/** Like getHttpUrl, but also accepts a path on the API host such as "/audio/jlpt/N5-MOCK-1/l01.mp3". */
+export function getMediaUrl(raw: string | null | undefined) {
+  if (!raw) return null;
+  return getHttpUrl(raw.startsWith('/') && !raw.startsWith('//') ? new URL(raw, env.apiBaseUrl).href : raw);
+}
+
+export const VOICE_CREDIT = 'Giọng đọc: VOICEVOX (四国めたん, 春日部つむぎ, 玄野武宏)';
 
 export function LearnerExternalAction({ label, url }: { label: string; url: string }) {
   const [failed, setFailed] = useState(false);
