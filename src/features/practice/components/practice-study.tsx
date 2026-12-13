@@ -64,6 +64,7 @@ export function PracticeStudyHome() {
       </View>
       <StudyLinkRow title="AI Chat" subtitle="Nhắn tin và gọi thoại theo tình huống" icon={icons.reading} onPress={() => router.push('/practice/chat')} />
       <StudyLinkRow title="Luyện nói" subtitle="Shadowing, hội thoại và phát âm" icon={icons.play} onPress={() => router.push('/practice/speaking')} />
+      <StudyLinkRow title="Đọc văn bản" subtitle="Dán văn bản tiếng Nhật và nghe bằng giọng yêu thích" icon={icons.play} onPress={() => router.push('/practice/read-aloud')} />
       <StudyLinkRow title="Ôn tập tổng hợp" subtitle="Từ vựng · Ngữ pháp · JLPT" icon={icons.review}
         onPress={() => router.push({ pathname: '/practice/review', params: { level } })} />
       <StudyLinkRow title="Lịch luyện tập" subtitle="Hoạt động học trong tuần" icon={icons.calendar} onPress={() => router.push('/practice/plan')} />
