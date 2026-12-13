@@ -31,7 +31,7 @@ export default function CourseListPage() {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h6" fontWeight={600}>
+      <Typography variant="h4" fontWeight={700}>
         Danh sách khóa học
       </Typography>
 

@@ -1,67 +1,22 @@
 "use client";
 
-import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
 import PlayCircleRoundedIcon from "@mui/icons-material/PlayCircleRounded";
 import Avatar from "@mui/material/Avatar";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { Asset } from "expo-asset";
 import * as React from "react";
+
+import { studyCoverImage } from "@/constants/study-artwork";
 
 import type { CourseChapter, CourseLesson, CourseSection, CourseTree, SectionType } from "@/features/web/courses/course-tree";
 import { SECTION_META } from "@/features/web/courses/course-tree-ui";
 
 const NESTED_CARD_HEIGHT_CLASS = "h-[128px]";
 
-const normalizeThumbnailUrl = (rawUrl: string | null) => {
-  if (!rawUrl) {
-    return null;
-  }
-
-  const trimmed = rawUrl.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  try {
-    const url = new URL(trimmed);
-    const host = url.hostname.replace("www.", "");
-
-    if (host === "drive.google.com" || host === "docs.google.com") {
-      const filePathMatch = url.pathname.match(/\/file\/d\/([^/]+)/);
-      const fileId = filePathMatch?.[1] ?? url.searchParams.get("id");
-
-      if (fileId) {
-        return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`;
-      }
-    }
-
-    return trimmed;
-  } catch {
-    return trimmed;
-  }
-};
-
-type CourseThumbnailProps = {
-  title: string;
-  thumbnailUrl: string | null;
-};
-
-function CourseThumbnail({ title, thumbnailUrl }: CourseThumbnailProps) {
-  const [hasError, setHasError] = React.useState(false);
-  const resolvedUrl = React.useMemo(() => normalizeThumbnailUrl(thumbnailUrl), [thumbnailUrl]);
-  return (
-    <Avatar
-      src={!hasError && resolvedUrl ? resolvedUrl : ""}
-      alt={title}
-      imgProps={{ onError: () => setHasError(true) }}
-      className="absolute bottom-4 right-4 h-14 w-14 border border-white/80 bg-slate-100 text-slate-500 shadow-md"
-    >
-      <AutoStoriesRoundedIcon fontSize="small" />
-    </Avatar>
-  );
-}
+const coverUrl = Asset.fromModule(studyCoverImage).uri;
 
 type CourseCardProps = {
   course: CourseTree;
@@ -95,7 +50,11 @@ export const CourseCard = React.memo(function CourseCard({
           <Chip size="small" label={`${lessonCount} bài học`} />
         </Stack>
       </div>
-      <CourseThumbnail title={course.name} thumbnailUrl={course.thumbnailUrl ?? null} />
+      <Avatar
+        src={coverUrl}
+        alt=""
+        className="absolute bottom-4 right-4 h-14 w-14 border border-white/80 bg-slate-100 text-slate-500 shadow-md"
+      />
     </Paper>
   );
 });
@@ -239,7 +198,7 @@ export const LessonListItem = React.memo(function LessonListItem({
   const hasVideo = Boolean(lesson.videoUrl);
   const hasPdf = Boolean(lesson.pdfUrl);
   const chipClassName =
-    "!h-6 !rounded-full !border !border-[var(--app-border)] !bg-[var(--app-surface-2)] !px-2 !text-[11px] !font-semibold !text-[var(--app-fg-muted)] dark:!border-[rgba(255,255,255,0.1)] dark:!bg-[rgba(255,255,255,0.06)] dark:!text-slate-300";
+    "!h-6 !rounded-full !border !border-[var(--app-border)] !bg-[var(--app-surface-2)] !px-2 !text-xs !font-semibold !text-[var(--app-fg-muted)] dark:!border-[rgba(255,255,255,0.1)] dark:!bg-[rgba(255,255,255,0.06)] dark:!text-slate-300";
 
   return (
     <button

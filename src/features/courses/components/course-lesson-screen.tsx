@@ -7,6 +7,7 @@ import { useLearnerPalette } from '@/components/ui/learner-glass';
 import { LessonPdf, LessonVideo } from '@/components/ui/lesson-media';
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { env } from '@/core/config/env';
+import { smallText } from '@/constants/small-text';
 import { studyColors, type StudyColors } from '@/constants/study-colors';
 import { LessonMenu } from '@/features/courses/components/lesson-menu';
 import { lessonIcons } from '@/features/courses/data/lesson-icons';
@@ -48,14 +49,14 @@ export function CourseLessonScreen() {
   return (
     <ScrollView style={{ backgroundColor: colors.background }} showsVerticalScrollIndicator={false}>
       <View style={styles.page}>
-        <View pointerEvents="none" style={[styles.sky, {
+        {!dark && <View pointerEvents="none" style={[styles.sky, {
           backgroundColor: colors.sky,
           backgroundImage: `linear-gradient(180deg, ${colors.sky}, ${colors.background})`,
         }]}>
           <View style={[styles.wave, { backgroundColor: colors.wave }]} />
           <View style={[styles.crest, { backgroundColor: colors.crest }]} />
           <View style={[styles.fade, { backgroundImage: `linear-gradient(180deg, transparent, ${colors.background})` }]} />
-        </View>
+        </View>}
         {course && current ? (
           <LessonPage
             key={`${course.id}:${current.lesson.id}`}
@@ -87,7 +88,7 @@ function LessonHeader({ colors, back, actions }: { colors: StudyColors; back: ()
   return (
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Về lộ trình khóa học" onPress={back} style={({ pressed }) => [styles.roundButton, { backgroundColor: colors.surface }, pressed && styles.pressed]}>
-        <StudyIcon name={lessonIcons.back} color={colors.icon} size={20} />
+        <StudyIcon name={lessonIcons.back} color={colors === studyColors.dark ? colors.title : colors.icon} size={20} />
       </Pressable>
       <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.title }]}>Video bài học</Text>
       <View style={styles.headerActions}>{actions}</View>
@@ -106,6 +107,7 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
 }) {
   const router = useRouter();
   const { chapter, lesson, section } = current;
+  const dark = colors === studyColors.dark;
   const bookmark = useDeviceBookmark(`lesson.${course.id}.${lesson.id}`);
   const learning = useCourseLearning(course.id);
   const completed = learning.completed.includes(lesson.id);
@@ -116,7 +118,6 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
   const pdf = getHttpUrl(lesson.pdfUrl);
   const position = learning.positions[lesson.id];
   const mediaSource = video?.split(/[?#]/)[0] ?? '';
-  const thumbnail = getHttpUrl(course.thumbnailUrl);
   const description = chapter.description?.trim();
   const detail = Array.from(new Set([chapter.title, section.title])).filter(Boolean).join(' · ');
   const surface: ViewStyle = {
@@ -156,7 +157,8 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
             disabled={!bookmark.enabled}
             onPress={bookmark.toggle}
             style={({ pressed }) => [styles.roundButton, { backgroundColor: colors.surface }, (pressed || !bookmark.enabled) && styles.pressed]}>
-            <StudyIcon name={bookmark.saved ? lessonIcons.bookmarked : lessonIcons.bookmark} color={colors.icon} size={20} />
+            <StudyIcon name={bookmark.saved ? lessonIcons.bookmarked : lessonIcons.bookmark}
+              color={dark && !bookmark.saved ? colors.title : colors.icon} size={20} />
           </Pressable>
         </>
       )} />
@@ -165,7 +167,6 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
       {video ? (
         <LessonVideo
           url={video}
-          poster={thumbnail}
           colors={colors}
           resumeTime={position?.source === mediaSource ? position.seconds : undefined}
           onPosition={(seconds, duration) => learning.rememberPosition(lesson.id, { source: mediaSource, seconds, duration })}
@@ -184,12 +185,16 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
         </>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.tabs, dark && styles.darkTabs, dark && { backgroundColor: colors.surface }]}>
         {lessonTabs.map((tab) => {
           const selected = activeTab === tab;
           return (
             <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActiveTab(tab)}
-              style={({ pressed }) => [styles.tab, { backgroundColor: selected ? '#383F48' : colors.surface }, pressed && styles.pressed]}>
+              style={({ pressed }) => [styles.tab, {
+                backgroundColor: selected ? (dark ? colors.activePill : '#383F48') : dark ? 'transparent' : colors.surface,
+                backgroundImage: selected && dark ? colors.primaryGradient : undefined,
+              }, pressed && styles.pressed]}>
               <Text style={[styles.tabLabel, { color: selected ? '#FFFFFF' : colors.text }]}>{tab}</Text>
             </Pressable>
           );
@@ -207,15 +212,18 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
       {activeTab === 'Nội dung' && (
         <View style={styles.section}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.title }]}>Nội dung bài học</Text>
-          <View style={[styles.card, surface]}>
+          <View style={dark ? styles.darkOutline : [styles.card, surface]}>
             {outline.map(({ lesson: entry }) => {
               const selected = entry.id === lesson.id;
               return (
                 <Pressable key={entry.id} accessibilityRole="link" accessibilityState={{ selected, disabled: selected }} disabled={selected}
                   onPress={() => router.replace(lessonHref(course.id, entry.id))}
                   style={({ pressed }) => [styles.outlineRow, selected && { backgroundColor: colors.iconFill }, pressed && styles.pressed]}>
-                  <View style={[styles.outlineIcon, { backgroundColor: selected ? colors.surface : colors.iconFill }]}>
-                    <StudyIcon name={lessonIcons.play} color={colors.icon} size={12} />
+                  <View style={[styles.outlineIcon, {
+                    backgroundColor: dark ? (selected ? colors.track : 'transparent') : selected ? colors.surface : colors.iconFill,
+                    borderColor: dark && !selected ? colors.secondary : 'transparent',
+                  }, dark && !selected && styles.outlineIconBorder]}>
+                    <StudyIcon name={lessonIcons.play} color={dark && !selected ? colors.secondary : colors.icon} size={12} />
                   </View>
                   <Text style={[styles.rowTitle, { color: selected ? colors.blue : colors.text }]}>{entry.title}</Text>
                   {selected && <Text style={[styles.currentLabel, { color: colors.blue }]}>Đang xem</Text>}
@@ -227,6 +235,19 @@ function LessonPage({ course, current, outline, previous, next, colors, back }: 
         </View>
       )}
 
+      {dark && activeTab === 'Nội dung' && pdf && (
+        <View style={[styles.section, styles.resource, { borderColor: colors.divider }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.title }]}>Tài liệu</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Xem tài liệu bài học PDF" onPress={() => setActiveTab('Tài liệu')}
+            style={({ pressed }) => [styles.card, surface, styles.documentPreview, pressed && styles.pressed]}>
+            <View style={[styles.documentIcon, { backgroundColor: colors.iconFill }]}>
+              <StudyIcon name={documentIcon} color={colors.icon} size={22} />
+            </View>
+            <Text style={[styles.rowTitle, { color: colors.title }]}>Tài liệu bài học (PDF)</Text>
+            <StudyIcon name={lessonIcons.next} color={colors.secondary} size={16} />
+          </Pressable>
+        </View>
+      )}
       {activeTab === 'Tài liệu' && (
         <View style={styles.section}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.title }]}>Tài liệu</Text>
@@ -290,6 +311,7 @@ const styles = StyleSheet.create({
   lessonTitle: { fontSize: 23, lineHeight: 28, fontWeight: '800', letterSpacing: -0.35 },
   courseName: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
   tabs: { flexGrow: 1, flexDirection: 'row', gap: 6, paddingVertical: 2 },
+  darkTabs: { padding: 3, gap: 3, borderRadius: 23 },
   tab: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', minHeight: 39, borderRadius: 22, paddingHorizontal: 13 },
   tabLabel: { fontSize: 13, fontWeight: '600' },
   section: { gap: 8 },
@@ -298,8 +320,12 @@ const styles = StyleSheet.create({
   related: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 47, paddingHorizontal: 12, gap: 6 },
   outlineRow: { minHeight: 39, flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
   outlineIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  outlineIconBorder: { borderWidth: StyleSheet.hairlineWidth },
+  darkOutline: { gap: 1 },
+  resource: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
+  documentPreview: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10 },
   rowTitle: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: '600' },
-  currentLabel: { fontSize: 11, fontWeight: '600' },
+  currentLabel: { fontSize: smallText(11), fontWeight: '600' },
   feedback: { fontSize: 13, lineHeight: 19 },
   description: { paddingHorizontal: 8, paddingBottom: 5 },
   document: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 3 },
