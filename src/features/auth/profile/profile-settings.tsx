@@ -4,7 +4,6 @@ import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 
 
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
-import { studyColors } from '@/constants/study-colors';
 import { env } from '@/core/config/env';
 import { useLogout } from '@/features/auth/hooks/use-logout';
 import { ProfileAction, ProfileMenuRow, ProfileSheet } from '@/features/auth/profile/profile-menu-ui';
@@ -231,7 +230,7 @@ function SettingSwitch({ label, value, disabled, onChange }: { label: string; va
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }}
       disabled={disabled} onPress={() => onChange(!value)} hitSlop={8}
-      style={[styles.switchTrack, { backgroundColor: value ? studyColors.light.icon : colors.track, opacity: disabled ? 0.6 : 1 }]}>
+      style={[styles.switchTrack, { backgroundColor: value ? colors.primary : colors.track, opacity: disabled ? 0.6 : 1 }]}>
       <View style={[styles.switchThumb, value && styles.switchChecked]} />
     </Pressable>
   );

@@ -3,13 +3,14 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyPanel, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { env } from '@/core/config/env';
 import { aiIcons, scenarios, type AiLine, type AiScenario } from '@/features/ai/ai-catalog';
 import { AiDialogueCall } from '@/features/ai/ai-dialogue-call';
 import { DialogueFeedback, DialogueResult } from '@/features/ai/ai-dialogue-results';
-import { AiTopicRow, scenarioArt, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
+import { AiTopicRow, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
 import { aiMessage, useAiWorkspace, type AiCall } from '@/features/ai/use-ai-workspace';
 import { streamPracticeChat, type ChatTurn } from '@/features/practice/services/study-tools-service';
 import { useSpeakingRecorder } from '@/features/speaking/use-speaking-recorder';
@@ -27,7 +28,7 @@ export function AiDialogueLibrary() {
       <StudyText heading>Chọn tình huống</StudyText>
       <View style={styles.list}>
         {scenarios.map((scene) => <AiTopicRow key={scene.id} title={scene.title} subtitle={scene.level + ' · ' + scene.duration}
-          image={scenarioArt[scene.id]} icon={scene.icon} onPress={() => router.push(dialogueHref(scene))} />)}
+          thumbnail icon={scene.icon} onPress={() => router.push(dialogueHref(scene))} />)}
       </View>
     </StudyScreen>
   );
@@ -145,7 +146,7 @@ function DialogueSession({ scene, threadId, immediate }: { scene: AiScenario; th
   if (phase === 'preview') return (
     <StudyScreen title={scene.title} back={back} footer={<StudyActionButton label="Bắt đầu luyện nói" icon={aiIcons.play} onPress={start} />}>
       <View style={styles.cover}>
-        <Image source={scenarioArt[scene.id]} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image accessible={false} source={studyCoverImage} style={StyleSheet.absoluteFill} contentFit="cover" />
         <View style={styles.coverCaption}><Text style={styles.coverTitle}>{scene.title}</Text></View>
       </View>
       <StudyText>{scene.description}</StudyText>

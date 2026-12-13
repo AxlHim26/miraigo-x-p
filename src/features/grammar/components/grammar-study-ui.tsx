@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyProgressBar, useStudyColors } from '@/components/ui/study-screen';
 
-export const fujiCover = require('@/assets/images/listening-fuji.jpg') as number;
 export const grammarIcons = {
   book: studySymbol('book', 'menu_book'),
   quiz: studySymbol('pencil', 'edit'),

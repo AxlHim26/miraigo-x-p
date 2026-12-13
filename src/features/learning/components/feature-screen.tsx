@@ -103,7 +103,6 @@ export function FeatureScreen({ config, route }: FeatureScreenProps) {
           <LearnerPanel>
             <LearnerSectionHeading title="Hội thoại và đọc hiểu" />
             <LearnerControl label="AI Chat" glyph="›" onPress={() => router.push('/practice/chat')} />
-            <LearnerControl label="Hội thoại" glyph="›" onPress={() => router.push('/practice/conversation')} />
             <LearnerControl label="Luyện đọc" glyph="›" onPress={() => router.push('/practice/reading')} />
           </LearnerPanel>
           <WebToolsPanel groups={['practice', 'jlpt']} />
