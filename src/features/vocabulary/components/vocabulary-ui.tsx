@@ -2,10 +2,9 @@ import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyIconButton, StudyPanel, useStudyColors } from '@/components/ui/study-screen';
-
-export const vocabularyArt = require('@/assets/images/listening-fuji.jpg') as number;
 
 export const vocabularyIcons = {
   search: studySymbol('magnifyingglass', 'search'),
@@ -17,6 +16,7 @@ export const vocabularyIcons = {
   target: studySymbol('scope', 'track_changes'),
   book: studySymbol('book', 'menu_book'),
   topic: studySymbol('folder', 'folder'),
+  level: studySymbol('cube', 'view_in_ar'),
   speaker: studySymbol('speaker.wave.2', 'volume_up'),
   check: studySymbol('checkmark', 'check'),
   close: studySymbol('xmark', 'close'),
@@ -28,6 +28,7 @@ export const vocabularyIcons = {
   example: studySymbol('text.bubble', 'chat_bubble_outline'),
   clock: studySymbol('clock', 'schedule'),
   star: studySymbol('star', 'star_outline'),
+  starFill: studySymbol('star.fill', 'star'),
   warning: studySymbol('exclamationmark.triangle', 'warning'),
   eye: studySymbol('eye', 'visibility'),
   chart: studySymbol('chart.bar.xaxis', 'bar_chart'),
@@ -82,7 +83,7 @@ export function VocabularyWordCard({ term, reading, play, playing, children }: P
   const colors = useStudyColors();
   return (
     <StudyPanel style={styles.wordCard}>
-      <Image accessible={false} source={vocabularyArt} contentFit="cover" style={styles.cardArt} />
+      <Image accessible={false} source={studyCoverImage} contentFit="cover" style={styles.cardArt} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
         backgroundImage: `linear-gradient(180deg, ${colors.background} 32%, transparent 85%)`,
       }]} />
