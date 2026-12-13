@@ -7,6 +7,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useFrameCallback, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { useLearnerPalette } from '@/components/ui/learner-glass';
+import { smallText } from '@/constants/small-text';
 import { getLearnerTabIndex, learnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
 
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   bar: { width: '100%', maxWidth: 540, alignSelf: 'center', minHeight: 57, borderRadius: 29, borderWidth: 1, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   indicator: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 30 },
   item: { flex: 1, minWidth: 0, height: 51, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontSize: 11, fontWeight: '600', letterSpacing: -0.2 },
+  label: { fontSize: smallText(11), fontWeight: '600', letterSpacing: -0.2 },
   selectedLabel: { fontWeight: '800' },
   pressed: { opacity: 0.72 },
 });

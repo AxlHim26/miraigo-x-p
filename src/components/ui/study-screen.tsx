@@ -1,9 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { createContext, useContext, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useLearnerPalette } from '@/components/ui/learner-glass';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
+import { studyScreenStyles as styles } from '@/components/ui/study-screen-styles';
 import { studyColors } from '@/constants/study-colors';
 
 const backIcon = studySymbol('chevron.left', 'chevron_left');
@@ -28,16 +29,26 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   const router = useRouter();
   const { dark } = useLearnerPalette();
   const colors = studyColors[dark ? 'dark' : 'light'];
+  const web = Platform.OS === 'web';
+  const goBack = () => {
+    if (onBack) onBack();
+    else if (router.canGoBack()) router.back();
+    else if (back) router.replace(back);
+  };
   return (
     <Palette.Provider value={colors}>
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
+        {web && back && (
+          <View style={styles.backRow}>
+            <Pressable accessibilityRole="link" onPress={goBack} style={styles.backLink}>
+              <StudyIcon name={backIcon} size={18} color={colors.secondary} />
+              <Text style={[styles.hint, { color: colors.secondary }]}>Quay lại</Text>
+            </Pressable>
+          </View>
+        )}
         <View style={[styles.header, hint && styles.homeHeader]}>
-          {back && (
-            <StudyIconButton icon={backIcon} label="Quay lại" onPress={() => {
-              if (onBack) onBack();
-              else if (router.canGoBack()) router.back();
-              else router.replace(back);
-            }} />
+          {back && !web && (
+            <StudyIconButton icon={backIcon} label="Quay lại" iconColor={dark ? colors.title : undefined} onPress={goBack} />
           )}
           {!back && action && !hint && <View style={styles.headerSpacer} />}
           {titleAccessory}
@@ -51,7 +62,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
             </Text>
             {!!subtitle && <Text style={[styles.hint, !hint && !titleAccessory && styles.subtitle, { color: colors.secondary }]}>{subtitle}</Text>}
           </View>
-          {action ?? (back && <View style={styles.headerSpacer} />)}
+          {action ?? (back && !web && <View style={styles.headerSpacer} />)}
         </View>
         <ScrollView
           ref={scrollRef}
@@ -69,7 +80,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   );
 }
 
-export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42 }: {
+export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42, iconColor }: {
   icon: StudySymbol;
   label: string;
   onPress: () => void;
@@ -77,6 +88,7 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
   primary?: boolean;
   disabled?: boolean;
   size?: number;
+  iconColor?: string;
 }) {
   const colors = useStudyColors();
   return (
@@ -90,12 +102,13 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
         styles.iconButton,
         {
           width: size, height: size, borderRadius: size / 2,
-          backgroundColor: primary ? studyColors.light.icon : selected ? colors.iconFill : colors.surface,
-          borderColor: primary ? studyColors.light.icon : colors.border,
+          backgroundColor: primary ? colors.primary : selected ? colors.iconFill : colors.surface,
+          backgroundImage: primary && colors.primaryGradient ? colors.primaryGradient : undefined,
+          borderColor: primary ? colors.primary : colors.border,
           opacity: pressed || disabled ? 0.55 : 1,
         },
       ]}>
-      <StudyIcon name={icon} color={primary ? '#FFFFFF' : colors.icon} size={primary ? 25 : 19} />
+      <StudyIcon name={icon} color={iconColor ?? (primary ? '#FFFFFF' : colors.icon)} size={primary ? 25 : 19} />
     </Pressable>
   );
 }
@@ -134,9 +147,10 @@ export function StudyPills<T extends string>({ options, current, onSelect }: {
           <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected }}
             onPress={() => onSelect(option)}
             style={({ pressed }) => [styles.pill, {
-              backgroundColor: selected ? '#373F49' : colors.surface,
+              backgroundColor: selected ? colors.activePill : colors.surface,
+              backgroundImage: selected && colors.primaryGradient ? colors.primaryGradient : undefined,
               opacity: pressed ? 0.72 : 1,
-              borderColor: selected ? '#373F49' : colors.border,
+              borderColor: selected && colors === studyColors.light ? colors.activePill : colors.border,
             }]}>
             <Text style={[styles.pillText, { color: selected ? '#FFFFFF' : colors.text }]}>{option}</Text>
           </Pressable>
@@ -155,9 +169,14 @@ export function StudyActionButton({ label, onPress, secondary = false, disabled 
   tone?: 'blue' | 'ink';
 }) {
   const colors = useStudyColors();
+  const fill = secondary ? colors.iconFill : tone === 'ink' && colors === studyColors.light ? '#363B43' : colors.primary;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.action, { backgroundColor: secondary ? colors.iconFill : tone === 'ink' ? '#363B43' : studyColors.light.icon, opacity: pressed || disabled ? 0.5 : 1 }]}>
+      style={({ pressed }) => [styles.action, {
+        backgroundColor: fill,
+        backgroundImage: !secondary && colors.primaryGradient ? colors.primaryGradient : undefined,
+        opacity: pressed || disabled ? 0.5 : 1,
+      }]}>
       {icon && <StudyIcon name={icon} color={secondary ? colors.icon : '#FFFFFF'} size={17} />}
       <Text style={[styles.actionLabel, { color: secondary ? colors.blue : '#FFFFFF' }]}>{label}</Text>
     </Pressable>
@@ -172,7 +191,7 @@ export function StudyProgressBar({ fraction, style, tone = 'surface' }: {
   return (
     <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
       style={[styles.track, { backgroundColor: tone === 'onBlue' ? '#FFFFFF55' : colors.track }, style]}>
-      <View style={[styles.fill, { backgroundColor: tone === 'onBlue' ? '#FFFFFF' : colors.icon, width: `${percent}%` }]} />
+      <View style={[styles.fill, { backgroundColor: tone === 'onBlue' && colors === studyColors.light ? '#FFFFFF' : colors.icon, width: `${percent}%` }]} />
     </View>
   );
 }
@@ -185,7 +204,7 @@ export function StudyRing({ progress, size = 83, tone = 'surface', children }: P
   const half = size / 2;
   const angle = Math.max(0, Math.min(1, progress)) * 360;
   const shape = { width: size, height: size, borderRadius: half, borderWidth };
-  const fill = tone === 'onBlue' ? '#FFFFFF' : colors.icon;
+  const fill = tone === 'onBlue' && colors === studyColors.light ? '#FFFFFF' : colors.icon;
   const arc = { borderTopColor: fill, borderRightColor: fill, borderBottomColor: 'transparent', borderLeftColor: 'transparent' };
   return (
     <View style={[styles.ring, { width: size, height: size }]}>
@@ -204,32 +223,3 @@ export function StudyRing({ progress, size = 83, tone = 'surface', children }: P
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { width: '100%', maxWidth: 690, alignSelf: 'center', minHeight: 60, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  homeHeader: { minHeight: 70, paddingHorizontal: 17 },
-  headerCopy: { flex: 1, minWidth: 0, gap: 3 },
-  headerTitle: { fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.35 },
-  centered: { fontSize: 17, textAlign: 'center' },
-  largeTitle: { fontSize: 22, lineHeight: 26 },
-  subtitle: { textAlign: 'center' },
-  headerSpacer: { width: 42 },
-  hint: { fontSize: 12, fontWeight: '500' },
-  body: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 4, paddingBottom: 26, gap: 12 },
-  footer: { width: '100%', maxWidth: 690, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 6, paddingTop: 5 },
-  panel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 19, padding: 12, gap: 8 },
-  iconButton: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  sectionTitle: { fontSize: 16, fontWeight: '800' },
-  paragraph: { fontSize: 13, lineHeight: 19 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  pill: { flexGrow: 1, minHeight: 35, paddingHorizontal: 7, paddingVertical: 5, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
-  pillText: { fontSize: 12, textAlign: 'center', fontWeight: '600' },
-  action: { minHeight: 45, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 23 },
-  actionLabel: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  track: { height: 7, borderRadius: 6, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 6 },
-  ring: { justifyContent: 'center', alignItems: 'center' },
-  ringBorder: { position: 'absolute', top: 0, left: 0 },
-  ringClip: { position: 'absolute', top: 0, overflow: 'hidden' },
-});

@@ -7,6 +7,8 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+import { studyColors } from '@/constants/study-colors';
+
 export const Colors = {
   light: {
     text: '#0F172A',
@@ -16,11 +18,11 @@ export const Colors = {
     textSecondary: '#63738A',
   },
   dark: {
-    text: '#E5E7EB',
-    background: '#212121',
-    backgroundElement: '#2A2A2A',
-    backgroundSelected: '#303338',
-    textSecondary: '#A1A1AA',
+    text: studyColors.dark.text,
+    background: studyColors.dark.background,
+    backgroundElement: studyColors.dark.surface,
+    backgroundSelected: studyColors.dark.iconFill,
+    textSecondary: studyColors.dark.secondary,
   },
 } as const;
 

@@ -1,19 +1,14 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-const roomPoster = require('@/assets/images/lesson-room-cover.jpg');
+import { studyCoverImage } from '@/constants/study-artwork';
 
-export function LessonPoster({ url }: { url?: string | null }) {
-  const [failed, setFailed] = useState<string | null>(null);
+export function LessonPoster() {
   return (
     <Image
       accessible={false}
-      source={url && failed !== url ? url : roomPoster}
-      onError={() => { if (url) setFailed(url); }}
-      placeholder={roomPoster}
+      source={studyCoverImage}
       contentFit="cover"
-      placeholderContentFit="cover"
       style={StyleSheet.absoluteFill}
     />
   );

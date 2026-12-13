@@ -1,0 +1,48 @@
+// The browser counterpart of study-colors.ts, taken from the web theme variables in
+// features/web/styles/globals.css so shared study screens match the web pages.
+export const studyColors = {
+  light: {
+    background: '#F8FAFC',
+    sky: '#F8FAFC',
+    wave: '#E2E8F0',
+    crest: '#D6DFEB',
+    surface: '#FFFFFF',
+    border: '#D6DFEB',
+    shadow: 'rgba(15,23,42,0.08)',
+    title: '#0F172A',
+    text: '#1E293B',
+    secondary: '#64748B',
+    blue: '#2563EB',
+    icon: '#2563EB',
+    primary: '#2563EB',
+    primaryGradient: '',
+    activePill: '#2563EB',
+    iconFill: '#E8F2FF',
+    divider: '#D6DFEB',
+    track: '#E2E8F0',
+    green: '#2F8C70',
+  },
+  dark: {
+    background: '#212121',
+    sky: '#212121',
+    wave: '#2E2E2E',
+    crest: '#3C3F46',
+    surface: '#2A2A2A',
+    border: 'rgba(255,255,255,0.09)',
+    shadow: 'rgba(0,0,0,0.30)',
+    title: '#E5E7EB',
+    text: '#E5E7EB',
+    secondary: '#A1A1AA',
+    blue: '#8AB4F8',
+    icon: '#8AB4F8',
+    primary: '#3B6FD4',
+    primaryGradient: '',
+    activePill: '#3B6FD4',
+    iconFill: '#2B364A',
+    divider: '#3C3F46',
+    track: '#3C3F46',
+    green: '#73B49B',
+  },
+};
+
+export type StudyColors = typeof studyColors.light;
