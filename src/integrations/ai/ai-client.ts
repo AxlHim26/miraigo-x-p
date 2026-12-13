@@ -181,6 +181,41 @@ export const channelVideosSchema = z.array(
   }),
 );
 
+export const ttsVoiceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(['preset', 'clone']),
+  favorite: z.boolean(),
+  /** Credit the voice's licence asks to be shown (VOICEVOX characters). */
+  credit: z.string().nullish(),
+  createdAt: z.string().nullish(),
+});
+
+export const ttsVoicesSchema = z.object({
+  voices: z.array(ttsVoiceSchema),
+  /** False when the server cannot clone voices; the preset voices still work. */
+  cloneAvailable: z.boolean(),
+  maxChars: z.number(),
+  maxVoices: z.number(),
+});
+
+export const ttsSynthesisSchema = z.object({
+  audioId: z.string(),
+  durationSeconds: z.number(),
+  characters: z.number(),
+  sentences: z.number(),
+  cached: z.boolean(),
+  audioPath: z.string(),
+});
+
+const ttsDoneSchema = z.object({ id: z.string() });
+
+export type TtsVoice = z.infer<typeof ttsVoiceSchema>;
+export type TtsVoices = z.infer<typeof ttsVoicesSchema>;
+export type TtsSynthesis = z.infer<typeof ttsSynthesisSchema>;
+/** Cloning loads a 2 GB model the first time, and long texts are read sentence by sentence. */
+const TTS_TIMEOUT_MS = 240_000;
+
 export type Channel = z.infer<typeof channelsSchema>[number];
 export type ChannelVideo = z.infer<typeof channelVideosSchema>[number];
 export type Captions = z.infer<typeof captionsSchema>;
@@ -200,12 +235,12 @@ export const createAiClient = ({
 }: AiClientOptions) => {
   const root = baseUrl.replace(/\/$/, '');
 
-  const send = async (path: string, init: RequestInit, token: string | null, external?: AbortSignal) => {
+  const send = async (path: string, init: RequestInit, token: string | null, external?: AbortSignal, timeout = timeoutMs) => {
     const controller = new AbortController();
     const cancel = () => controller.abort();
     if (external?.aborted) throw new AiError('Request cancelled', 0, 'ABORTED');
     external?.addEventListener('abort', cancel, { once: true });
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeout);
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -226,12 +261,13 @@ export const createAiClient = ({
     makeInit: () => RequestInit,
     schema: z.ZodType<T>,
     signal?: AbortSignal,
+    timeout?: number,
   ): Promise<T> => {
-    let response = await send(path, makeInit(), await getAccessToken(), signal);
+    let response = await send(path, makeInit(), await getAccessToken(), signal, timeout);
     if (response.status === 401 && refreshAccessToken) {
       const fresh = await refreshAccessToken();
       // A FormData body can only be sent once, so the init is rebuilt for the retry.
-      if (fresh) response = await send(path, makeInit(), fresh, signal);
+      if (fresh) response = await send(path, makeInit(), fresh, signal, timeout);
     }
 
     let envelope: Envelope = {};
@@ -256,7 +292,29 @@ export const createAiClient = ({
     return { method: 'POST', body };
   };
 
+  const json = (method: string, body?: unknown) => () => ({
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
   return {
+    ttsVoices: (options: { signal?: AbortSignal } = {}) =>
+      request('/api/v1/tts/voices', () => ({ method: 'GET' }), ttsVoicesSchema, options.signal),
+    ttsCreateVoice: (file: AiFile, fields: { name: string; consent: boolean; referenceText?: string }, options: { signal?: AbortSignal } = {}) =>
+      request('/api/v1/tts/voices', form({ name: fields.name, consent: String(fields.consent), referenceText: fields.referenceText }, file),
+        ttsVoiceSchema, options.signal, TTS_TIMEOUT_MS),
+    ttsFavorite: (voiceId: string, favorite: boolean) =>
+      request(`/api/v1/tts/voices/${encodeURIComponent(voiceId)}`, json('PATCH', { favorite }), ttsDoneSchema),
+    ttsDeleteVoice: (voiceId: string) =>
+      request(`/api/v1/tts/voices/${encodeURIComponent(voiceId)}`, json('DELETE'), ttsDoneSchema),
+    ttsSynthesize: (input: { text: string; voiceId: string; speed: number }, options: { signal?: AbortSignal } = {}) =>
+      request('/api/v1/tts/synthesize', json('POST', input), ttsSynthesisSchema, options.signal, TTS_TIMEOUT_MS),
+    /** An audio source `expo-audio` can play: the generated file is private, so the request carries the token. */
+    ttsAudioSource: async (audioPath: string) => ({
+      uri: `${root}${audioPath}`,
+      headers: { Authorization: `Bearer ${(await getAccessToken()) ?? ''}` },
+    }),
     youtubeChannels: (options: { signal?: AbortSignal } = {}) =>
       request('/api/v1/youtube/channels', () => ({ method: 'GET' }), channelsSchema, options.signal),
     youtubeChannelVideos: (channelId: string, options: { signal?: AbortSignal } = {}) =>

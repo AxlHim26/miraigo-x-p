@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { stripRuby } from '@/features/practice/utils/ruby';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -63,6 +64,7 @@ export function PracticeStudyHome() {
       </View>
       <StudyLinkRow title="AI Chat" subtitle="Nhắn tin và gọi thoại theo tình huống" icon={icons.reading} onPress={() => router.push('/practice/chat')} />
       <StudyLinkRow title="Luyện nói" subtitle="Shadowing, hội thoại và phát âm" icon={icons.play} onPress={() => router.push('/practice/speaking')} />
+      <StudyLinkRow title="Đọc văn bản" subtitle="Dán văn bản tiếng Nhật và nghe bằng giọng yêu thích" icon={icons.play} onPress={() => router.push('/practice/read-aloud')} />
       <StudyLinkRow title="Ôn tập tổng hợp" subtitle="Từ vựng · Ngữ pháp · JLPT" icon={icons.review}
         onPress={() => router.push({ pathname: '/practice/review', params: { level } })} />
       <StudyLinkRow title="Lịch luyện tập" subtitle="Hoạt động học trong tuần" icon={icons.calendar} onPress={() => router.push('/practice/plan')} />
@@ -203,8 +205,8 @@ export function PracticeReadingQuiz() {
   const deck = query.data?.flatMap((entry) => {
     const answerIndex = entry.options.findIndex((option) => option.key === entry.correctOptionKey);
     if (answerIndex < 0 || entry.options.length < 2) return [];
-    return [{ passage: entry.passageText, question: { type: 'choice' as const, prompt: entry.prompt, answerIndex,
-      choices: entry.options.map((option) => option.text), explanation: entry.explanation ?? '' } }];
+    return [{ passage: entry.passageText ? stripRuby(entry.passageText) : entry.passageText, question: { type: 'choice' as const, prompt: stripRuby(entry.prompt), answerIndex,
+      choices: entry.options.map((option) => stripRuby(option.text)), explanation: entry.explanation ?? '' } }];
   }) ?? [];
   if (deck.length) return <GrammarQuiz key={query.dataUpdatedAt} back={back} kind="choice" level={level} title="Luyện tập − Đọc hiểu"
     passages={deck.map((entry) => entry.passage)} questions={deck.map((entry) => entry.question)} />;
