@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import {
   ListeningActionButton, ListeningFrame, ListeningIconButton, ListeningLessonRow, ListeningPanel, ListeningPills,
-  ListeningProgressBar, ListeningRing, ListeningText, listeningCovers, listeningIcons, useListeningColors,
+  ListeningProgressBar, ListeningRing, ListeningText, listeningIcons, useListeningColors,
 } from '@/features/listening/components/listening-ui';
 import { listeningLessons, listeningLevels, type ListeningLevel } from '@/features/listening/data/listening-lessons';
 import { isListeningReviewDue, lessonCompleted, listeningDays, type ListeningProgress } from '@/features/listening/data/listening-progress';
@@ -63,8 +65,8 @@ function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress>
       <Pressable accessibilityRole="link" accessibilityLabel={`Luyện nghe ${level}, ${Math.round(fraction * 100)}% hoàn thành`}
         onPress={() => openSection('all')}
         style={({ pressed }) => [styles.banner, { backgroundColor: colors.iconFill, opacity: pressed ? 0.75 : 1 }]}>
-        <Image accessible={false} source={listeningCovers.fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.53 }]} />
+        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: Platform.OS === 'web' ? 0.78 : 0.53 }]} />
         <View style={styles.bannerCopy}>
           <Text style={[styles.level, { color: colors.title }]}>{level}</Text>
           <Text style={[styles.small, { color: colors.text }]}>Tiến độ luyện nghe</Text>
@@ -171,7 +173,7 @@ function LibraryContent({ level, setLevel, reviewing, favorites, byTopic }: {
         <>
           <ListeningPills options={listeningLevels} current={level} onSelect={setLevel} />
           <ListeningPanel style={styles.libraryBanner}>
-            <Image accessible={false} source={listeningCovers.fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
+            <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.65 }]} />
             <View style={styles.levelLine}>
               <StudyIcon name={listeningIcons.headphones} color={colors.icon} size={22} />
@@ -236,7 +238,7 @@ const styles = StyleSheet.create({
   shortcutsWrapped: { flexWrap: 'wrap' },
   shortcut: { flexGrow: 1, flexBasis: 57, paddingHorizontal: 1, minHeight: 63, alignItems: 'center', gap: 5 },
   shortcutIcon: { width: 39, height: 39, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  shortcutLabel: { textAlign: 'center', fontSize: 11, lineHeight: 14, fontWeight: '600' },
+  shortcutLabel: { textAlign: 'center', fontSize: smallText(11), lineHeight: 14, fontWeight: '600' },
   pressed: { opacity: 0.62 },
   group: { gap: 7 },
   history: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 77, paddingHorizontal: 4, paddingVertical: 4 },
