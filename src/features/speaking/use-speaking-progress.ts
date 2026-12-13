@@ -8,7 +8,7 @@ import { speakingLessons, speakingModes } from '@/features/speaking/lessons';
 import { createStudyStorage } from '@/shared/utils/study-storage';
 
 const attemptSchema = z.object({
-  id: z.string(), lessonId: z.string(), mode: z.enum(speakingModes), createdAt: z.iso.datetime(), seconds: z.number().nonnegative(),
+  id: z.string(), lessonId: z.string(), mode: z.enum([...speakingModes, 'Nhập vai']), createdAt: z.iso.datetime(), seconds: z.number().nonnegative(),
   lines: z.array(z.object({ text: z.string(), score: z.number().min(0).max(100) }).nullable()),
 });
 export type SpeakingAttempt = z.infer<typeof attemptSchema>;
