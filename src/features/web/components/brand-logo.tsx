@@ -18,7 +18,7 @@ const sizeMap = {
   sm: {
     icon: "h-9 w-9 rounded-xl",
     title: "text-[1.05rem]",
-    subtitle: "text-[11px]",
+    subtitle: "text-xs",
   },
   md: {
     icon: "h-11 w-11 rounded-2xl",

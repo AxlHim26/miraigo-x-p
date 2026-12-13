@@ -117,6 +117,11 @@ const getDesignTokens = (mode: PaletteMode) => {
     typography: {
       fontFamily:
         "var(--font-roboto), ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif",
+      // One scale for every web page: page title 30, section 20, card 18, body 14-16, fine print 12.
+      h3: { fontSize: "1.875rem", lineHeight: 1.2 },
+      h4: { fontSize: "1.875rem", lineHeight: 1.2 },
+      h5: { fontSize: "1.25rem", lineHeight: 1.4 },
+      h6: { fontSize: "1.125rem", lineHeight: 1.45 },
     },
     shape: {
       borderRadius: 12,

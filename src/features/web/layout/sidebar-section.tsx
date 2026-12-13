@@ -20,7 +20,7 @@ function SidebarSection({ section, activeId, onItemClick }: SidebarSectionProps)
           className={cn(
             "flex items-center justify-between px-3",
             titleStyle === "upper"
-              ? "text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+              ? "text-xs font-semibold uppercase tracking-wide text-slate-400"
               : "text-[12px] font-semibold text-slate-600",
           )}
         >
@@ -29,7 +29,7 @@ function SidebarSection({ section, activeId, onItemClick }: SidebarSectionProps)
             <span>{section.title}</span>
           </span>
           {section.meta && (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-[#3A4658] dark:bg-[#1A2231] dark:text-[#A7B0BC]">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:border-[#3A4658] dark:bg-[#1A2231] dark:text-[#A7B0BC]">
               {section.meta}
             </span>
           )}
