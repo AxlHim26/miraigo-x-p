@@ -37,6 +37,14 @@ const hexToRgb = (hex: string) => {
 
 const withAlpha = (hex: string, alpha: number) => `rgba(${hexToRgb(hex)}, ${alpha})`;
 
+const softDarkPalette: Record<string, { solid: string; line: string }> = {
+  N5: { solid: "#5B8DEF", line: "#8AB4F8" },
+  N4: { solid: "#46A893", line: "#7CC5B4" },
+  N3: { solid: "#C4994F", line: "#D9BC86" },
+  N2: { solid: "#CC7A68", line: "#DDA596" },
+  N1: { solid: "#9885CC", line: "#B8AADD" },
+};
+
 const getDayState = (day: number, currentDay: number): DayState => {
   if (day < currentDay) return "complete";
   if (day === currentDay) return "current";
@@ -66,7 +74,7 @@ const getNodeStyles = (
         ? `linear-gradient(135deg, ${withAlpha(level.palette.solid, 0.18)}, ${withAlpha(level.palette.solid, 0.12)})`
         : `linear-gradient(135deg, #ffffff, ${level.palette.soft})`,
       borderColor: withAlpha(level.palette.solid, isDark ? 0.32 : 0.22),
-      color: isDark ? level.palette.solid : level.palette.solid,
+      color: level.palette.solid,
       boxShadow: isHovered
         ? `0 30px 70px -34px ${withAlpha(level.palette.solid, 0.72)}`
         : `0 24px 60px -36px ${withAlpha(level.palette.solid, 0.56)}`,
@@ -74,8 +82,8 @@ const getNodeStyles = (
   }
 
   return {
-    background: isDark ? "rgba(30,41,59,0.92)" : "rgba(255,255,255,0.92)",
-    borderColor: isDark ? "rgba(100,116,139,0.28)" : "rgba(148,163,184,0.28)",
+    background: isDark ? "#303338" : "rgba(255,255,255,0.92)",
+    borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(148,163,184,0.28)",
     color: isDark ? "#94a3b8" : "#64748b",
     boxShadow: isHovered
       ? `0 20px 50px -36px ${withAlpha(level.palette.solid, 0.45)}`
@@ -85,10 +93,17 @@ const getNodeStyles = (
   };
 };
 
-export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiRoadmapViewProps) {
+export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLevels }: KanjiRoadmapViewProps) {
   const [activeLevelId, setActiveLevelId] = React.useState(defaultKanjiRoadmapLevelId);
   const [hoveredDayId, setHoveredDayId] = React.useState<string | null>(null);
   const isDark = useTheme().palette.mode === "dark";
+  // Dark mode keeps one hue per level, softened so it doesn't glare.
+  const levels = React.useMemo(
+    () => isDark
+      ? sourceLevels.map((level) => ({ ...level, palette: { ...level.palette, ...(softDarkPalette[level.level] ?? {}) } }))
+      : sourceLevels,
+    [isDark, sourceLevels],
+  );
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
   const fallbackLevel = levels[0];
 
@@ -134,7 +149,7 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
     <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       <Paper
         elevation={0}
-        className="rounded-[32px] border border-[var(--app-border)] bg-[linear-gradient(180deg,rgba(250,252,255,0.96),rgba(243,247,255,0.98))] p-5 shadow-[0_26px_60px_-42px_rgba(15,23,42,0.5)] dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.96),rgba(17,24,39,0.98))] sm:p-6"
+        className="rounded-[32px] border border-[var(--app-border)] bg-[linear-gradient(180deg,rgba(250,252,255,0.96),rgba(243,247,255,0.98))] p-5 shadow-[0_26px_60px_-42px_rgba(15,23,42,0.5)] dark:bg-[linear-gradient(180deg,#262626,#262626)] sm:p-6"
       >
         <div className="space-y-3">
           {levels.map((level) => {
@@ -153,20 +168,20 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
                   "w-full rounded-[28px] border p-4 text-left transition duration-300 sm:p-5",
                   isActive
                     ? "translate-x-1"
-                    : "hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white/90 dark:hover:border-slate-700 dark:hover:bg-slate-900/70",
+                    : "hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white/90 dark:hover:border-white/20 dark:hover:bg-[#303338]",
                 )}
                 style={{
                   borderColor: isActive
                     ? withAlpha(level.palette.solid, isDark ? 0.28 : 0.18)
                     : isDark
-                      ? "rgba(100,116,139,0.28)"
+                      ? "rgba(255,255,255,0.09)"
                       : "rgba(148,163,184,0.18)",
                   background: isActive
                     ? isDark
                       ? `linear-gradient(135deg, ${withAlpha(level.palette.solid, 0.15)}, ${withAlpha(level.palette.solid, 0.08)})`
                       : `linear-gradient(135deg, rgba(255,255,255,0.98), ${level.palette.soft})`
                     : isDark
-                      ? "rgba(30,41,59,0.7)"
+                      ? "#2a2a2a"
                       : "rgba(255,255,255,0.72)",
                   boxShadow: isActive
                     ? `0 26px 55px -38px ${withAlpha(level.palette.solid, 0.62)}`
@@ -189,7 +204,7 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
                         className="h-1.5 w-12 rounded-full"
                         style={{ backgroundColor: withAlpha(level.palette.solid, 0.3) }}
                       />
-                      <span className="h-1.5 w-7 rounded-full bg-slate-200/90 dark:bg-slate-700/90" />
+                      <span className="h-1.5 w-7 rounded-full bg-slate-200/90 dark:bg-white/10" />
                     </div>
                   </div>
 
@@ -207,13 +222,13 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
                     >
                       {level.progress}%
                     </div>
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
                       Done
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/80">
+                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -230,11 +245,11 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
 
       <Paper
         elevation={0}
-        className="overflow-hidden rounded-[36px] border border-[var(--app-border)] bg-white shadow-[0_30px_70px_-44px_rgba(15,23,42,0.55)] dark:bg-slate-950"
+        className="overflow-hidden rounded-[36px] border border-[var(--app-border)] bg-white shadow-[0_30px_70px_-44px_rgba(15,23,42,0.55)] dark:bg-[#262626]"
         style={{
           background: `linear-gradient(180deg, ${
-            isDark ? "rgba(3,7,18,0.98)" : "rgba(255,255,255,0.98)"
-          }, ${isDark ? "rgba(15,23,39,0.96)" : activeLevel.palette.shell})`,
+            isDark ? "#262626" : "rgba(255,255,255,0.98)"
+          }, ${isDark ? "#232323" : activeLevel.palette.shell})`,
         }}
       >
         <div
@@ -248,13 +263,13 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
               style={{
                 background: `
                   radial-gradient(circle at 14% 18%, ${withAlpha(activeLevel.palette.solid, 0.12)}, transparent 28%),
-                  radial-gradient(circle at 84% 14%, ${isDark ? "rgba(50,65,90,0.98)" : "rgba(255,255,255,0.98)"}, transparent 25%),
+                  radial-gradient(circle at 84% 14%, ${isDark ? "rgba(58,58,58,0.6)" : "rgba(255,255,255,0.98)"}, transparent 25%),
                   radial-gradient(circle at 68% 78%, ${withAlpha(activeLevel.palette.solid, 0.08)}, transparent 34%)
                 `,
               }}
             />
 
-            <div className="bg-white/34 pointer-events-none absolute inset-[22px] rounded-[32px] border border-white/70 backdrop-blur-[2px] dark:border-slate-700/50 dark:bg-slate-900/20" />
+            <div className="bg-white/34 pointer-events-none absolute inset-[22px] rounded-[32px] border border-white/70 backdrop-blur-[2px] dark:border-white/10 dark:bg-transparent" />
 
             <div className="absolute inset-[22px]">
               <svg
@@ -282,7 +297,7 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
                           : segmentState === "current"
                             ? withAlpha(activeLevel.palette.solid, 0.54)
                             : isDark
-                              ? "rgba(100,116,139,0.5)"
+                              ? "rgba(161,161,170,0.35)"
                               : "rgba(148,163,184,0.4)"
                       }
                       strokeWidth={1.3}
@@ -345,7 +360,7 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
                               transform: `translate(calc(-50% + ${orbit.x}px), calc(-50% + ${orbit.y}px))`,
                               transitionDelay: isHovered ? `${index * 18}ms` : "0ms",
                               backgroundColor: isDark
-                                ? "rgba(30,41,59,0.96)"
+                                ? "#303338"
                                 : "rgba(255,255,255,0.96)",
                               borderColor: withAlpha(activeLevel.palette.solid, 0.15),
                             }}
@@ -400,21 +415,21 @@ export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels }: KanjiR
         </div>
 
         <div className="flex flex-wrap gap-2 px-4 pb-4 pt-3 sm:px-6 sm:pb-6 lg:px-8">
-          <div className="bg-white/92 dark:bg-slate-900/92 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-slate-700 dark:text-slate-300">
+          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
             <span
               className="h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: activeLevel.palette.solid }}
             />
             Đã đi qua
           </div>
-          <div className="bg-white/92 dark:bg-slate-900/92 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-slate-700 dark:text-slate-300">
+          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
             <span
               className="h-2.5 w-2.5 rounded-full border-2"
               style={{ borderColor: activeLevel.palette.solid }}
             />
             Đang học
           </div>
-          <div className="bg-white/92 dark:bg-slate-900/92 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-slate-700 dark:text-slate-300">
+          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
             <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
             Sắp tới
           </div>

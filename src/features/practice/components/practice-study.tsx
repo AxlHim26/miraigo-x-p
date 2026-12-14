@@ -63,7 +63,7 @@ export function PracticeStudyHome() {
         {kinds.map(({ id, label, icon }) => <StudyShortcut key={id} label={label} icon={icon} onPress={() => router.push(catalog(id, level))} />)}
       </View>
       <StudyLinkRow title="AI Chat" subtitle="Nhắn tin và gọi thoại theo tình huống" icon={icons.reading} onPress={() => router.push('/practice/chat')} />
-      <StudyLinkRow title="Luyện nói" subtitle="Shadowing, hội thoại và phát âm" icon={icons.play} onPress={() => router.push('/practice/speaking')} />
+      <StudyLinkRow title="Luyện nói" subtitle="Shadowing, AI đối thoại và phát âm" icon={icons.play} onPress={() => router.push('/practice/speaking')} />
       <StudyLinkRow title="Đọc văn bản" subtitle="Dán văn bản tiếng Nhật và nghe bằng giọng yêu thích" icon={icons.play} onPress={() => router.push('/practice/read-aloud')} />
       <StudyLinkRow title="Ôn tập tổng hợp" subtitle="Từ vựng · Ngữ pháp · JLPT" icon={icons.review}
         onPress={() => router.push({ pathname: '/practice/review', params: { level } })} />

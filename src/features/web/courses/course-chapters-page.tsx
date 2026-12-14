@@ -58,7 +58,7 @@ export default function CourseChaptersPage({ courseId }: CourseChaptersPageProps
         title={course ? course.name : "Khóa học"}
       />
 
-      <Typography variant="h6" fontWeight={600}>
+      <Typography variant="h4" fontWeight={700}>
         Danh sách chương
       </Typography>
 

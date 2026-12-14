@@ -69,14 +69,14 @@ export function LessonVideo(props: LessonVideoProps) {
     : <LessonVideoPlayer key={props.url} {...props} />;
 }
 
-function HostedLessonVideo({ uri, poster, colors, children }: LessonVideoProps & { uri: string }) {
+function HostedLessonVideo({ uri, colors, children }: LessonVideoProps & { uri: string }) {
   const [opened, setOpened] = useState(false);
   useFocusEffect(useCallback(() => () => { setOpened(false); }, []));
   const youtube = new URL(uri).hostname === 'www.youtube.com';
   const source = youtube ? `${uri}?playsinline=1&autoplay=1` : uri;
   return (
     <>
-      <VideoFrame poster={poster} colors={colors} onPlay={opened ? undefined : () => setOpened(true)}>
+      <VideoFrame colors={colors} onPlay={opened ? undefined : () => setOpened(true)}>
         {opened && <MediaPreview uri={source} />}
       </VideoFrame>
       {children}

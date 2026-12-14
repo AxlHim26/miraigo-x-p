@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { StudyScreen, useStudyColors } from '@/components/ui/study-screen';
+import { smallText } from '@/constants/small-text';
 import { studyColors } from '@/constants/study-colors';
 import { env } from '@/core/config/env';
 import { ProfileAction, ProfileGlyph } from '@/features/auth/profile/profile-menu-ui';
@@ -58,7 +59,7 @@ function PremiumOffer({ selected, confirmed, onSelect }: { selected: Plan; confi
           <View style={styles.benefits}>
             {benefits.map((benefit) => (
               <View key={benefit} style={styles.benefit}>
-                <View style={styles.check}><StudyIcon name={check} color="#FFFFFF" size={11} /></View>
+                <View style={[styles.check, { backgroundColor: colors.primary }]}><StudyIcon name={check} color="#FFFFFF" size={11} /></View>
                 <Text style={[styles.benefitText, { color: colors.text }]}>{benefit}</Text>
               </View>
             ))}
@@ -74,7 +75,7 @@ function PremiumOffer({ selected, confirmed, onSelect }: { selected: Plan; confi
                     borderColor: checked ? (dark ? '#5987AC' : '#D1E7FD') : colors.border,
                     boxShadow: `0px 3px 8px ${colors.shadow}`, opacity: pressed ? 0.7 : 1,
                   }]}>
-                  <View style={[styles.radio, { borderColor: checked ? studyColors.light.icon : (dark ? '#69849B' : '#BAC9DD') }, checked && styles.radioChecked]}>
+                  <View style={[styles.radio, { borderColor: checked ? colors.icon : dark ? colors.secondary : '#BAC9DD' }, checked && { backgroundColor: colors.primary }]}>
                     {checked && <View style={styles.radioDot} />}
                   </View>
                   <Text style={[styles.period, { color: colors.title }]}>{plan.period}</Text>
@@ -98,15 +99,14 @@ const styles = StyleSheet.create({
   description: { fontSize: 13, lineHeight: 17 },
   benefits: { gap: 9, paddingHorizontal: 12, paddingVertical: 2 },
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  check: { width: 17, height: 17, marginTop: 1, borderRadius: 9, backgroundColor: studyColors.light.icon, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 17, height: 17, marginTop: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   benefitText: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '500' },
   plans: { gap: 5 },
   plan: { minHeight: 49, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 8 },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  radioChecked: { backgroundColor: studyColors.light.icon },
   radioDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
   period: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: '700' },
-  discount: { color: '#FFFFFF', borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2, fontSize: 10, fontWeight: '800' },
+  discount: { color: '#FFFFFF', borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2, fontSize: smallText(10), fontWeight: '800' },
   price: { fontSize: 13, fontWeight: '600', textAlign: 'right' },
   feedback: { paddingHorizontal: 7, fontWeight: '600', fontSize: 13 },
 });

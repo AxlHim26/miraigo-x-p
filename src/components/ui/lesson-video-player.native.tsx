@@ -36,7 +36,7 @@ function formatTime(seconds: number) {
   return hours ? `${hours}:${tail}` : tail;
 }
 
-export function LessonVideoPlayer({ url, poster, downloadKey, resumeTime, onTimeUpdate, onPosition, onComplete, colors, children }: LessonVideoProps) {
+export function LessonVideoPlayer({ url, downloadKey, resumeTime, onTimeUpdate, onPosition, onComplete, colors, children }: LessonVideoProps) {
   const source = demoVideoSource(url) ?? url;
   const player = useVideoPlayer(source, (instance) => { instance.timeUpdateEventInterval = 0.25; });
   const view = useRef<VideoView>(null);
@@ -97,7 +97,6 @@ export function LessonVideoPlayer({ url, poster, downloadKey, resumeTime, onTime
     <>
       <VideoFrame
         colors={colors}
-        poster={poster}
         label={failed ? 'Thử phát lại video' : undefined}
         onPlay={!started || failed ? () => void play() : undefined}
         overlay={!failed && (

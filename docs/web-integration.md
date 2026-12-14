@@ -1,41 +1,34 @@
-# MiraiGo Expo Web migration
+# MiraiGo Expo Web
 
-Web, iOS and Android are built from `miraigo-x-p` with Expo. The browser
-layout follows `miraigo-fe` and uses React DOM views for migrated screens.
-Expo Router resolves `.web.tsx` route variants and the native routes use
-their existing React Native views.
+Expo Router serves the browser and native apps from this project. Browser
+route variants use the MiraiGo FE layout. Features that share data with
+mobile use the same Expo services and Spring Boot endpoints.
 
-| Scope | Implementation |
+| Area | Web implementation |
 | --- | --- |
-| Public landing page | FE layout, hero, Kanji rain, feature grid, pricing and footer |
-| Authentication | FE views for login, registration, check-email and verification. Requests and credentials use the shared Expo auth service and storage interface |
-| Learner navigation | FE logo, desktop sidebar, mobile browser drawer, theme switch, logout and grammar search. Links use available Expo routes |
-| Courses | FE list, chapter, section and lesson views with the Spring Boot course tree, video and PDF. Last-lesson tracking is shared |
-| Grammar | FE overview and level detail, using the Expo grammar catalog also used by native |
-| Kanji | FE roadmap at `/kanji-map`, populated from the shared Expo catalog. Level grids, search and details still use the existing Expo views |
-| Vocabulary and practice | Existing Expo screens inside the web shell. FE feature and visual parity are pending |
+| Landing and authentication | FE landing, login, registration and email verification. Protected URLs preserve the destination through login. |
+| Desktop and mobile browsers | FE sidebar and responsive drawer. Light, dark and system preferences apply to both DOM and shared learning screens. |
+| Courses and grammar | FE course tree and lesson screens with video, PDF and resume position. Grammar uses the shared catalog. |
+| Vocabulary | Personal and community sets, word editing, copying, flashcards and the existing spaced repetition route. Dictionary lookup uses the Expo server route `/api/dictionary`. |
+| Kanji | Roadmap, level grids, lookup by glyph, reading or meaning, map, review and handwriting. Map and recognition use Spring Boot. |
+| Practice | Listening, reading, speaking, AI Chat and study plan. Browser pronunciation, shadowing and transcription use the voice service. |
+| JLPT | Levels, placement, mock exams, attempt history, results and community exam import. |
 
-## Remaining work
+## Run locally
 
-1. Port Vocabulary. Migrate the library and community API with account
-   ownership, then port set list, set detail, editing and review.
-2. Port the Kanji level grid, graph, writing practice and review. Bring over
-   the full lookup data and browser routes used by the FE.
-3. Port JLPT and practice. Reuse the existing Spring Boot exam APIs and move
-   FE-only AI and voice endpoints to Expo server routes or Spring Boot.
-   Keep service credentials on the server.
-4. Match navigation and desktop layouts at the final URLs. Compare light
-   and dark themes against the FE at desktop and phone widths and run the
-   full login, verification, logout and learning flows against a test backend.
+1. Start the Spring Boot backend and add `http://localhost:3001` to its
+   CORS allowlist. Set `EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:8080`
+   in the Expo environment.
+2. To send verification links to the Expo web app, set the backend's
+   `NEXT_PUBLIC_APP_URL` or `EMAIL_VERIFICATION_WEB_BASE_URL` to
+   `http://localhost:3001`.
+3. Run `npm run web` and open `http://localhost:3001`. This command uses
+   client rendering to keep Metro responsive during development. The
+   production export uses Expo Router server rendering.
+4. Set `EXPO_PUBLIC_VOICE_API_URL` for speech recognition and transcription.
+   Allow the Expo origin on that service. Browser recording requires HTTPS
+   or localhost.
 
-## Local verification
-
-- Run Expo web on `http://localhost:3001` and run the reference FE on
-  `http://localhost:3000` for side-by-side comparison.
-- Set `EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:8080` and include
-  `http://localhost:3001` in the backend CORS allowlist. To test email
-  verification here, set the backend's `NEXT_PUBLIC_APP_URL` (or
-  `EMAIL_VERIFICATION_WEB_BASE_URL` when the former is unset) to the Expo
-  web URL and restart the backend.
-- Run `npm run typecheck` and `npm run web:build`. Open Expo Go separately
-  on iOS and Android to verify native navigation and login.
+Run `npm run typecheck`, `npm run lint` and `npm run web:build` before
+publishing. The web export includes server routes. Use an Expo Router
+server deployment to serve the pages and dictionary endpoint.

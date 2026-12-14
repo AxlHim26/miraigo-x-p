@@ -60,9 +60,12 @@ export function ProfileMenuRow({ title, subtitle, value, icon, tone = 'blue', en
 }
 
 export function ProfileAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const colors = useStudyColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.action, (pressed || disabled) && styles.pressed]}>
+      style={({ pressed }) => [styles.action, colors === studyColors.dark && {
+        backgroundColor: colors.primary, backgroundImage: colors.primaryGradient,
+      }, (pressed || disabled) && styles.pressed]}>
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
@@ -74,7 +77,7 @@ export function ProfileTrack({ progress }: { progress: number }) {
   return (
     <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}
       style={[styles.track, { backgroundColor: colors.track }]}>
-      <View style={[styles.trackFill, { width: `${percent}%` }]} />
+      <View style={[styles.trackFill, { width: percent + "%" }, colors === studyColors.dark && { backgroundColor: colors.icon, backgroundImage: "none" }]} />
     </View>
   );
 }

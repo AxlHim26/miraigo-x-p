@@ -6,6 +6,7 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import { usePathname } from "@/features/web/components/web-router";
+import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import Sidebar from "@/features/web/layout/sidebar";
@@ -38,6 +39,7 @@ type AppShellProps = {
 export default function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const current = getCurrentSection(pathname);
+  const mainRef = React.useRef<HTMLElement>(null);
   const { sidebarOpen, setSidebarOpen, immersiveMode } = useLayoutStore(
     useShallow((state) => ({
       sidebarOpen: state.sidebarOpen,
@@ -46,8 +48,14 @@ export default function AppShell({ children }: AppShellProps) {
     })),
   );
 
+  // next/link scrolls the new page to the top; keep the same behaviour for the
+  // shell's own scroll container.
+  React.useLayoutEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
+
   return (
-    <Box className="flex h-screen overflow-hidden bg-[var(--app-bg)] text-[var(--app-fg)]">
+    <Box className="flex h-dvh overflow-hidden bg-[var(--app-bg)] text-[var(--app-fg)]">
       {!immersiveMode && (
         <Box className="app-sidebar hidden h-full w-[280px] shrink-0 lg:block">
           <Sidebar current={current} />
@@ -66,7 +74,7 @@ export default function AppShell({ children }: AppShellProps) {
         </Drawer>
       )}
 
-      <Box className="flex flex-1 flex-col overflow-hidden">
+      <Box className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {!immersiveMode && (
           <Stack
             direction="row"
@@ -80,6 +88,7 @@ export default function AppShell({ children }: AppShellProps) {
           </Stack>
         )}
         <main
+          ref={mainRef}
           className={cn(
             "no-scrollbar flex min-h-0 flex-1 flex-col",
             immersiveMode

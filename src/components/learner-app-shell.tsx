@@ -8,6 +8,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { LearnerBottomNavigation } from '@/components/learner-bottom-navigation';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
 import { EXAM_BAR } from '@/features/practice/theme/jlpt-theme';
+import { smallText } from '@/constants/small-text';
 import { isJlptAttemptPath, shouldHideLearnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
 import { useLearnerProfile } from '@/features/auth/profile/use-learner-profile';
@@ -20,8 +21,10 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     Appearance.setColorScheme(theme === 'Sáng' ? 'light' : theme === 'Tối' ? 'dark' : 'unspecified');
-    return () => Appearance.setColorScheme('unspecified');
   }, [theme]);
+  useEffect(() => () => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme('unspecified');
+  }, []);
   useStudyTimeTracking(pathname);
   const immersive = shouldHideLearnerTabs(pathname);
   const examScreen = isJlptAttemptPath(pathname);
@@ -60,5 +63,5 @@ const styles = StyleSheet.create({
   safeHeader: { borderBottomWidth: StyleSheet.hairlineWidth },
   header: { height: 56, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1 },
-  demo: { textAlign: 'center', fontSize: 11, fontWeight: '700', paddingVertical: 4 },
+  demo: { textAlign: 'center', fontSize: smallText(11), fontWeight: '700', paddingVertical: 4 },
 });

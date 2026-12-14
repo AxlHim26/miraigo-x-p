@@ -4,14 +4,15 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
-import { studyColors } from '@/constants/study-colors';
 import { aiIcons, scenarios } from '@/features/ai/ai-catalog';
 import { ChatCorrection } from '@/features/ai/ai-chat-correction';
 import { dialogueHref } from '@/features/ai/ai-dialogue';
 import { correctionOptions } from '@/features/ai/ai-service';
-import { AiAvatar, AiJapanese, AiPlay, scenarioArt, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
+import { AiAvatar, AiJapanese, AiPlay, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
 import { callTime, useAiWorkspace, type AiCall, type AiSettings, type AiThread } from '@/features/ai/use-ai-workspace';
 import { annotateReadingLines, streamPracticeChat } from '@/features/practice/services/study-tools-service';
 
@@ -141,7 +142,7 @@ function ChatThread({ thread, settings, save }: { thread: AiThread; settings: Ai
         {lastCall ? <CallSummary summary={lastCall} /> : (
           <StudyPanel>
             <View style={styles.scenarioRow}>
-              <Image source={scenarioArt[scene.id]} style={styles.scenarioImage} contentFit="cover" />
+              <Image accessible={false} source={studyCoverImage} style={styles.scenarioImage} contentFit="cover" />
               <View style={styles.fill}><StudyText>Tình huống</StudyText><StudyText heading>{scene.title}</StudyText><StudyText>{scene.level} · {scene.duration}</StudyText></View>
             </View>
             <StudyActionButton label="Bắt đầu gọi thoại" icon={aiIcons.phone} disabled={!!outgoing} onPress={call} />
@@ -162,7 +163,7 @@ function ChatBubble({ message, settings, correct, pending }: { message: AiThread
     <View style={[styles.chatRow, outgoing && styles.outgoingRow]}>
       {!outgoing && <AiAvatar size={34} />}
       <View style={[styles.bubble, {
-        backgroundColor: outgoing ? studyColors.light.icon : colors.surface, boxShadow: `0px 3px 9px ${colors.shadow}`,
+        backgroundColor: outgoing ? colors.primary : colors.surface, boxShadow: `0px 3px 9px ${colors.shadow}`,
       }, outgoing && styles.outgoingBubble]}>
         <View style={styles.bubbleContent}>
           <View style={styles.bubbleCopy}>
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   footer: { gap: 7 },
   tools: { flexDirection: 'row', gap: 5, justifyContent: 'center' },
   tool: { flex: 1, minHeight: 34, borderRadius: 17, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  toolLabel: { fontSize: 10, fontWeight: '600' },
+  toolLabel: { fontSize: smallText(10), fontWeight: '600' },
   scenarioRow: { flexDirection: 'row', gap: 9, alignItems: 'center' },
   scenarioImage: { width: 94, height: 62, borderRadius: 11 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7 },

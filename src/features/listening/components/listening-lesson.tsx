@@ -3,10 +3,12 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import {
   ListeningActionButton, ListeningFrame, ListeningIconButton, ListeningPanel, ListeningPills, ListeningProgressBar,
-  ListeningText, listeningCovers, listeningIcons, useListeningColors,
+  ListeningText, listeningIcons, useListeningColors,
 } from '@/features/listening/components/listening-ui';
 import { findListeningLesson, listeningTitle, type ListeningLesson } from '@/features/listening/data/listening-lessons';
 import { useListeningProgress } from '@/features/listening/hooks/use-listening-progress';
@@ -115,7 +117,7 @@ function Player({ lesson, speech, repeat, rate, changeRate, toggleRepeat, playLi
   return (
     <View style={styles.player}>
       <View style={styles.cover}>
-        <Image accessible={false} source={listeningCovers[lesson.cover]} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
       </View>
       <View style={styles.seekRow}>
         <Text style={[styles.meta, { color: colors.secondary }]}>Câu {index + 1}</Text>
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
   speedText: { fontSize: 13, fontWeight: '700' },
   overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  badge: { borderRadius: 12, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 4, fontSize: 11, fontWeight: '600' },
+  badge: { borderRadius: 12, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 4, fontSize: smallText(11), fontWeight: '600' },
   translate: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
   translationTitle: { flex: 1, fontSize: 14, fontWeight: '700' },
   lines: { gap: 7 },

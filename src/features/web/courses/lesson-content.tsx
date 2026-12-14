@@ -1,12 +1,18 @@
 "use client";
 
 import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
+import PlayCircleRoundedIcon from "@mui/icons-material/PlayCircleRounded";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { Asset } from "expo-asset";
 import * as React from "react";
 
+import { studyCoverImage } from "@/constants/study-artwork";
+
 import type { CourseLesson } from "@/features/web/courses/course-tree";
+
+const coverUrl = Asset.fromModule(studyCoverImage).uri;
 
 const getVideoEmbedUrl = (rawUrl: string) => {
   try {
@@ -154,17 +160,12 @@ export const LessonVideo = React.memo(function LessonVideo({ lesson }: LessonVid
         </Typography>
         <div>
           {iframeSrc ? (
-            <iframe
-              title={`video-${lesson.id}`}
-              src={iframeSrc}
-              className="aspect-video w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; web-share"
-              allowFullScreen
-            />
+            <LessonEmbed key={lesson.id + ":" + iframeSrc} src={iframeSrc} title={lesson.title} />
           ) : videoSrc ? (
             <video
               controls
               src={videoSrc}
+              poster={coverUrl}
               className="aspect-video w-full bg-black"
               disablePictureInPicture
               disableRemotePlayback
@@ -181,6 +182,27 @@ export const LessonVideo = React.memo(function LessonVideo({ lesson }: LessonVid
     </Paper>
   );
 });
+
+function LessonEmbed({ src, title }: { src: string; title: string }) {
+  const [opened, setOpened] = React.useState(false);
+  const playback = new URL(src);
+  if (playback.hostname === "www.youtube.com") playback.searchParams.set("autoplay", "1");
+  return opened ? (
+    <iframe
+      title={title}
+      src={playback.href}
+      className="aspect-video w-full"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; web-share"
+      allowFullScreen
+    />
+  ) : (
+    <button type="button" aria-label={"Mở video " + title} onClick={() => setOpened(true)}
+      className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-slate-900">
+      <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <PlayCircleRoundedIcon className="relative rounded-full bg-black/55 text-white" sx={{ fontSize: 56 }} />
+    </button>
+  );
+}
 
 type LessonPdfProps = {
   lesson: CourseLesson;

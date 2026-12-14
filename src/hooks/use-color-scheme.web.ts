@@ -1,23 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useColorScheme as useRNColorScheme } from 'react-native';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
-/**
- * To support static rendering, this value needs to be re-calculated on the client side for web
- */
+import { useThemeStore } from '@/features/web/theme/theme-store';
+
 export function useColorScheme() {
-  const [hasHydrated, setHasHydrated] = useState(false);
-
-  useEffect(() => {
-    // Hydration is intentionally deferred to avoid a server/client theme mismatch on web.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHasHydrated(true);
-  }, []);
-
-  const colorScheme = useRNColorScheme();
-
-  if (hasHydrated) {
-    return colorScheme;
-  }
-
-  return 'light';
+  const mode = useThemeStore((state) => state.mode);
+  const hasHydrated = useThemeStore((state) => state.hasHydrated);
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  return hasHydrated && mode !== 'system' ? mode : prefersDark ? 'dark' : 'light';
 }

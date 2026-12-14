@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
-import { studyColors } from '@/constants/study-colors';
 import { aiIcons, aiLevels, chatTopics, favoriteTopics, type ChatTopic } from '@/features/ai/ai-catalog';
-import { AiTopicRow, scenarioArt, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
+import { AiTopicRow, splitAiLine, withoutReading } from '@/features/ai/ai-ui';
 import { makeAiThread, useAiWorkspace, type AiSettings } from '@/features/ai/use-ai-workspace';
 
 const filters = ['Tất cả', ...aiLevels] as const;
@@ -70,10 +71,10 @@ function AiChatLanding({ showTopics }: { showTopics: () => void }) {
       </View>
       <StudyText heading>Chủ đề gợi ý</StudyText>
       <View style={styles.row}>
-        {chatTopics.slice(0, 4).map((topic, index) => (
+        {chatTopics.slice(0, 4).map((topic) => (
           <Pressable key={topic.id} accessibilityRole="button" onPress={() => void workspace.open(topic)}
             style={({ pressed }) => [styles.topicCard, { backgroundColor: colors.surface, opacity: pressed ? 0.65 : 1 }]}>
-            <Image source={[scenarioArt.intro, scenarioArt.shop, scenarioArt.direction, scenarioArt.restaurant][index]}
+            <Image accessible={false} source={studyCoverImage}
               style={styles.topicImage} contentFit="cover" />
             <Text style={[styles.topicLabel, { color: colors.title }]} numberOfLines={2}>{topic.title}</Text>
           </Pressable>
@@ -178,7 +179,7 @@ function OptionSwitch({ label, value, onChange }: { label: string; value: boolea
     <View style={styles.option}>
       <Text style={[styles.optionLabel, { color: colors.title }]}>{label}</Text>
       <Switch accessibilityLabel={label} value={value} onValueChange={onChange}
-        trackColor={{ false: colors.track, true: studyColors.light.icon }} thumbColor="#FFFFFF" />
+        trackColor={{ false: colors.track, true: colors.primary }} thumbColor="#FFFFFF" />
     </View>
   );
 }
@@ -189,9 +190,9 @@ const styles = StyleSheet.create({
   tile: { flex: 1, gap: 5, minWidth: 0, minHeight: 86, borderRadius: 17, padding: 8, alignItems: 'center', justifyContent: 'center' },
   topicCard: { flex: 1, minWidth: 0, borderRadius: 14, overflow: 'hidden', gap: 3 },
   topicImage: { width: '100%', height: 58 },
-  topicLabel: { fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center', padding: 4 },
+  topicLabel: { fontSize: smallText(11), lineHeight: 14, fontWeight: '600', textAlign: 'center', padding: 4 },
   tileTitle: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  tileHint: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  tileHint: { fontSize: smallText(11), lineHeight: 14, textAlign: 'center' },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   more: { fontSize: 12, fontWeight: '600' },
   list: { gap: 7 },

@@ -45,6 +45,15 @@ export default function TopTabs({ tabs }: TopTabsProps) {
     return () => window.removeEventListener("resize", updateScrollState);
   }, [tabs, updateScrollState]);
 
+  // Keep the current section visible when the tabs don't all fit in the sidebar.
+  React.useLayoutEffect(() => {
+    const element = scrollRef.current;
+    const current = element?.querySelector<HTMLElement>("[data-active]");
+    if (!element || !current) return;
+    element.scrollLeft = current.offsetLeft - (element.clientWidth - current.offsetWidth) / 2;
+    updateScrollState();
+  }, [pathname, updateScrollState]);
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
       return;
@@ -122,7 +131,7 @@ export default function TopTabs({ tabs }: TopTabsProps) {
       <div
         ref={scrollRef}
         className={cn(
-          "no-scrollbar flex touch-pan-x flex-nowrap gap-1 overflow-x-auto scroll-smooth",
+          "no-scrollbar relative flex touch-pan-x flex-nowrap gap-1 overflow-x-auto scroll-smooth",
           isDragging ? "cursor-grabbing select-none" : "cursor-grab",
         )}
         onClickCapture={handleClickCapture}
@@ -133,11 +142,13 @@ export default function TopTabs({ tabs }: TopTabsProps) {
         onScroll={updateScrollState}
       >
         {tabs.map((tab) => {
-          const active = pathname.startsWith(tab.href);
+          // The practice tab opens the chat but covers every /practice page.
+          const active = pathname.startsWith(tab.id === "practice" ? "/practice" : tab.href);
           return (
             <Link
               key={tab.id}
               href={tab.href}
+              data-active={active || undefined}
               draggable={false}
               onDragStart={(event) => event.preventDefault()}
               className={cn(

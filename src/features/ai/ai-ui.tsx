@@ -4,22 +4,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StudyIcon, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyChevron } from '@/components/ui/study-navigation';
 import { StudyIconButton, useStudyColors } from '@/components/ui/study-screen';
-import { aiIcons, type ScenarioId } from '@/features/ai/ai-catalog';
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
+import { aiIcons } from '@/features/ai/ai-catalog';
 import { useStudySpeech } from '@/shared/hooks/use-study-speech';
-
-const store = require('@/assets/images/ai/convenience-store.jpg') as number;
-export const scenarioArt = {
-  intro: require('@/assets/images/lesson-video-poster.jpg') as number,
-  shop: store,
-  direction: require('@/assets/images/listening-fuji.jpg') as number,
-  restaurant: require('@/assets/images/lesson-room-cover.jpg') as number,
-} satisfies Record<ScenarioId, number>;
 
 export function AiAvatar({ size = 38 }: { size?: number }) {
   const colors = useStudyColors();
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.iconFill }]}>
-      <Image source={store} contentFit="cover" style={{ position: 'absolute', left: -size * 0.5, top: -size * 0.06, width: size * 2, height: size * 2.5 }} />
+      <Image accessible={false} source={studyCoverImage} contentFit="cover" contentPosition="right" style={StyleSheet.absoluteFill} />
     </View>
   );
 }
@@ -51,8 +45,8 @@ export function AiJapanese({ text, furigana = false, color }: { text: string; fu
   );
 }
 
-export function AiTopicRow({ title, subtitle, icon, end, image, avatar, onPress }: {
-  title: string; subtitle?: string; icon: StudySymbol; end?: string; image?: number; avatar?: boolean; onPress: () => void;
+export function AiTopicRow({ title, subtitle, icon, end, thumbnail, avatar, onPress }: {
+  title: string; subtitle?: string; icon: StudySymbol; end?: string; thumbnail?: boolean; avatar?: boolean; onPress: () => void;
 }) {
   const colors = useStudyColors();
   return (
@@ -60,7 +54,7 @@ export function AiTopicRow({ title, subtitle, icon, end, image, avatar, onPress 
       backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1,
       boxShadow: `0px 3px 9px ${colors.shadow}`,
     }]}>
-      {avatar ? <AiAvatar /> : image ? <Image source={image} style={styles.thumbnail} contentFit="cover" /> : (
+      {avatar ? <AiAvatar /> : thumbnail ? <Image accessible={false} source={studyCoverImage} style={styles.thumbnail} contentFit="cover" /> : (
         <View style={[styles.topicIcon, { backgroundColor: colors.iconFill }]}>
           <StudyIcon name={icon} color={colors.icon} size={22} />
         </View>
@@ -84,5 +78,5 @@ const styles = StyleSheet.create({
   detail: { fontSize: 12, lineHeight: 16 },
   japanese: { gap: 2, minWidth: 0 },
   japaneseText: { fontSize: 16, fontWeight: '600', lineHeight: 26 },
-  reading: { fontSize: 10, lineHeight: 13 },
+  reading: { fontSize: smallText(10), lineHeight: 13 },
 });

@@ -11,7 +11,6 @@ export type ListeningLesson = {
   description: string;
   lines: readonly ListeningLine[];
   words: readonly ListeningWord[];
-  cover: 'fuji' | 'room';
 };
 
 export const listeningLevels = ['N5', 'N4', 'N3'] as const;
@@ -32,7 +31,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'chao-hoi', title: 'Chào hỏi', level: 'N5', topic: 'Giao tiếp',
     description: 'Nghe và nhận ra những lời chào thường dùng vào các thời điểm trong ngày.',
-    cover: 'fuji',
     lines: [
       lineById(1),
       n5(13, 'こんにちは。', 'こんにちは', 'Xin chào.', ['Chúc ngủ ngon.', 'Tạm biệt.', 'Chào buổi sáng.']),
@@ -47,7 +45,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'hoc-tieng-nhat', title: 'Học tiếng Nhật', level: 'N5', topic: 'Trường học',
     description: 'Luyện nghe lời giới thiệu về việc học, quốc tịch và một số nghề nghiệp đơn giản.',
-    cover: 'room',
     lines: [
       lineById(4), lineById(5),
       n5(15, '私は学生です。', 'わたしはがくせいです', 'Tôi là học sinh.', ['Tôi là giáo viên.', 'Tôi là nhân viên công ty.', 'Tôi là người Nhật.']),
@@ -62,7 +59,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'gioi-thieu', title: 'Giới thiệu bản thân', level: 'N5', topic: 'Giao tiếp',
     description: 'Nghe một đoạn tự giới thiệu về tên, quê quán, nghề nghiệp và sở thích.',
-    cover: 'room',
     lines: [
       n5(17, '初めまして。', 'はじめまして', 'Rất vui được gặp bạn.', ['Chúc ngủ ngon.', 'Bạn khỏe không?', 'Tạm biệt.']),
       n5(18, '私は田中です。', 'わたしはたなかです', 'Tôi là Tanaka.', ['Tôi là Yamada.', 'Tôi là giáo viên.', 'Tôi đến từ Nhật Bản.']),
@@ -80,7 +76,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'mua-sam', title: 'Mua sắm và hỏi đường', level: 'N5', topic: 'Đời sống',
     description: 'Luyện nghe những câu hỏi về giá tiền và vị trí khi ra ngoài.',
-    cover: 'fuji',
     lines: [
       lineById(2), lineById(3),
       n5(22, 'カードで払えますか。', 'カードではらえますか', 'Tôi có thể trả bằng thẻ không?', ['Cửa hàng mở đến mấy giờ?', 'Cái này giá bao nhiêu?', 'Tôi có thể thử cái này không?']),
@@ -94,7 +89,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'hoi-ga', title: 'Hỏi đường đến ga', level: 'N4', topic: 'Đời sống',
     description: 'Nhận ra cách hỏi đường và cách nhờ người đối diện nói chậm hơn.',
-    cover: 'room',
     lines: [lineById(6), lineById(7)],
     words: [
       { term: '駅', reading: 'えき', meaning: 'Nhà ga' },
@@ -105,7 +99,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'doi-thoai-n4', title: 'Câu chuyện thường ngày', level: 'N4', topic: 'Trường học',
     description: 'Nghe các câu kể về bài tập và những điều nghe được về ngày mai.',
-    cover: 'fuji',
     lines: [lineById(8), lineById(9)],
     words: [
       { term: '宿題', reading: 'しゅくだい', meaning: 'Bài tập về nhà' },
@@ -116,7 +109,6 @@ export const listeningLessons: readonly ListeningLesson[] = [
   {
     id: 'doi-thoai-n3', title: 'Cuộc sống ở Tokyo', level: 'N3', topic: 'Giao tiếp',
     description: 'Nghe câu dài về mục đích, dự báo thời tiết và cảm nhận khi xem phim.',
-    cover: 'room',
     lines: [lineById(10), lineById(11), lineById(12)],
     words: [
       { term: '天気予報', reading: 'てんきよほう', meaning: 'Dự báo thời tiết' },

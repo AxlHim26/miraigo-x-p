@@ -82,7 +82,7 @@ export default function CourseLessonsPage({
     <Stack spacing={3}>
       <HeaderWithBack onBack={handleBack} backText="Quay lại mục" title={sectionTitle} />
 
-      <Typography variant="h6" fontWeight={600}>
+      <Typography variant="h4" fontWeight={700}>
         Danh sách bài học
       </Typography>
 

@@ -1,11 +1,12 @@
 import { Image, type ImageSource } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
+import { studyNavigationStyles as styles } from '@/components/ui/study-navigation-styles';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { studyColors } from '@/constants/study-colors';
 import { StudyProgressBar, StudyRing, useStudyColors } from '@/components/ui/study-screen';
 
-const fuji = require('@/assets/images/listening-fuji.jpg') as number;
 const next = studySymbol('chevron.right', 'chevron_right');
 
 export function StudyChevron({ size = 17, color }: { size?: number; color?: string }) {
@@ -16,18 +17,25 @@ export function StudyChevron({ size = 17, color }: { size?: number; color?: stri
 export function StudyCover({ title, subtitle, fraction, onPress }: {
   title: string; subtitle: string; fraction?: number; onPress: () => void;
 }) {
+  const colors = useStudyColors();
+  const dark = colors === studyColors.dark;
+  const web = Platform.OS === 'web';
+  const card = web && { backgroundColor: colors.surface, borderColor: colors.border };
+  const ink = web && { color: colors.title };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title + ', ' + subtitle} onPress={onPress}
-      style={({ pressed }) => [styles.cover, pressed && styles.pressed]}>
-      <Image source={fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
-      <View pointerEvents="none" style={styles.tint} />
+      style={({ pressed }) => [styles.cover, card, pressed && styles.pressed]}>
+      {!web && <Image source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />}
+      {!web && <View pointerEvents="none" style={[styles.tint, dark && styles.darkTint]} />}
       <View style={styles.copy}>
-        <Text style={styles.coverTitle}>{title}</Text>
-        <Text style={styles.coverSubtitle}>{subtitle}</Text>
-        {fraction !== undefined && <StudyProgressBar fraction={fraction} tone="onBlue" style={styles.coverProgress} />}
+        <Text style={[styles.coverTitle, ink]}>{title}</Text>
+        <Text style={[styles.coverSubtitle, web && { color: colors.secondary }]}>{subtitle}</Text>
+        {fraction !== undefined && <StudyProgressBar fraction={fraction} tone={web ? 'surface' : 'onBlue'} style={styles.coverProgress} />}
       </View>
-      {fraction === undefined ? <View style={styles.coverAction}><StudyChevron size={20} color={studyColors.light.icon} /></View> : (
-        <StudyRing progress={fraction} size={65} tone="onBlue"><Text style={styles.percentage}>{Math.round(fraction * 100)}%</Text></StudyRing>
+      {fraction === undefined ? <View style={[styles.coverAction, dark && styles.darkCoverAction]}>
+        <StudyChevron size={20} color={dark ? '#FFFFFF' : colors.icon} />
+      </View> : (
+        <StudyRing progress={fraction} size={65} tone={web ? 'surface' : 'onBlue'}><Text style={[styles.percentage, ink]}>{Math.round(fraction * 100)}%</Text></StudyRing>
       )}
     </Pressable>
   );
@@ -68,23 +76,3 @@ export function StudyLinkRow({ title, subtitle, icon, thumbnail, end, onPress }:
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  cover: { minHeight: 128, overflow: 'hidden', borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 15, padding: 17, backgroundColor: '#4683B3' },
-  tint: { ...StyleSheet.absoluteFill, backgroundImage: 'linear-gradient(90deg, rgba(23,104,161,.68), rgba(64,136,197,.12))' },
-  coverTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '800' },
-  coverSubtitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
-  coverProgress: { marginTop: 5, maxWidth: 205 },
-  coverAction: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F3F8FD', alignItems: 'center', justifyContent: 'center' },
-  percentage: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  copy: { flex: 1, minWidth: 0, gap: 3 },
-  shortcut: { flex: 1, minHeight: 72, paddingHorizontal: 3, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 15, borderWidth: StyleSheet.hairlineWidth },
-  shortcutLabel: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  row: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 8, minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tile: { width: 40, height: 39, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  thumbnail: { width: 62, height: 43, borderRadius: 9 },
-  play: { width: 25, height: 25, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 14, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
-  pressed: { opacity: 0.65 },
-});

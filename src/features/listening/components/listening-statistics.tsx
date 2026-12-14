@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyAccuracyChart } from '@/components/ui/study-accuracy-chart';
 import { StudyIcon } from '@/components/ui/study-icon';
 import {
@@ -75,6 +76,6 @@ function chartPoints(progress: ListeningProgress, range: 7 | 30) {
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', gap: 6 },
   metric: { flex: 1, minWidth: 0, paddingHorizontal: 8, gap: 4 },
-  label: { fontSize: 11, lineHeight: 14 },
+  label: { fontSize: smallText(11), lineHeight: 14 },
   metricValue: { fontSize: 17, fontWeight: '800' },
 });

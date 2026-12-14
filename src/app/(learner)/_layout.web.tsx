@@ -3,7 +3,6 @@ import { Redirect, Slot, usePathname, type Href } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
-import { env } from '@/core/config/env';
 import { createAuthRoute } from '@/features/web/auth/redirect';
 import AppShell from '@/features/web/layout/app-shell';
 import CommandPalette from '@/features/web/layout/command-palette';
@@ -18,11 +17,11 @@ function LearnerRoutes() {
   const mounted = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const user = useCurrentUser(mounted);
 
-  if (!env.autoLogin && mounted && !user.isFetching && user.error instanceof ApiError && [401, 403].includes(user.error.status)) {
-    return <Redirect href={createAuthRoute('/login', pathname) as Href} />;
+  if (mounted && !user.isFetching && user.error instanceof ApiError && [401, 403].includes(user.error.status)) {
+    return <Redirect href={createAuthRoute('/login', pathname + window.location.search) as Href} />;
   }
 
-  if (mounted && !user.isFetching && user.isError) {
+  if (mounted && !user.isFetching && user.isError && !user.data) {
     return (
       <main className="grid min-h-screen place-content-center gap-4 text-center">
         <p>Không thể kết nối với MiraiGo.</p>

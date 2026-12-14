@@ -49,7 +49,7 @@ function SidebarItem({ item, active, onClick, forceBold }: SidebarItemProps) {
       {item.badge && !isDashed && !isPlain && (
         <span
           className={cn(
-            "rounded-full bg-[var(--app-surface-2)] px-2 py-0.5 text-[11px] text-[var(--app-muted)]",
+            "rounded-full bg-[var(--app-surface-2)] px-2 py-0.5 text-xs text-[var(--app-muted)]",
             isPlain && "bg-transparent px-0 text-[var(--app-fg-muted)]",
           )}
         >
@@ -59,7 +59,7 @@ function SidebarItem({ item, active, onClick, forceBold }: SidebarItemProps) {
       {item.actionLabel && !isDashed && !isPlain && (
         <span
           className={cn(
-            "rounded-full border border-dashed border-blue-200 px-2 py-0.5 text-[11px] text-blue-500",
+            "rounded-full border border-dashed border-blue-200 px-2 py-0.5 text-xs text-blue-500",
             isPlain &&
               "border-transparent px-0 text-[var(--app-fg-muted)] dark:text-[var(--app-fg-muted)]",
             !isPlain && "dark:border-[var(--app-active-border)] dark:text-[var(--app-fg-muted)]",

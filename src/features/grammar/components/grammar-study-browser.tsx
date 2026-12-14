@@ -3,11 +3,12 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { studyColors } from '@/constants/study-colors';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
-import { GrammarRow, fujiCover, grammarIcons } from '@/features/grammar/components/grammar-study-ui';
+import { GrammarRow, grammarIcons } from '@/features/grammar/components/grammar-study-ui';
 import { grammarLevels, grammarPoints } from '@/features/grammar/data/catalog';
 import { grammarLevel } from '@/features/grammar/data/grammar-exercises';
 import { grammarProgress, grammarStatus, grammarWeek, useGrammarStudy } from '@/features/grammar/hooks/use-grammar-study';
@@ -57,7 +58,7 @@ function GrammarOverview() {
     <>
       <Pressable accessibilityRole="link" accessibilityLabel={`Ngữ pháp ${level.level}`} onPress={() => router.push(library)}
         style={({ pressed }) => [styles.banner, { opacity: pressed ? 0.65 : 1 }]}>
-        <Image accessible={false} source={fujiCover} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
         <View pointerEvents="none" style={styles.bannerVeil} />
         <View style={styles.bannerCopy}>
           <Text style={styles.level}>{level.level}</Text>

@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, Platform } from 'react-native';
+import { smallText } from '@/constants/small-text';
+import { studyColors } from '@/constants/study-colors';
 
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
@@ -37,6 +39,7 @@ export function ReadingHome() {
 function HomeContent() {
   const router = useRouter();
   const colors = useStudyColors();
+  const neutralBanner = Platform.OS === 'web' && colors === studyColors.dark;
   const study = useReadingProgress();
   const { entries } = study.progress;
   const collection = [...readingLibrary, ...study.progress.articles];
@@ -57,8 +60,8 @@ function HomeContent() {
     <>
       <Pressable accessibilityRole="link" accessibilityLabel={`Bài đọc ${level}, hoàn thành ${Math.round(fraction * 100)} phần trăm`}
         onPress={() => open('library')}
-        style={({ pressed }) => [styles.banner, { opacity: pressed ? 0.7 : 1 }]}>
-        <View pointerEvents="none" style={styles.bannerGlow} />
+        style={({ pressed }) => [styles.banner, neutralBanner && styles.neutralBanner, { opacity: pressed ? 0.7 : 1 }]}>
+        {!neutralBanner && <View pointerEvents="none" style={styles.bannerGlow} />}
         <View style={styles.bannerCopy}>
           <Text style={styles.level}>{level}</Text>
           <Text style={styles.bannerLabel}>Tiến độ luyện đọc</Text>
@@ -193,11 +196,12 @@ function BrowserContent({ searching, level, setLevel, mode }: {
 const styles = StyleSheet.create({
   banner: { overflow: 'hidden', borderRadius: 20, padding: 14, minHeight: 126, flexDirection: 'row', alignItems: 'center', gap: 9,
     backgroundColor: '#21649D', backgroundImage: 'linear-gradient(140deg,#5099CB,#277DB9 58%,#154A7D)' },
+  neutralBanner: { backgroundColor: '#2A4266', backgroundImage: 'linear-gradient(140deg,#335585,#2A4266 58%,#253450)' },
   bannerGlow: { ...StyleSheet.absoluteFill, backgroundImage: 'radial-gradient(ellipse at top left, rgba(246,254,255,0.34),transparent 65%)' },
   bannerCopy: { flex: 1, gap: 3 },
   level: { color: '#FFFFFF', fontSize: 33, fontWeight: '800' },
   bannerLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  bannerCaption: { color: '#EDF6FF', fontSize: 11 },
+  bannerCaption: { color: '#EDF6FF', fontSize: smallText(11) },
   bannerTrack: { width: '92%', marginTop: 5 },
   bannerPercent: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
   shortcuts: { flexDirection: 'row', gap: 6 },
@@ -207,7 +211,7 @@ const styles = StyleSheet.create({
   group: { gap: 6 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   weekToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 14, paddingVertical: 5, paddingHorizontal: 8 },
-  small: { fontSize: 11, fontWeight: '600' },
+  small: { fontSize: smallText(11), fontWeight: '600' },
   bars: { flexDirection: 'row', minHeight: 64, alignItems: 'flex-end' },
   barDay: { flex: 1, alignItems: 'center', gap: 4 },
   bar: { width: 16, borderRadius: 5, opacity: 0.75 },
