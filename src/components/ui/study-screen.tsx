@@ -91,7 +91,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   );
 }
 
-export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42, iconColor }: {
+export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42, iconColor, tint }: {
   icon: StudySymbol;
   label: string;
   onPress: () => void;
@@ -100,8 +100,11 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
   disabled?: boolean;
   size?: number;
   iconColor?: string;
+  /** Fill the button with one of the pastel accents, for answer buttons like "remembered" and "again". */
+  tint?: 'pink' | 'sage' | 'sky' | 'peach';
 }) {
   const colors = useStudyColors();
+  const tinted = tint ? { pink: colors.pink, sage: colors.sage, sky: colors.skyBlue, peach: colors.peach }[tint] : undefined;
   return (
     <Pressable
       accessibilityRole="button"
@@ -113,12 +116,12 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
         styles.iconButton,
         {
           width: size, height: size, borderRadius: size / 2,
-          backgroundColor: primary ? colors.sage : selected ? colors.peach : colors.surface,
-          boxShadow: primary || selected ? undefined : `0px 3px 8px ${colors.shadow}`,
+          backgroundColor: tinted ?? (primary ? colors.sage : selected ? colors.peach : colors.surface),
+          boxShadow: tinted || primary || selected ? undefined : `0px 3px 8px ${colors.shadow}`,
           opacity: pressed || disabled ? 0.55 : 1,
         },
       ]}>
-      <StudyIcon name={icon} color={iconColor ?? (primary || selected ? colors.title : colors.icon)} size={primary ? 25 : 19} />
+      <StudyIcon name={icon} color={iconColor ?? (tinted || primary || selected ? colors.title : colors.icon)} size={primary ? 25 : 19} />
     </Pressable>
   );
 }

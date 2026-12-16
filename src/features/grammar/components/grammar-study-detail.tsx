@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Mascot } from '@/components/ui/mascot';
 import { StudyIcon, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { grammarPointHref } from '@/features/grammar/components/grammar-study-browser';
@@ -59,20 +60,45 @@ function LessonOverview({ point }: { point: GrammarPoint }) {
   return (
     <>
       <StudyPanel style={styles.hero}>
-        <View pointerEvents="none" style={[styles.wave, { backgroundColor: colors.iconFill }]} />
+        <View pointerEvents="none" style={[styles.wave, { backgroundColor: colors.peach }]} />
+        <View pointerEvents="none" style={styles.peek}><Mascot pose="read" size={78} /></View>
         {!!level && <GrammarBadge text={level.level} />}
         <Text selectable style={[styles.heading, { color: colors.title }]}>{point.title}</Text>
       </StudyPanel>
       <InfoCard heading="Ý nghĩa" icon={grammarIcons.target}><StudyText>{point.meaning}</StudyText></InfoCard>
       <InfoCard heading="Cấu trúc" icon={grammarIcons.layers}>
-        <View style={[styles.formula, { backgroundColor: colors.iconFill }]}>
-          <Text selectable style={[styles.formulaText, { color: colors.blue }]}>{point.structure}</Text>
-        </View>
+        <FormulaPills structure={point.structure} />
       </InfoCard>
       {(point.notes || point.id === 'n5-01') && <InfoCard heading="Giải thích" icon={grammarIcons.info}>
         <StudyText>{point.notes ?? 'N1 là chủ đề của câu. N2 nêu tên, nghề nghiệp hoặc đặc điểm của N1. です đứng cuối câu để diễn đạt lịch sự.'}</StudyText>
       </InfoCard>}
     </>
+  );
+}
+
+/** Splits a structure such as "N1 は N2 です" into pills: slots (N1, V, Aい) are coloured, particles and endings stay plain. */
+function FormulaPills({ structure }: { structure: string }) {
+  const colors = useStudyColors();
+  const fills = [colors.peach, colors.skyBlue, colors.sage, colors.pink];
+  const parts = structure.split(/\s*[+＋]\s*|\s+/).filter(Boolean);
+  if (parts.length < 2) return (
+    <View style={[styles.formula, { backgroundColor: colors.iconFill }]}>
+      <Text selectable style={[styles.formulaText, { color: colors.blue }]}>{structure}</Text>
+    </View>
+  );
+  let slot = 0;
+  return (
+    <View style={styles.pills}>
+      {parts.map((part, index) => {
+        const isSlot = /^[A-Za-z]/.test(part);
+        const fill = isSlot ? fills[slot++ % fills.length] : colors.surface;
+        return (
+          <View key={index} style={[styles.pill, { backgroundColor: fill, borderColor: isSlot ? fill : colors.divider }]}>
+            <Text selectable style={[styles.pillText, { color: colors.title }]}>{part}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -95,7 +121,7 @@ function ExampleList({ point }: { point: GrammarPoint }) {
       {point.examples.map((example, index) => {
         const active = speech.playing && speech.index === index;
         return (
-          <StudyPanel key={index} style={styles.example}>
+          <StudyPanel key={index} style={[styles.example, { borderLeftWidth: 5, borderLeftColor: [colors.peach, colors.sage, colors.pink, colors.skyBlue][index % 4] }]}>
             <StudyIconButton size={38} icon={active ? grammarIcons.pause : grammarIcons.audio}
               label={active ? 'Dừng phát' : `Nghe ví dụ ${index + 1}`} onPress={active ? speech.stop : () => void speech.play(index)} />
             <View style={styles.exampleText}>
@@ -150,6 +176,10 @@ const styles = StyleSheet.create({
   hero: { minHeight: 105, justifyContent: 'center', overflow: 'hidden' },
   heading: { fontSize: 25, fontWeight: '800' },
   wave: { position: 'absolute', bottom: -45, right: '-25%', width: '120%', height: 112, borderRadius: '50%', transform: [{ rotate: '-18deg' }] },
+  peek: { position: 'absolute', right: 14, bottom: -6 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { borderRadius: 14, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 13 },
+  pillText: { fontSize: 18, fontWeight: '800' },
   infoHeading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   formula: { borderRadius: 12, paddingVertical: 10, paddingHorizontal: 8 },
   formulaText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },

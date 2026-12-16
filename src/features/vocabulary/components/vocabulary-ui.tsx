@@ -82,6 +82,9 @@ export function VocabularyWordCard({ term, reading, play, playing, children }: P
 }>) {
   const colors = useStudyColors();
   return (
+    <View style={styles.stack}>
+      <View pointerEvents="none" style={[styles.back, { backgroundColor: colors.pink, transform: [{ rotate: '-3deg' }] }]} />
+      <View pointerEvents="none" style={[styles.back, { backgroundColor: colors.peach, transform: [{ rotate: '2deg' }] }]} />
     <StudyPanel style={styles.wordCard}>
       <Image accessible={false} source={studyCoverImage} contentFit="cover" style={styles.cardArt} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
@@ -94,6 +97,7 @@ export function VocabularyWordCard({ term, reading, play, playing, children }: P
       {reading && reading !== term && <Text selectable style={[styles.reading, { color: colors.secondary }]}>{reading}</Text>}
       {children}
     </StudyPanel>
+    </View>
   );
 }
 
@@ -111,6 +115,8 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', gap: 9, alignItems: 'flex-start', padding: 9, borderRadius: 15 },
   infoIcon: { width: 32, height: 32, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   infoTitle: { fontSize: 12, fontWeight: '700' },
+  stack: { width: '100%', paddingVertical: 6 },
+  back: { position: 'absolute', left: 6, right: 6, top: 6, bottom: 6, borderRadius: 26, opacity: 0.85 },
   wordCard: { width: '100%', minHeight: 203, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 46, paddingTop: 45, paddingBottom: 28 },
   cardArt: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '65%', opacity: 0.62 },
   cardAudio: { position: 'absolute', top: 9, right: 9 },
