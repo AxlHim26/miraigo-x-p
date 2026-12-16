@@ -2,9 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { createContext, useContext, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { CozyScene } from '@/components/ui/cozy-scene';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
-import { Mascot } from '@/components/ui/mascot';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { studyScreenStyles as styles } from '@/components/ui/study-screen-styles';
 import { studyColors } from '@/constants/study-colors';
@@ -32,7 +30,6 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   const { dark } = useLearnerPalette();
   const colors = studyColors[dark ? 'dark' : 'light'];
   const web = Platform.OS === 'web';
-  const scene = !web && !!hint && !back;
   const goBack = () => {
     if (onBack) onBack();
     else if (router.canGoBack()) router.back();
@@ -48,13 +45,6 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
               <Text style={[styles.hint, { color: colors.secondary }]}>Quay lại</Text>
             </Pressable>
           </View>
-        )}
-        <View style={scene && styles.sceneHeader}>
-        {scene && (
-          <>
-            <View pointerEvents="none" style={styles.sceneHill}><CozyScene colors={colors} /></View>
-            <View pointerEvents="none" style={[styles.sceneMascot, { right: action ? 66 : 16 }]}><Mascot size={72} pose="wave" bob={false} /></View>
-          </>
         )}
         <View style={[styles.header, hint && styles.homeHeader]}>
           {back && !web && (
@@ -73,7 +63,6 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
             {!!subtitle && <Text style={[styles.hint, !hint && !titleAccessory && styles.subtitle, { color: colors.secondary }]}>{subtitle}</Text>}
           </View>
           {action ?? (back && !web && <View style={styles.headerSpacer} />)}
-        </View>
         </View>
         <ScrollView
           ref={scrollRef}

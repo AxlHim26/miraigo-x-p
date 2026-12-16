@@ -61,7 +61,7 @@ function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress>
 
   return (
     <>
-      <StudyCover title={`Luyện nghe ${level}`} subtitle={`${completed}/${levelLessons.length} bài hoàn thành`}
+      <StudyCover motif="listening" title={`Luyện nghe ${level}`} subtitle={`${completed}/${levelLessons.length} bài hoàn thành`}
         fraction={fraction} onPress={() => openSection('all')} />
 
       <View style={[styles.shortcuts, (width < 350 || fontScale > 1.25) && styles.shortcutsWrapped]}>

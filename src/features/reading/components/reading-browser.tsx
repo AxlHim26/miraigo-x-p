@@ -57,7 +57,7 @@ function HomeContent() {
 
   return (
     <>
-      <StudyCover title={`Bài đọc ${level}`} subtitle={`${completed}/${atLevel.length} bài đã hoàn thành`}
+      <StudyCover motif="reading" title={`Bài đọc ${level}`} subtitle={`${completed}/${atLevel.length} bài đã hoàn thành`}
         fraction={fraction} onPress={() => open('library')} />
 
       <View style={styles.shortcuts}>

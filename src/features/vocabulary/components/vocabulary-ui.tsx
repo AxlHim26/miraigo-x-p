@@ -1,8 +1,6 @@
-import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyIconButton, StudyPanel, useStudyColors } from '@/components/ui/study-screen';
 
@@ -86,10 +84,6 @@ export function VocabularyWordCard({ term, reading, play, playing, children }: P
       <View pointerEvents="none" style={[styles.back, { backgroundColor: colors.pink, transform: [{ rotate: '-3deg' }] }]} />
       <View pointerEvents="none" style={[styles.back, { backgroundColor: colors.peach, transform: [{ rotate: '2deg' }] }]} />
     <StudyPanel style={styles.wordCard}>
-      <Image accessible={false} source={studyCoverImage} contentFit="cover" style={styles.cardArt} />
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-        backgroundImage: `linear-gradient(180deg, ${colors.background} 32%, transparent 85%)`,
-      }]} />
       <View style={styles.cardAudio}>
         <StudyIconButton icon={playing ? vocabularyIcons.pause : vocabularyIcons.speaker} label={playing ? 'Dừng phát' : 'Nghe phát âm'} onPress={play} />
       </View>
@@ -118,7 +112,7 @@ const styles = StyleSheet.create({
   stack: { width: '100%', paddingVertical: 6 },
   back: { position: 'absolute', left: 6, right: 6, top: 6, bottom: 6, borderRadius: 26, opacity: 0.85 },
   wordCard: { width: '100%', minHeight: 203, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 46, paddingTop: 45, paddingBottom: 28 },
-  cardArt: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '65%', opacity: 0.62 },
+  cardArt: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '58%', opacity: 0.9 },
   cardAudio: { position: 'absolute', top: 9, right: 9 },
   term: { fontSize: 36, lineHeight: 46, fontWeight: '800', textAlign: 'center' },
   reading: { fontSize: 17, fontWeight: '500', textAlign: 'center' },

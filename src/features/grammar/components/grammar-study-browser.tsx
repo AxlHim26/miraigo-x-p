@@ -54,7 +54,7 @@ function GrammarOverview() {
   ];
   return (
     <>
-      <StudyCover title={`Ngữ pháp ${level.level}`} subtitle={study.ready ? `Tiến độ ${Math.round(fraction * 100)}%` : 'Đang tải tiến độ'}
+      <StudyCover motif="grammar" title={`Ngữ pháp ${level.level}`} subtitle={study.ready ? `Tiến độ ${Math.round(fraction * 100)}%` : 'Đang tải tiến độ'}
         fraction={fraction} onPress={() => router.push(library)} />
       <View style={styles.shortcuts}>
         {shortcuts.map(({ label, icon, href }) => (

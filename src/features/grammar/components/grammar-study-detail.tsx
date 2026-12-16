@@ -76,6 +76,22 @@ function LessonOverview({ point }: { point: GrammarPoint }) {
   );
 }
 
+/** Shows an example sentence with the fixed words of the formula (は, です, ...) marked in the same colour as their pills. */
+function HighlightedSentence({ text, structure }: { text: string; structure: string }) {
+  const colors = useStudyColors();
+  const fixed = [...new Set(structure.split(/\s*[+＋]\s*|\s+/).map((part) => part.replace(/[～〜~]/g, '')).filter((part) => part && /[\u3040-\u30ff\u4e00-\u9fff]/.test(part)))]
+    .sort((a, b) => b.length - a.length);
+  const pattern = fixed.length ? new RegExp('(' + fixed.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g') : null;
+  const chunks = pattern ? text.split(pattern) : [text];
+  return (
+    <Text selectable style={[styles.jp, { color: colors.title }]}>
+      {chunks.map((chunk, index) => fixed.includes(chunk)
+        ? <Text key={index} style={{ backgroundColor: colors.peach, color: colors.title }}>{chunk}</Text>
+        : chunk)}
+    </Text>
+  );
+}
+
 /** Splits a structure such as "N1 は N2 です" into pills: slots (N1, V, Aい) are coloured, particles and endings stay plain. */
 function FormulaPills({ structure }: { structure: string }) {
   const colors = useStudyColors();
@@ -125,7 +141,7 @@ function ExampleList({ point }: { point: GrammarPoint }) {
             <StudyIconButton size={38} icon={active ? grammarIcons.pause : grammarIcons.audio}
               label={active ? 'Dừng phát' : `Nghe ví dụ ${index + 1}`} onPress={active ? speech.stop : () => void speech.play(index)} />
             <View style={styles.exampleText}>
-              <Text selectable style={[styles.jp, { color: colors.title }]}>{example.japanese}</Text>
+              <HighlightedSentence text={example.japanese} structure={point.structure} />
               {example.reading && example.reading !== example.japanese && <StudyText>{example.reading}</StudyText>}
               <StudyText>{example.vietnamese}</StudyText>
             </View>

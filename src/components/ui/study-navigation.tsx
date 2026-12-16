@@ -1,7 +1,6 @@
 import { Image, type ImageSource } from 'expo-image';
 
-import { CozyScene } from '@/components/ui/cozy-scene';
-import { Mascot } from '@/components/ui/mascot';
+import { CoverMotif, type CoverMotifKind } from '@/components/ui/cover-motif';
 import { Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 
 import { studyNavigationStyles as styles } from '@/components/ui/study-navigation-styles';
@@ -15,22 +14,19 @@ export function StudyChevron({ size = 17, color }: { size?: number; color?: stri
   return <StudyIcon name={next} size={size} color={color ?? colors.icon} />;
 }
 
-export function StudyCover({ title, subtitle, fraction, onPress, plain = false }: {
+export function StudyCover({ title, subtitle, fraction, onPress, plain = false, motif }: {
   title: string; subtitle: string; fraction?: number; onPress: () => void;
-  /** Draw a flat card without the scene thumbnail; used on the web and where the picture would repeat. */
+  /** Draw a flat card without a thumbnail; used on the web and where a picture would only repeat. */
   plain?: boolean;
+  /** The skill's own little drawing. Without one the card stays flat instead of showing a stock picture. */
+  motif?: CoverMotifKind;
 }) {
   const colors = useStudyColors();
-  const flat = Platform.OS === 'web' || plain;
+  const flat = Platform.OS === 'web' || plain || !motif;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title + ', ' + subtitle} onPress={onPress}
       style={({ pressed }) => [styles.cover, { backgroundColor: colors.surface, boxShadow: '0px 8px 22px ' + colors.shadow }, pressed && styles.pressed]}>
-      {!flat && (
-        <View accessible={false} style={[styles.thumb, { backgroundColor: colors.skyBlue }]}>
-          <CozyScene colors={colors} />
-          <View style={styles.thumbMascot}><Mascot size={60} pose="read" bob={false} /></View>
-        </View>
-      )}
+      {!flat && <CoverMotif kind={motif} colors={colors} />}
       <View style={styles.coverCopy}>
         <Text numberOfLines={2} style={[styles.coverTitle, { color: colors.title }]}>{title}</Text>
         <Text numberOfLines={2} style={[styles.coverSubtitle, { color: colors.secondary }]}>{subtitle}</Text>
