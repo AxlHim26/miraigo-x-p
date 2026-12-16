@@ -6,7 +6,7 @@ export const studyNavigationStyles = StyleSheet.create({
   cover: { minHeight: 128, overflow: 'hidden', borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 15, padding: 17, backgroundColor: '#4683B3' },
   tint: { ...StyleSheet.absoluteFill, backgroundImage: 'linear-gradient(90deg, rgba(23,104,161,.68), rgba(64,136,197,.12))' },
   darkTint: { backgroundColor: '#161E3938', backgroundImage: 'linear-gradient(90deg, #14192EE8, #252D5470)' },
-  coverTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '800' },
+  coverTitle: { color: '#FFFFFF', fontSize: 26, lineHeight: 31, fontWeight: '800' },
   coverSubtitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   coverProgress: { marginTop: 5, maxWidth: 205 },
   coverAction: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F3F8FD', alignItems: 'center', justifyContent: 'center' },

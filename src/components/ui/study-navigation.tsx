@@ -14,12 +14,14 @@ export function StudyChevron({ size = 17, color }: { size?: number; color?: stri
   return <StudyIcon name={next} size={size} color={color ?? colors.icon} />;
 }
 
-export function StudyCover({ title, subtitle, fraction, onPress }: {
+export function StudyCover({ title, subtitle, fraction, onPress, plain = false }: {
   title: string; subtitle: string; fraction?: number; onPress: () => void;
+  /** Draw a flat card instead of the photo; used where the photo would repeat the home screen. */
+  plain?: boolean;
 }) {
   const colors = useStudyColors();
   const dark = colors === studyColors.dark;
-  const web = Platform.OS === 'web';
+  const web = Platform.OS === 'web' || plain;
   const card = web && { backgroundColor: colors.surface, borderColor: colors.border };
   const ink = web && { color: colors.title };
   return (
@@ -28,7 +30,7 @@ export function StudyCover({ title, subtitle, fraction, onPress }: {
       {!web && <Image source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />}
       {!web && <View pointerEvents="none" style={[styles.tint, dark && styles.darkTint]} />}
       <View style={styles.copy}>
-        <Text style={[styles.coverTitle, ink]}>{title}</Text>
+        <Text numberOfLines={2} style={[styles.coverTitle, ink]}>{title}</Text>
         <Text style={[styles.coverSubtitle, web && { color: colors.secondary }]}>{subtitle}</Text>
         {fraction !== undefined && <StudyProgressBar fraction={fraction} tone={web ? 'surface' : 'onBlue'} style={styles.coverProgress} />}
       </View>

@@ -75,7 +75,7 @@ export function HomeDashboard() {
           <Image accessible={false} source={courseCover} contentFit="cover" style={StyleSheet.absoluteFill} />
           <View pointerEvents="none" style={styles.courseVeil} />
           <View style={styles.courseCopy}>
-            <Text style={styles.courseTitle}>{level ?? course?.name ?? 'Khóa học'}</Text>
+            <Text numberOfLines={2} style={[styles.courseTitle, !level && styles.courseTitleLong]}>{level ?? course?.name ?? 'Khóa học'}</Text>
             <Text style={styles.courseSubtitle}>{learning.ready && lessons.length ? `Đã học ${completed}/${lessons.length} bài` : resume?.title ?? 'Xem lộ trình học'}</Text>
             <View style={styles.progressRow}>
               <View style={styles.track}><View style={[styles.progress, { width: `${progress}%` }]} /></View>
@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
   courseVeil: { ...StyleSheet.absoluteFill, backgroundColor: '#172B4C25', backgroundImage: 'linear-gradient(90deg, rgba(20,45,78,0.78), rgba(29,56,90,0.38) 54%, rgba(25,47,74,0.02))' },
   courseCopy: { flex: 1, gap: 5 },
   courseTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 34, lineHeight: 39 },
+  courseTitleLong: { fontSize: 24, lineHeight: 29 },
   courseSubtitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '500' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 20 },
   track: { flex: 1, height: 9, backgroundColor: '#FFFFFF55', borderRadius: 10, overflow: 'hidden' },

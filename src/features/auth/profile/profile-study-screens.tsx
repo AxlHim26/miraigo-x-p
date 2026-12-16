@@ -60,7 +60,7 @@ export function ProfileHome() {
   const username = profile.user.data?.username;
   const name = profile.data.displayName || profile.data.name || username || 'Hồ sơ MiraiGo';
   return (
-    <StudyScreen title="Cá nhân" action={<StudyIconButton icon={icons.bell} label="Hoạt động học tập" onPress={() => router.push('/practice/plan')} />}>
+    <StudyScreen title="Cá nhân" hint="マイページ" largeTitle action={<StudyIconButton icon={icons.bell} label="Hoạt động học tập" onPress={() => router.push('/practice/plan')} />}>
       <LearnerLoadState pending={profile.user.isPending && !logoutPending} error={logoutPending ? null : profile.user.error}
         retry={() => void profile.user.refetch()} />
       <StudyPanel>
@@ -74,7 +74,7 @@ export function ProfileHome() {
         <StudyLinkRow title="Duyệt đề thi" subtitle="Dành cho giảng viên tiếng Nhật" icon={reviewIcon}
           onPress={() => router.push('/account/review' as Href)} />
       )}
-      <StudyCover title={profile.data.currentLevel} subtitle="Cấp độ hiện tại" onPress={() => router.push('/account/learning')} />
+      <StudyCover plain title={profile.data.currentLevel} subtitle="Cấp độ hiện tại" onPress={() => router.push('/account/learning')} />
       {[profileLinks.slice(0, 3), profileLinks.slice(3)].map((links, index) => (
         <View key={index} style={styles.row}>
           {links.map(([label, icon, href]) => <StudyShortcut key={label} label={label} icon={icon} onPress={() => router.push(href)} />)}
