@@ -23,9 +23,15 @@ function lineById(id: number): ListeningLine {
   return line;
 }
 
-const n5 = (
-  id: number, japanese: string, reading: string, meaning: string, distractors: ListeningQuestion['distractors'],
-): ListeningLine => ({ id, level: 'N5', japanese, speakText: japanese, reading, meaning, distractors });
+const line = (
+  level: ListeningLevel, id: number, japanese: string, reading: string, meaning: string, distractors: ListeningQuestion['distractors'],
+): ListeningLine => ({ id, level, japanese, speakText: japanese, reading, meaning, distractors });
+const n5 = (id: number, japanese: string, reading: string, meaning: string, distractors: ListeningQuestion['distractors']) =>
+  line('N5', id, japanese, reading, meaning, distractors);
+const n4 = (id: number, japanese: string, reading: string, meaning: string, distractors: ListeningQuestion['distractors']) =>
+  line('N4', id, japanese, reading, meaning, distractors);
+const n3 = (id: number, japanese: string, reading: string, meaning: string, distractors: ListeningQuestion['distractors']) =>
+  line('N3', id, japanese, reading, meaning, distractors);
 
 export const listeningLessons: readonly ListeningLesson[] = [
   {
@@ -114,6 +120,85 @@ export const listeningLessons: readonly ListeningLesson[] = [
       { term: '天気予報', reading: 'てんきよほう', meaning: 'Dự báo thời tiết' },
       { term: '東京', reading: 'とうきょう', meaning: 'Tokyo' },
       { term: '面白い', reading: 'おもしろい', meaning: 'Thú vị' },
+    ],
+  },
+  {
+    id: 'gio-giac', title: 'Giờ giấc và ngày tháng', level: 'N5', topic: 'Đời sống',
+    description: 'Nghe cách nói giờ, thứ trong tuần và ngày sinh nhật.',
+    lines: [
+      n5(23, '今、三時です。', 'いま、さんじです', 'Bây giờ là 3 giờ.', ['Bây giờ là 5 giờ.', 'Ba giờ nữa tôi sẽ đến.', 'Hôm qua là 3 giờ.']),
+      n5(24, '七時に起きます。', 'しちじにおきます', 'Tôi thức dậy lúc 7 giờ.', ['Tôi đi ngủ lúc 7 giờ.', 'Tôi đến trường lúc 7 giờ.', 'Tôi ăn sáng lúc 7 giờ.']),
+      n5(25, '今日は月曜日です。', 'きょうはげつようびです', 'Hôm nay là thứ Hai.', ['Hôm nay là thứ Ba.', 'Ngày mai là thứ Hai.', 'Hôm qua là Chủ nhật.']),
+      n5(26, '誕生日は五月十日です。', 'たんじょうびはごがつとおかです', 'Sinh nhật tôi là ngày 10 tháng 5.', ['Sinh nhật tôi là ngày 5 tháng 10.', 'Sinh nhật tôi là ngày 15 tháng 5.', 'Tôi sinh ra ở Tokyo.']),
+    ],
+    words: [
+      { term: '時', reading: 'じ', meaning: 'Giờ' },
+      { term: '起きる', reading: 'おきる', meaning: 'Thức dậy' },
+      { term: '月曜日', reading: 'げつようび', meaning: 'Thứ Hai' },
+      { term: '誕生日', reading: 'たんじょうび', meaning: 'Sinh nhật' },
+    ],
+  },
+  {
+    id: 'nha-hang', title: 'Ở nhà hàng', level: 'N5', topic: 'Đời sống',
+    description: 'Nghe những câu thường dùng khi gọi món và thanh toán.',
+    lines: [
+      n5(27, 'メニューをください。', 'メニューをください', 'Cho tôi xem thực đơn.', ['Cho tôi hóa đơn.', 'Cho tôi một cốc nước.', 'Tôi muốn đặt bàn.']),
+      n5(28, 'ラーメンを一つお願いします。', 'ラーメンをひとつおねがいします', 'Cho tôi một tô ramen.', ['Cho tôi hai tô ramen.', 'Tôi không ăn ramen.', 'Ramen ở đây ngon lắm.']),
+      n5(29, '水をもう一杯ください。', 'みずをもういっぱいください', 'Cho tôi thêm một cốc nước.', ['Cho tôi một chai nước.', 'Tôi không uống nước.', 'Nước ở đâu vậy?']),
+      n5(30, 'お会計をお願いします。', 'おかいけいをおねがいします', 'Cho tôi tính tiền.', ['Cho tôi xem thực đơn.', 'Cửa hàng đóng cửa rồi.', 'Tôi quên mang ví.']),
+    ],
+    words: [
+      { term: 'メニュー', reading: 'メニュー', meaning: 'Thực đơn' },
+      { term: '一つ', reading: 'ひとつ', meaning: 'Một cái' },
+      { term: '水', reading: 'みず', meaning: 'Nước' },
+      { term: 'お会計', reading: 'おかいけい', meaning: 'Thanh toán, tính tiền' },
+    ],
+  },
+  {
+    id: 'di-lai', title: 'Du lịch và đi lại', level: 'N4', topic: 'Đời sống',
+    description: 'Nghe cách hỏi giờ tàu, mua vé và nhờ giữ hành lý.',
+    lines: [
+      n4(31, '次の電車は何時に出ますか。', 'つぎのでんしゃはなんじにでますか', 'Chuyến tàu tiếp theo mấy giờ khởi hành?', ['Tàu này đi đâu?', 'Ga tiếp theo là ga nào?', 'Tàu đến lúc mấy giờ?']),
+      n4(32, '新幹線のチケットを二枚買いたいんですが。', 'しんかんせんのチケットをにまいかいたいんですが', 'Tôi muốn mua hai vé Shinkansen.', ['Tôi muốn đổi vé Shinkansen.', 'Tôi muốn mua một vé tàu thường.', 'Tôi đã làm mất vé Shinkansen.']),
+      n4(33, '新宿駅で乗り換えてください。', 'しんじゅくえきでのりかえてください', 'Hãy đổi tàu ở ga Shinjuku.', ['Hãy xuống tàu ở ga Shinjuku.', 'Hãy đợi tôi ở ga Shinjuku.', 'Tàu đi qua ga Shinjuku.']),
+      n4(34, '荷物を預かってもらえますか。', 'にもつをあずかってもらえますか', 'Bạn có thể giữ hành lý giúp tôi không?', ['Bạn có thể mang hành lý lên tàu giúp tôi không?', 'Hành lý của tôi bị mất rồi.', 'Bạn có thể chụp ảnh giúp tôi không?']),
+    ],
+    words: [
+      { term: '新幹線', reading: 'しんかんせん', meaning: 'Tàu cao tốc Shinkansen' },
+      { term: '乗り換える', reading: 'のりかえる', meaning: 'Đổi tàu, chuyển tuyến' },
+      { term: '荷物', reading: 'にもつ', meaning: 'Hành lý' },
+      { term: '預かる', reading: 'あずかる', meaning: 'Giữ hộ' },
+    ],
+  },
+  {
+    id: 'suc-khoe', title: 'Sức khỏe và bệnh viện', level: 'N4', topic: 'Đời sống',
+    description: 'Nghe cách nói về triệu chứng, xin nghỉ và lời dặn của bác sĩ.',
+    lines: [
+      n4(35, '昨日から頭が痛いんです。', 'きのうからあたまがいたいんです', 'Từ hôm qua tôi bị đau đầu.', ['Từ hôm qua tôi bị đau bụng.', 'Hôm qua tôi đã đi bệnh viện.', 'Tôi bị đau đầu từ sáng nay.']),
+      n4(36, '熱があるので、今日は会社を休みます。', 'ねつがあるので、きょうはかいしゃをやすみます', 'Vì bị sốt nên hôm nay tôi nghỉ làm.', ['Vì bị sốt nên tôi đi làm muộn.', 'Hôm nay công ty nghỉ.', 'Dù bị sốt nhưng hôm nay tôi vẫn đi làm.']),
+      n4(37, '薬を飲んで、ゆっくり休んでください。', 'くすりをのんで、ゆっくりやすんでください', 'Hãy uống thuốc và nghỉ ngơi thật kỹ.', ['Hãy uống thuốc rồi đi làm.', 'Hãy đến bệnh viện ngay.', 'Hãy nghỉ ngơi, không cần uống thuốc.']),
+      n4(38, '予約は何時ですか。', 'よやくはなんじですか', 'Lịch hẹn lúc mấy giờ?', ['Bạn đã đặt lịch chưa?', 'Bệnh viện mở cửa lúc mấy giờ?', 'Khi nào tôi có thể về?']),
+    ],
+    words: [
+      { term: '頭', reading: 'あたま', meaning: 'Đầu' },
+      { term: '熱', reading: 'ねつ', meaning: 'Sốt, nhiệt độ' },
+      { term: '薬', reading: 'くすり', meaning: 'Thuốc' },
+      { term: '予約', reading: 'よやく', meaning: 'Đặt hẹn, đặt trước' },
+    ],
+  },
+  {
+    id: 'cong-viec', title: 'Chuyện công việc', level: 'N3', topic: 'Giao tiếp',
+    description: 'Nghe những câu lịch sự dùng trong công việc: nhờ vả, thông báo thay đổi lịch và báo cáo doanh thu.',
+    lines: [
+      n3(39, '会議の資料を明日までに送っていただけませんか。', 'かいぎのしりょうをあしたまでにおくっていただけませんか', 'Anh/chị có thể gửi tài liệu cuộc họp trước ngày mai được không?', ['Tài liệu cuộc họp đã được gửi từ hôm qua.', 'Cuộc họp được dời sang ngày mai.', 'Tôi sẽ gửi tài liệu cho anh/chị sau cuộc họp.']),
+      n3(40, '予定が変わったので、打ち合わせは来週に延期します。', 'よていがかわったので、うちあわせはらいしゅうにえんきします', 'Vì lịch thay đổi nên buổi trao đổi được hoãn sang tuần sau.', ['Vì lịch thay đổi nên buổi trao đổi được đưa lên sớm hơn.', 'Buổi trao đổi vẫn diễn ra tuần này như dự định.', 'Buổi trao đổi bị hủy hoàn toàn.']),
+      n3(41, '先月に比べて、売り上げが少し伸びました。', 'せんげつにくらべて、うりあげがすこしのびました', 'So với tháng trước, doanh thu đã tăng một chút.', ['So với tháng trước, doanh thu đã giảm một chút.', 'Doanh thu tháng này bằng tháng trước.', 'Doanh thu tăng gấp đôi so với tháng trước.']),
+    ],
+    words: [
+      { term: '資料', reading: 'しりょう', meaning: 'Tài liệu' },
+      { term: '打ち合わせ', reading: 'うちあわせ', meaning: 'Buổi trao đổi, họp bàn' },
+      { term: '延期', reading: 'えんき', meaning: 'Hoãn lại' },
+      { term: '売り上げ', reading: 'うりあげ', meaning: 'Doanh thu' },
     ],
   },
 ];
