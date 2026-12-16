@@ -11,13 +11,13 @@ import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 // Match the learner palette in miraigo-fe/src/app/globals.css.
-const learnerAccent = '#6366F1';
+const learnerAccent = '#C98B4D';
 
 const featureColors = {
-  blue: { light: '#1D4ED8', dark: '#93C5FD', fill: '#DBEAFE' },
-  indigo: { light: '#5B21B6', dark: '#D8B4FE', fill: '#EDE9FE' },
-  emerald: { light: '#047857', dark: '#6EE7B7', fill: '#D1FAE5' },
-  amber: { light: '#92400E', dark: '#FCD34D', fill: '#FEF3C7' },
+  blue: { light: '#2F5F93', dark: '#A9CAEF', fill: '#CFE2F7' },
+  indigo: { light: '#9B4A3F', dark: '#F5B8AE', fill: '#F8C5BD' },
+  emerald: { light: '#3F6B2E', dark: '#B5D494', fill: '#C9D9AE' },
+  amber: { light: '#8A5A12', dark: '#F6D6A0', fill: '#F6D6A0' },
 };
 
 type FeatureTone = keyof typeof featureColors;
@@ -122,9 +122,9 @@ export function LearnerTile({ title, description, glyph, tone, onPress, style }:
 export function LearnerHero({ accent = learnerAccent, glyph, children, style, darkBanner = false }: LayerProps & { accent?: string; glyph?: string; darkBanner?: boolean }) {
   const palette = useLearnerPalette();
   return (
-    <View style={[styles.hero, { backgroundColor: darkBanner ? '#0F172A' : palette.hero, borderColor: darkBanner ? '#334155' : palette.border }, style]}>
+    <View style={[styles.hero, { backgroundColor: darkBanner ? '#3A2B22' : palette.hero, borderColor: darkBanner ? '#5A4332' : palette.border }, style]}>
       <LightWash accent={accent} />
-      {glyph && <ThemedText accessible={false} accessibilityElementsHidden importantForAccessibility="no" style={[styles.heroGlyph, { color: darkBanner ? '#93C5FD' : palette.accentText }]}>{glyph}</ThemedText>}
+      {glyph && <ThemedText accessible={false} accessibilityElementsHidden importantForAccessibility="no" style={[styles.heroGlyph, { color: darkBanner ? '#F0B987' : palette.accentText }]}>{glyph}</ThemedText>}
       {children}
     </View>
   );
@@ -161,8 +161,8 @@ export function LearnerControl({ label, glyph, selected, tone = 'neutral', style
   const palette = useLearnerPalette();
   const emphasized = selected || tone === 'accent';
   const prominent = tone === 'primary' || tone === 'onDark';
-  const fill = palette.dark ? studyColors.dark.primary : tone === 'onDark' ? '#1E40AF' : Platform.OS === 'web' ? studyColors.light.primary : '#0F172A';
-  const color = prominent ? '#F8FAFC'
+  const fill = palette.dark ? studyColors.dark.primary : tone === 'onDark' ? '#7B5238' : studyColors.light.primary;
+  const color = prominent ? '#FFF8EE'
     : tone === 'danger' ? palette.danger : emphasized ? palette.accentText : palette.text;
   const glyphColor = Platform.OS === 'web' || prominent || tone === 'danger' ? color : studyColors[palette.dark ? 'dark' : 'light'].icon;
   const Body = nativeGlassAvailable ? GlassView : View;

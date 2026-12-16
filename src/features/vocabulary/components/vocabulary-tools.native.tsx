@@ -188,7 +188,7 @@ function ImportWords({ set }: { set: VocabularySet }) {
         onChangeText={(value) => { setText(value); setMessage(''); }}
         accessibilityLabel="Danh sách từ cần nhập"
         placeholder={'水,みず,nước\n猫,ねこ,con mèo'}
-        placeholderTextColor={palette.dark ? '#8B8F99' : '#7A8294'}
+        placeholderTextColor={palette.dark ? '#B9A28D' : '#8A7366'}
         autoCapitalize="none"
         autoCorrect={false}
         style={[styles.input, { color: palette.text, borderColor: palette.border }]}

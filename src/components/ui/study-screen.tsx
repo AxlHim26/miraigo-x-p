@@ -2,7 +2,9 @@ import { useRouter, type Href } from 'expo-router';
 import { createContext, useContext, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CozyScene } from '@/components/ui/cozy-scene';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
+import { Mascot } from '@/components/ui/mascot';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { studyScreenStyles as styles } from '@/components/ui/study-screen-styles';
 import { studyColors } from '@/constants/study-colors';
@@ -30,6 +32,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   const { dark } = useLearnerPalette();
   const colors = studyColors[dark ? 'dark' : 'light'];
   const web = Platform.OS === 'web';
+  const scene = !web && !!hint && !back;
   const goBack = () => {
     if (onBack) onBack();
     else if (router.canGoBack()) router.back();
@@ -45,6 +48,13 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
               <Text style={[styles.hint, { color: colors.secondary }]}>Quay lại</Text>
             </Pressable>
           </View>
+        )}
+        <View style={scene && styles.sceneHeader}>
+        {scene && (
+          <>
+            <View pointerEvents="none" style={styles.sceneHill}><CozyScene colors={colors} /></View>
+            <View pointerEvents="none" style={[styles.sceneMascot, { right: action ? 66 : 16 }]}><Mascot size={72} pose="wave" bob={false} /></View>
+          </>
         )}
         <View style={[styles.header, hint && styles.homeHeader]}>
           {back && !web && (
@@ -63,6 +73,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
             {!!subtitle && <Text style={[styles.hint, !hint && !titleAccessory && styles.subtitle, { color: colors.secondary }]}>{subtitle}</Text>}
           </View>
           {action ?? (back && !web && <View style={styles.headerSpacer} />)}
+        </View>
         </View>
         <ScrollView
           ref={scrollRef}
@@ -102,13 +113,12 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
         styles.iconButton,
         {
           width: size, height: size, borderRadius: size / 2,
-          backgroundColor: primary ? colors.primary : selected ? colors.iconFill : colors.surface,
-          backgroundImage: primary && colors.primaryGradient ? colors.primaryGradient : undefined,
-          borderColor: primary ? colors.primary : colors.border,
+          backgroundColor: primary ? colors.sage : selected ? colors.peach : colors.surface,
+          boxShadow: primary || selected ? undefined : `0px 3px 8px ${colors.shadow}`,
           opacity: pressed || disabled ? 0.55 : 1,
         },
       ]}>
-      <StudyIcon name={icon} color={iconColor ?? (primary ? '#FFFFFF' : colors.icon)} size={primary ? 25 : 19} />
+      <StudyIcon name={icon} color={iconColor ?? (primary || selected ? colors.title : colors.icon)} size={primary ? 25 : 19} />
     </Pressable>
   );
 }
@@ -116,7 +126,7 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
 export function StudyPanel({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const colors = useStudyColors();
   return (
-    <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 3px 10px ${colors.shadow}` }, style]}>
+    <View style={[styles.panel, { backgroundColor: colors.surface, boxShadow: `0px 6px 18px ${colors.shadow}` }, style]}>
       {children}
     </View>
   );
@@ -147,12 +157,11 @@ export function StudyPills<T extends string>({ options, current, onSelect }: {
           <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected }}
             onPress={() => onSelect(option)}
             style={({ pressed }) => [styles.pill, {
-              backgroundColor: selected ? colors.activePill : colors.surface,
-              backgroundImage: selected && colors.primaryGradient ? colors.primaryGradient : undefined,
+              backgroundColor: selected ? colors.peach : colors.surface,
               opacity: pressed ? 0.72 : 1,
-              borderColor: selected && colors === studyColors.light ? colors.activePill : colors.border,
+              boxShadow: selected ? undefined : `0px 2px 6px ${colors.shadow}`,
             }]}>
-            <Text style={[styles.pillText, { color: selected ? '#FFFFFF' : colors.text }]}>{option}</Text>
+            <Text style={[styles.pillText, { color: selected ? colors.title : colors.text }]}>{option}</Text>
           </Pressable>
         );
       })}
@@ -169,16 +178,18 @@ export function StudyActionButton({ label, onPress, secondary = false, disabled 
   tone?: 'blue' | 'ink';
 }) {
   const colors = useStudyColors();
-  const fill = secondary ? colors.iconFill : tone === 'ink' && colors === studyColors.light ? '#363B43' : colors.primary;
+  const light = colors === studyColors.light;
+  const ink = tone === 'ink';
+  const fill = secondary ? colors.peach : ink ? (light ? '#4A3329' : colors.primary) : colors.sage;
+  const textColor = secondary || !ink ? colors.title : '#FFFFFF';
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.action, {
         backgroundColor: fill,
-        backgroundImage: !secondary && colors.primaryGradient ? colors.primaryGradient : undefined,
         opacity: pressed || disabled ? 0.5 : 1,
       }]}>
-      {icon && <StudyIcon name={icon} color={secondary ? colors.icon : '#FFFFFF'} size={17} />}
-      <Text style={[styles.actionLabel, { color: secondary ? colors.blue : '#FFFFFF' }]}>{label}</Text>
+      {icon && <StudyIcon name={icon} color={textColor} size={17} />}
+      <Text style={[styles.actionLabel, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }

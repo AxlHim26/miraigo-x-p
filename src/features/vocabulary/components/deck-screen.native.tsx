@@ -193,7 +193,7 @@ function Deck({ href, quiz, title, description, tags, words, known, saving, erro
         {tags.map((tag) => <Tag key={tag} text={tag} />)}
       </View>
       <View style={styles.row}>
-        <Count color="#6366F1" value={words.length} label="Từ" />
+        <Count color="#B8743A" value={words.length} label="Từ" />
         <Count color="#10B981" value={knownCount} label="Đã thuộc" />
         <Count color="#F97316" value={words.length - knownCount} label="Còn lại" />
       </View>
@@ -264,7 +264,7 @@ function Flashcard({ card, flipped, known, shuffled, saving, playing, onFlip, on
         <Pressable accessibilityRole="button" accessibilityLabel={shuffled ? 'Trở về thứ tự gốc' : 'Xáo trộn thẻ'}
           accessibilityState={{ selected: shuffled }} onPress={onShuffle}
           style={({ pressed }) => [styles.barButton, { backgroundColor: shuffled ? 'rgba(59,130,246,0.32)' : 'rgba(59,130,246,0.12)' }, pressed && styles.pressed]}>
-          <StudyIcon name={icons.shuffle} color="#3B82F6" size={22} />
+          <StudyIcon name={icons.shuffle} color="#5B8FC9" size={22} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={known ? 'Bỏ đánh dấu đã thuộc' : 'Đã thuộc'}
           accessibilityState={{ selected: known, disabled: saving }} disabled={saving} onPress={onKnown}

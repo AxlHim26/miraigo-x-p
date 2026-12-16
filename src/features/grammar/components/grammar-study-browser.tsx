@@ -1,12 +1,10 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
-import { studyColors } from '@/constants/study-colors';
-import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
+import { StudyCover } from '@/components/ui/study-navigation';
+import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { GrammarRow, grammarIcons } from '@/features/grammar/components/grammar-study-ui';
 import { grammarLevels, grammarPoints } from '@/features/grammar/data/catalog';
@@ -56,20 +54,8 @@ function GrammarOverview() {
   ];
   return (
     <>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Ngữ pháp ${level.level}`} onPress={() => router.push(library)}
-        style={({ pressed }) => [styles.banner, { opacity: pressed ? 0.65 : 1 }]}>
-        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.bannerVeil} />
-        <View style={styles.bannerCopy}>
-          <Text style={styles.level}>{level.level}</Text>
-          <Text style={styles.bannerLabel}>Tiến độ ngữ pháp</Text>
-          <View style={styles.progress}>
-            <StudyProgressBar fraction={fraction} tone="onBlue" style={styles.grow} />
-            <Text style={styles.bannerLabel}>{study.ready ? `${Math.round(fraction * 100)}%` : '—'}</Text>
-          </View>
-        </View>
-        <View style={styles.bannerButton}><StudyIcon name={grammarIcons.next} color={studyColors.light.icon} size={17} /></View>
-      </Pressable>
+      <StudyCover title={`Ngữ pháp ${level.level}`} subtitle={study.ready ? `Tiến độ ${Math.round(fraction * 100)}%` : 'Đang tải tiến độ'}
+        fraction={fraction} onPress={() => router.push(library)} />
       <View style={styles.shortcuts}>
         {shortcuts.map(({ label, icon, href }) => (
           <Pressable accessibilityRole="link" key={label} onPress={() => router.push(href)} style={({ pressed }) => [styles.shortcut, {

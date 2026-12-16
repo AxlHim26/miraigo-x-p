@@ -140,7 +140,7 @@ function PopularDecks() {
       ))}
       {catalog.isSuccess && !matches.length && <StudyPanel><StudyText>Không có bộ từ phù hợp.</StudyText></StudyPanel>}
       <More shown={limit} total={matches.length} onPress={() => setLimit((value) => value + PAGE)} />
-      {catalog.hasNextPage && <Solid label="Tải thêm chủ đề" color="#475569" disabled={catalog.isFetchingNextPage}
+      {catalog.hasNextPage && <Solid label="Tải thêm chủ đề" color="#7A6258" disabled={catalog.isFetchingNextPage}
         onPress={() => void catalog.fetchNextPage()} />}
     </>
   );
@@ -252,7 +252,7 @@ function SearchBox({ label, value, onChange }: { label: string; value: string; o
 }
 
 function More({ shown, total, onPress }: { shown: number; total: number; onPress: () => void }) {
-  return total > shown ? <Solid label={`Xem thêm (${total - shown})`} color="#475569" onPress={onPress} /> : null;
+  return total > shown ? <Solid label={`Xem thêm (${total - shown})`} color="#7A6258" onPress={onPress} /> : null;
 }
 
 const styles = StyleSheet.create({
