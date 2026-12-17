@@ -17,7 +17,7 @@ import { useStudySpeech } from '@/shared/hooks/use-study-speech';
 
 const modeStyle = {
   meaning: { icon: studySymbol('checklist', 'checklist'), color: '#22C55E' },
-  listen: { icon: studySymbol('headphones', 'headphones'), color: '#3B82F6' },
+  listen: { icon: studySymbol('headphones', 'headphones'), color: '#5B8FC9' },
   type: { icon: studySymbol('keyboard', 'keyboard'), color: '#F97316' },
   fill: { icon: studySymbol('pencil', 'edit'), color: '#8B5CF6' },
   speak: { icon: studySymbol('mic', 'mic'), color: '#F43F5E' },

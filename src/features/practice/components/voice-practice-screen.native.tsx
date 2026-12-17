@@ -16,7 +16,6 @@ import { StudyAudio } from '@/components/ui/study-audio';
 import { pronunciationSentences } from '@/features/practice/data/pronunciation-data';
 import { transcriptScore } from '@/features/practice/data/transcript-score';
 import { shadowingSentences } from '@/features/practice/data/shadowing-data';
-import { freeSpeakingTopics } from '@/features/speaking/lessons';
 import { pronunciationFeedback } from '@/features/practice/services/pronunciation-feedback';
 import { describeVoiceError, getVoiceOrigin, predictSpeech, transcribeSpeech, type VoicePrediction } from '@/features/practice/services/voice-service.native';
 
@@ -24,9 +23,11 @@ const titles = {
   pronunciation: 'Luyện phát âm',
   shadowing: 'Shadowing',
   transcribe: 'Phiên âm tệp ghi âm',
-  conversation: 'Hội thoại',
 } as const;
 type VoiceMode = keyof typeof titles;
+
+const languageNames: Record<string, string> = { ja: 'Tiếng Nhật', vi: 'Tiếng Việt', en: 'Tiếng Anh', ko: 'Tiếng Hàn', zh: 'Tiếng Trung' };
+const languageLabel = (code: string) => languageNames[code] ?? code;
 
 export default function VoicePracticeScreen() {
   const { mode } = useLocalSearchParams<{ mode: string }>();
@@ -39,20 +40,6 @@ export default function VoicePracticeScreen() {
     </LearnerCanvas>
   );
 }
-
-export function ConversationScreen() {
-  const { topic: name } = useLocalSearchParams<{ topic?: string }>();
-  const topic = freeSpeakingTopics.find((item) => item.name === name);
-  return (
-    <LearnerCanvas>
-      <LearnerBack href="/practice" label="Luyện tập" />
-      <LearnerHeading title={topic?.name ?? 'Hội thoại'} description={topic?.prompt ?? 'Ghi âm từng lượt để nhận diện ngôn ngữ và xem lời thoại.'} />
-      <VoiceExercise mode="conversation" />
-    </LearnerCanvas>
-  );
-}
-
-type RecordingTurn = VoicePrediction & { uri: string };
 
 function discard(uri: string | null | undefined) {
   if (!uri) return;
@@ -67,18 +54,15 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<VoicePrediction | null>(null);
+  const attempts = useRef(0);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const [turns, setTurns] = useState<RecordingTurn[]>([]);
-  const recordedTurns = useRef<RecordingTurn[]>([]);
-  const recordingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const active = useRef(false);
   const action = useRef(false);
   const latestClip = useRef<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const sentences = mode === 'shadowing' ? shadowingSentences : pronunciationSentences;
-  const conversational = mode === 'conversation';
-  const sentence = mode === 'transcribe' || conversational ? undefined : sentences[index];
+  const sentence = mode === 'transcribe' ? undefined : sentences[index];
   const service = getVoiceOrigin();
 
   const storeClip = useCallback((uri: string | null) => {
@@ -94,7 +78,6 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
     active.current = true;
     return () => {
       active.current = false;
-      if (recordingTimer.current) clearTimeout(recordingTimer.current);
       request.current?.abort();
       if (recorder.isRecording) {
         void recorder.stop().then(() => discard(recorder.uri), () => undefined)
@@ -103,20 +86,14 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
     };
   }, [recorder]));
 
-  const clearConversation = useCallback(() => {
-    for (const turn of recordedTurns.current) discard(turn.uri);
-    recordedTurns.current = [];
-    setTurns([]);
-  }, []);
   const releaseClip = useCallback(() => { discard(latestClip.current); latestClip.current = null; }, []);
   useFocusEffect(useCallback(() => () => {
     releaseClip();
-    clearConversation();
     setClip(null);
     setResult(null);
     setTranscript(null);
     setProgress(null);
-  }, [clearConversation, releaseClip]));
+  }, [releaseClip]));
 
   async function run(task: () => Promise<void>, fallback: string) {
     if (action.current) return;
@@ -134,13 +111,11 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
 
   async function toggleRecording() {
     if (recorder.isRecording) {
-      if (recordingTimer.current) clearTimeout(recordingTimer.current);
       await recorder.stop();
       const uri = recorder.uri;
       if (active.current) storeClip(uri);
       else discard(uri);
       await setAudioModeAsync({ allowsRecording: false });
-      if (conversational && active.current && uri && service) await analyze(uri);
       return;
     }
     const permission = await getRecordingPermissionsAsync();
@@ -161,11 +136,6 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
       }
       storeClip(null);
       recorder.record();
-      if (conversational) {
-        recordingTimer.current = setTimeout(() => {
-          if (active.current && recorder.isRecording) void run(toggleRecording, 'Không phân tích được lượt nói.');
-        }, 10_000);
-      }
     } catch (error) {
       await setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
       throw error;
@@ -194,17 +164,16 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
         if (active.current) setTranscript(text);
         return;
       }
-      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese);
+      const attempt = ++attempts.current;
+      // The language label may arrive before or after the score; keep it until the score is shown.
+      let identified: { language: string; confidence: number } | null = null;
+      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese, (lid) => {
+        identified = lid;
+        if (!active.current || attempts.current !== attempt) return;
+        setResult((current) => (current ? { ...current, ...lid, identifiedByModel: true } : current));
+      });
       if (!active.current) return;
-      if (conversational) {
-        if (latestClip.current === uri) latestClip.current = null;
-        setClip(null);
-        const next = [...recordedTurns.current, { ...response, uri }];
-        recordedTurns.current = next;
-        setTurns(next);
-      } else {
-        setResult(response);
-      }
+      setResult(identified ? { ...response, ...(identified as object), identifiedByModel: true } : response);
     } finally {
       request.current = null;
       clearTimeout(timeout);
@@ -213,18 +182,6 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
 
   return (
     <>
-      {conversational && turns.length > 0 && (
-        <>
-          <LearnerControl label="Xóa các lượt nói" disabled={busy || recorderState.isRecording} onPress={clearConversation} />
-          {turns.map((turn) => (
-            <LearnerPanel key={turn.uri}>
-              <ThemedText type="smallBold">Ngôn ngữ {turn.language}</ThemedText>
-              <ThemedText selectable>{turn.transcript || 'Không nhận diện được lời nói.'}</ThemedText>
-              <StudyAudio url={turn.uri} />
-            </LearnerPanel>
-          ))}
-        </>
-      )}
       {sentence && (
         <LearnerPanel>
           <LearnerHeading eyebrow={`${sentence.level} · Câu ${index + 1}/${sentences.length}`} title={sentence.japanese} />
@@ -254,7 +211,11 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
       </LearnerPanel>
       {result && (
         <LearnerPanel>
-          <ThemedText type="smallBold">Ngôn ngữ nhận diện: {result.language}</ThemedText>
+          <ThemedText type="smallBold">Ngôn ngữ nhận diện: {languageLabel(result.language)}{result.identifiedByModel && result.confidence != null ? ` · ${Math.round(result.confidence * 100)}%` : ''}</ThemedText>
+          {result.identifiedByModel && <ThemedText type="small" themeColor="textSecondary">Do mô hình ECAPA-TDNN tự huấn luyện nhận diện.</ThemedText>}
+          {result.identifiedByModel && result.language !== 'ja' && (result.confidence ?? 0) >= 0.85 && (
+            <ThemedText type="small">Có vẻ bạn đang nói {languageLabel(result.language).replace(/^T/, 't')}. Hãy đọc câu mẫu bằng tiếng Nhật để điểm có ý nghĩa.</ThemedText>
+          )}
           {sentence && !result.pronunciation && <ThemedText>Khớp với câu mẫu: {transcriptScore(sentence.japanese, result.transcript)}%</ThemedText>}
           <ThemedText selectable>{result.transcript || 'Không nhận diện được lời nói.'}</ThemedText>
         </LearnerPanel>

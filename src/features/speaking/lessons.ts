@@ -4,13 +4,6 @@ export const speakingTopics = ['Tất cả', 'Hội thoại', 'Đời sống', '
 export const speakingLevels = ['N5', 'N4', 'N3', 'N2'] as const;
 export type SpeakingLevel = typeof speakingLevels[number];
 
-export const freeSpeakingTopics = [
-  { name: 'Gia đình', prompt: 'Giới thiệu những người trong gia đình và một hoạt động cả nhà hay làm.' },
-  { name: 'Trường học', prompt: 'Kể về một buổi học hoặc một môn bạn thích.' },
-  { name: 'Cuộc sống hằng ngày', prompt: 'Mô tả thói quen buổi sáng hoặc ngày cuối tuần.' },
-  { name: 'Du lịch', prompt: 'Kể về một nơi bạn muốn đến và lý do.' },
-] as const;
-
 const titles: Record<string, string> = {
   'gioi-thieu': 'はじめまして', 'mua-sam': 'コンビニで', 'chao-hoi': 'あいさつ', 'hoc-tieng-nhat': '日本語を勉強します',
 };
@@ -39,7 +32,7 @@ const library = [...listeningLessons]
   }));
 
 const schedule = {
-  id: 'doi-lich-n2', level: 'N2' as const, title: 'Thay đổi lịch họp', japaneseTitle: '会議の日程を変更する', category: 'Công việc' as const, cover: 'room' as const,
+  id: 'doi-lich-n2', level: 'N2' as const, title: 'Thay đổi lịch họp', japaneseTitle: '会議の日程を変更する', category: 'Công việc' as const,
   lines: [
     { id: 201, japanese: '会議の日程を変更せざるを得ません。', speakText: '会議の日程を変更せざるを得ません。', reading: 'かいぎのにっていをへんこうせざるをえません', meaning: 'Chúng ta buộc phải thay đổi lịch họp.' },
     { id: 202, japanese: '参加者に早めに連絡していただけますか。', speakText: '参加者に早めに連絡していただけますか。', reading: 'さんかしゃにはやめにれんらくしていただけますか', meaning: 'Bạn có thể báo sớm cho những người tham dự được không?' },
@@ -53,5 +46,5 @@ const schedule = {
 };
 export const speakingLessons = [...library, schedule];
 export type SpeakingLesson = typeof speakingLessons[number];
-export const speakingModes = ['Shadowing', 'Lặp lại', 'Nhập vai', 'Nghe viết'] as const;
+export const speakingModes = ['Shadowing', 'Lặp lại', 'Nghe viết'] as const;
 export type SpeakingMode = typeof speakingModes[number];

@@ -84,7 +84,7 @@ export default function CourseSectionsPage({ courseId, chapterId }: CourseSectio
         title={chapter?.title ?? "Chương"}
       />
 
-      <Typography variant="h6" fontWeight={600}>
+      <Typography variant="h4" fontWeight={700}>
         Chọn mục học
       </Typography>
 

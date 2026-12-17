@@ -111,6 +111,17 @@ export const JlptAttemptResultSchema = z.object({
   level: z.string(),
   totalScaledScore: z.number(),
   passed: z.boolean(),
+  // Absent in demo mode and from a backend without the JLPT scoring sections.
+  maxScaledScore: z.number().optional(),
+  passMark: z.number().optional(),
+  scoreGroups: z.array(z.object({
+    code: z.string(),
+    score: z.number(),
+    maxScore: z.number(),
+    minimum: z.number(),
+    passed: z.boolean(),
+  })).optional(),
+  missingParts: z.array(z.string()).optional(),
   sections: z.array(JlptAttemptSectionResultSchema),
 });
 

@@ -1,6 +1,8 @@
-import { Image, type ImageSource } from 'expo-image';
+import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { useStudyColors } from '@/components/ui/study-screen';
 import { listeningTitle, type ListeningLesson } from '@/features/listening/data/listening-lessons';
@@ -16,12 +18,6 @@ export {
   StudyProgressBar as ListeningProgressBar,
   StudyRing as ListeningRing,
 } from '@/components/ui/study-screen';
-
-export const listeningCovers = {
-  fuji: require('@/assets/images/listening-fuji.jpg') as ImageSource,
-  room: require('@/assets/images/lesson-room-cover.jpg') as ImageSource,
-  headphones: require('@/assets/images/listening-headphones.jpg') as ImageSource,
-};
 
 export const listeningIcons = {
   back: studySymbol('chevron.left', 'chevron_left'),
@@ -56,7 +52,7 @@ export function ListeningLessonRow({ lesson, subtitle, badge, done = false, onPr
     <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.lessonRow, {
       backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 2px 7px ${colors.shadow}`, opacity: pressed ? 0.65 : 1,
     }]}>
-      <Image accessible={false} source={listeningCovers[lesson.cover]} style={styles.thumbnail} contentFit="cover" />
+      <Image accessible={false} source={studyCoverImage} style={styles.thumbnail} contentFit="cover" />
       <View style={styles.lessonCopy}>
         <Text style={[styles.lessonTitle, { color: colors.title }]}>{listeningTitle(lesson)}</Text>
         <Text style={[styles.lessonSubtitle, { color: colors.secondary }]}>{subtitle}</Text>
@@ -81,5 +77,5 @@ const styles = StyleSheet.create({
   lessonSubtitle: { fontSize: 12 },
   lessonIcon: { width: 25, height: 25, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   badge: { paddingHorizontal: 5, paddingVertical: 3, borderRadius: 7, maxWidth: '23%' },
-  badgeText: { fontSize: 10, textAlign: 'center', fontWeight: '700' },
+  badgeText: { fontSize: smallText(10), textAlign: 'center', fontWeight: '700' },
 });

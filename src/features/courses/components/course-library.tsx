@@ -8,6 +8,7 @@ import { LessonPdf } from '@/components/ui/lesson-media';
 import { studySymbol } from '@/components/ui/study-icon';
 import { StudyCover, StudyLinkRow, StudyShortcut } from '@/components/ui/study-navigation';
 import { StudyActionButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { CourseDownloadAction } from '@/features/courses/components/course-download-action';
 import { lessonIcons } from '@/features/courses/data/lesson-icons';
 import { useCourseLearning } from '@/features/courses/hooks/use-course-learning';
@@ -21,7 +22,6 @@ import { useDeviceBookmark } from '@/shared/hooks/use-device-bookmark';
 import { parseRouteId } from '@/shared/utils/route-id';
 import { normalizeStudySearch } from '@/shared/utils/study-search';
 
-const room = require('@/assets/images/lesson-room-cover.jpg') as number;
 const icons = {
   chapter: studySymbol('folder', 'folder_open'),
   pdf: studySymbol('doc.text', 'description'),
@@ -155,10 +155,9 @@ export function CourseLibraryChapter() {
 
 function CourseVideoRow({ course, entry, completed }: { course: Course; entry: Entry; completed?: boolean }) {
   const router = useRouter();
-  const thumb = getHttpUrl(course.thumbnailUrl);
   const video = getHttpUrl(entry.lesson.videoUrl);
   return <StudyLinkRow title={entry.lesson.title} subtitle={entry.section.title} icon={video ? lessonIcons.play : icons.pdf}
-    thumbnail={video ? (thumb ? { uri: thumb } : room) : undefined}
+    thumbnail={video ? studyCoverImage : undefined}
     end={completed ? <StudyText>✓</StudyText> : undefined} onPress={() => router.push(lessonHref(course.id, entry.lesson.id))} />;
 }
 

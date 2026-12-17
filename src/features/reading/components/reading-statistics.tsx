@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyAccuracyChart } from '@/components/ui/study-accuracy-chart';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
@@ -68,6 +69,6 @@ function progressPoints(progress: ReadingProgress, days: 7 | 30) {
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', gap: 6 },
   metric: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4, gap: 3 },
-  label: { fontSize: 11, textAlign: 'center' },
+  label: { fontSize: smallText(11), textAlign: 'center' },
   result: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
 });

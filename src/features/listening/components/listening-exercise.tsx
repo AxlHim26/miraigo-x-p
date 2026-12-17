@@ -3,10 +3,11 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import {
   ListeningActionButton, ListeningFrame, ListeningIconButton, ListeningPanel, ListeningPills, ListeningProgressBar,
-  ListeningRing, ListeningText, listeningCovers, listeningIcons, useListeningColors,
+  ListeningRing, ListeningText, listeningIcons, useListeningColors,
 } from '@/features/listening/components/listening-ui';
 import { allListeningLines, findListeningLesson, listeningLessons, type ListeningLesson, type ListeningLine } from '@/features/listening/data/listening-lessons';
 import { matchesDictation } from '@/features/listening/data/listening-progress';
@@ -179,7 +180,7 @@ function QuestionCard({ index, total, elapsed, meaning, typing, dictation, setDi
         <Text style={[styles.timerText, { color: colors.secondary }]}>{clock}</Text>
       </View>
       <View style={styles.exerciseImage}>
-        <Image accessible={false} source={listeningCovers.headphones} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
       </View>
       <ListeningPanel style={styles.wavePlayer}>
         <ListeningIconButton icon={playing ? listeningIcons.pause : listeningIcons.play} primary label={playing ? 'Dừng phát' : 'Phát câu hỏi'} onPress={play} size={37} />
@@ -242,7 +243,7 @@ function ExerciseResult({ attempts, saveError, restart }: { attempts: Attempt[];
   return (
     <>
       <View style={styles.resultHero}>
-        <Image accessible={false} source={listeningCovers.fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <Image accessible={false} source={studyCoverImage} contentFit="cover" style={StyleSheet.absoluteFill} />
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.75 }]} />
         <ListeningRing size={139} progress={correct / Math.max(attempts.length, 1)}>
           <Text style={[styles.score, { color: colors.title }]}>{correct}<Text style={styles.total}> / {attempts.length}</Text></Text>

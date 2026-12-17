@@ -3,10 +3,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { getHttpUrl, LearnerBack, LearnerLoadState } from '@/components/ui/learner-detail';
-import { LearnerCanvas, LearnerControl, LearnerHeading, LearnerPanel, LearnerSectionHeading } from '@/components/ui/learner-glass';
-import { StudyAudio } from '@/components/ui/study-audio';
+import { getMediaUrl, VOICE_CREDIT } from '@/components/ui/learner-detail';
+import { JlptAudio } from '@/features/practice/components/jlpt-audio';
+import { ExamBottomBar, ExamTimer, OptionRow, PassageBlock, QuestionGrid, QuestionHeader, QuestionStem } from '@/features/practice/components/jlpt-exam-parts';
+import { ResultActions, ScoreHero, SectionRow, SubmitSummary } from '@/features/practice/components/jlpt-result-parts';
+import { Badge, JlptButton, JlptScreen, JlptScroll, JlptSheet, ListCard, LoadState, PageTitle, ProgressTrack, ScreenBar, Txt } from '@/features/practice/components/jlpt-ui';
+import { TextTools } from '@/features/practice/components/ruby-text';
 import { getJlptAttempt, getJlptExam, getJlptHistory, getJlptResult, saveJlptAnswer, startJlptAttempt, submitJlptAttempt, updateJlptSection } from '@/features/practice/services/jlpt-service';
 import type { JlptExamDetail, JlptStartAttemptResponse } from '@/features/practice/types/jlpt-schema';
 import { parseRouteId } from '@/shared/utils/route-id';
@@ -22,6 +24,7 @@ const useExam = (id: number | null) => useQuery({
   staleTime: 60_000,
 });
 
+/** The exam before it is started: its title as a headline, then its sections as a ruled list. */
 export function JlptExamScreen() {
   const { examId } = useLocalSearchParams<{ examId: string }>();
   const id = parseRouteId(examId);
@@ -37,31 +40,31 @@ export function JlptExamScreen() {
     },
   });
   return (
-    <LearnerCanvas>
-      <LearnerBack href="/practice" label="JLPT Dojo" />
-      <LearnerLoadState pending={id !== null && exam.isPending} error={exam.error} missing={!id} retry={() => void exam.refetch()} />
-      {exam.data && (
-        <>
-          <LearnerHeading eyebrow={exam.data.level} title={exam.data.title} description={`${exam.data.totalDurationMinutes} phút · ${exam.data.sections.length} phần thi`} />
-          {exam.data.sections.map((section) => (
-            <LearnerPanel key={section.id}>
-              <ThemedText type="smallBold">{section.title}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{section.durationMinutes} phút · {section.questions.length} câu</ThemedText>
-            </LearnerPanel>
-          ))}
-          {start.isError && <ThemedText accessibilityLiveRegion="polite">Chưa mở được lượt thi. Hãy thử lại.</ThemedText>}
-          {exam.data.sections.length > 0 && (
-            <LearnerControl label="Bắt đầu hoặc tiếp tục bài thi" tone="accent" disabled={start.isPending} onPress={() => start.mutate(exam.data.id)} style={styles.action} />
-          )}
-        </>
-      )}
-    </LearnerCanvas>
+    <JlptScreen>
+      <ScreenBar onBack={() => router.back()} backLabel="Đề thi" />
+      <JlptScroll>
+        <LoadState pending={id !== null && exam.isPending} error={exam.error} missing={!id} retry={() => void exam.refetch()} />
+        {exam.data && (
+          <>
+            <PageTitle kicker={`ĐỀ THI THỬ · ${exam.data.level}`} title={exam.data.title} note={`${exam.data.totalDurationMinutes} phút · ${exam.data.sections.length} phần thi`} />
+                        {exam.data.sections.map((section, index) => (
+              <ListCard key={section.id} index={String(index + 1)} title={section.title} meta={`${section.durationMinutes} phút · ${section.questions.length} câu`} />
+            ))}
+            {start.isError && <Txt color="bad" accessibilityLiveRegion="polite" style={styles.gap}>Chưa mở được lượt thi. Hãy thử lại.</Txt>}
+            {exam.data.sections.length > 0 && (
+              <JlptButton solid label="Bắt đầu hoặc tiếp tục bài thi" disabled={start.isPending} onPress={() => start.mutate(exam.data.id)} style={styles.gap} />
+            )}
+          </>
+        )}
+      </JlptScroll>
+    </JlptScreen>
   );
 }
 
 export function JlptAttemptScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const id = parseRouteId(attemptId);
+  const router = useRouter();
   const session = useQuery({
     queryKey: ['jlpt', 'attempt', id],
     queryFn: ({ signal }) => getJlptAttempt(id!, signal),
@@ -69,12 +72,16 @@ export function JlptAttemptScreen() {
     refetchOnWindowFocus: false,
   });
   const exam = useExam(session.data?.examId ?? null);
+  if (session.data && exam.data) {
+    return <AttemptContent key={session.data.attemptId} session={session.data} sessionUpdatedAt={session.dataUpdatedAt} exam={exam.data} />;
+  }
   return (
-    <LearnerCanvas>
-      <LearnerBack href="/practice/jlpt/history" label="Lịch sử làm bài" />
-      <LearnerLoadState pending={id !== null && (session.isPending || Boolean(session.data && exam.isPending))} error={session.error ?? exam.error} missing={!id} retry={() => void (session.isError ? session.refetch() : exam.refetch())} />
-      {session.data && exam.data && <AttemptContent key={session.data.attemptId} session={session.data} sessionUpdatedAt={session.dataUpdatedAt} exam={exam.data} />}
-    </LearnerCanvas>
+    <JlptScreen>
+      <ScreenBar onBack={() => router.replace('/practice/jlpt/history')} backLabel="Lịch sử" />
+      <JlptScroll>
+        <LoadState pending={id !== null && (session.isPending || Boolean(session.data && exam.isPending))} error={session.error ?? exam.error} missing={!id} retry={() => void session.refetch()} />
+      </JlptScroll>
+    </JlptScreen>
   );
 }
 
@@ -93,7 +100,9 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
   const [sectionId, setSectionId] = useState<number | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [confirm, setConfirm] = useState<'section' | 'exam' | null>(null);
+  const [sheet, setSheet] = useState(false);
   const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [struck, setStruck] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(sessionUpdatedAt);
   const id = session.attemptId;
   const section = exam.sections.find((item) => item.id === sectionId);
@@ -140,79 +149,114 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
     onError: () => { void queryClient.invalidateQueries({ queryKey: attemptKey(id) }); },
   });
 
+
   const question = section?.questions[questionIndex];
-  const audio = getHttpUrl(question?.audioUrl);
+  const audio = getMediaUrl(question?.audioUrl);
   const currentAnswer = session.answers.find((answer) => answer.questionId === question?.id)?.selectedOptionKey;
   const sectionSubmitted = timer?.sectionStatus === 'SUBMITTED';
   const allSubmitted = exam.sections.every((item) => session.sectionAttempts?.some((value) => value.sectionId === item.id && value.sectionStatus === 'SUBMITTED'));
+  const isAnswered = (questionId: number) => session.answers.some((a) => a.questionId === questionId && Boolean(a.selectedOptionKey));
+  const exitToList = () => { setSectionId(null); setConfirm(null); setSheet(false); };
 
-  return (
-    <>
-      <LearnerHeading eyebrow={exam.level} title={exam.title} />
-      {action.isError && <ThemedText accessibilityLiveRegion="polite">Không cập nhật được bài thi. Kiểm tra kết nối và thử lại.</ThemedText>}
-      {!open ? (
-        <LearnerControl label="Xem kết quả" tone="accent" onPress={() => router.replace(resultHref(id))} style={styles.action} />
-      ) : (
-        <>
-          <ThemedText type="smallBold">Còn lại {formatTime(left)}</ThemedText>
-          {left === 0 ? (
-            <LearnerControl label="Xem kết quả khi hết giờ" onPress={() => router.replace(resultHref(id))} style={styles.action} />
-          ) : section && !sectionSubmitted ? (
-            <LearnerPanel>
-              <ThemedText type="smallBold">{section.title} · {formatTime(sectionLeft)}</ThemedText>
-              {question ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary">Câu {questionIndex + 1} / {section.questions.length}</ThemedText>
-                  {question.passageText && <ThemedText selectable>{question.passageText}</ThemedText>}
-                  <ThemedText selectable>{question.prompt}</ThemedText>
-                  {audio && <StudyAudio url={audio} />}
-                  {question.options.map((option) => (
-                    <LearnerControl key={option.key} selected={currentAnswer === option.key} label={`${option.key}. ${option.text}`} disabled={action.isPending || sectionLeft === 0 || confirm !== null} onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
-                  ))}
-                  <View style={styles.controls}>
-                    <LearnerControl label="Câu trước" disabled={questionIndex === 0 || action.isPending} onPress={() => setQuestionIndex((i) => i - 1)} />
-                    <LearnerControl label="Câu sau" disabled={questionIndex >= section.questions.length - 1 || action.isPending} onPress={() => setQuestionIndex((i) => i + 1)} />
-                    <LearnerControl label={flagged[question.id] ? 'Bỏ đánh dấu' : 'Đánh dấu câu'} selected={Boolean(flagged[question.id])} onPress={() => setFlagged((old) => ({ ...old, [question.id]: !old[question.id] }))} />
-                  </View>
-                </>
-              ) : <ThemedText>Phần này chưa có câu hỏi.</ThemedText>}
-              <LearnerControl label="Danh sách phần thi" disabled={action.isPending} onPress={() => { setSectionId(null); setConfirm(null); }} style={styles.action} />
-              {confirm === 'section'
-                ? <Confirm label="Xác nhận nộp phần này" pending={action.isPending} onCancel={() => setConfirm(null)} onSubmit={() => action.mutate({ type: 'close', sectionId: section.id })} />
-                : <LearnerControl label="Nộp phần thi" tone="accent" disabled={action.isPending} onPress={() => setConfirm('section')} style={styles.action} />}
-            </LearnerPanel>
-          ) : (
+  if (open && left > 0 && section && !sectionSubmitted) {
+    const total = section.questions.length;
+    const answeredFlags = section.questions.map((item) => isAnswered(item.id));
+    const flaggedFlags = section.questions.map((item) => Boolean(flagged[item.id]));
+    const answered = answeredFlags.filter(Boolean).length;
+    const markKey = question ? `${question.id}:` : '';
+    return (
+      <JlptScreen>
+        <ScreenBar onBack={exitToList} backLabel="Phần thi"
+          right={(
+            <View style={styles.barRight}>
+              <ExamTimer sectionLeft={sectionLeft} left={left} />
+              <JlptButton solid label="Nộp" tone="amber" disabled={action.isPending} onPress={() => setConfirm('section')} style={styles.submit} />
+            </View>
+          )} />
+        <QuestionHeader sectionTitle={section.title} answered={answeredFlags} flagged={flaggedFlags} current={questionIndex} total={total} />
+        <JlptScroll contentStyle={styles.examBody}>
+          {action.isError && <Txt color="bad" accessibilityLiveRegion="polite">Không cập nhật được bài thi. Kiểm tra kết nối và thử lại.</Txt>}
+          {question ? (
             <>
-              <LearnerSectionHeading title="Các phần thi" />
-              {exam.sections.map((item) => {
-                const status = session.sectionAttempts?.find((attempt) => attempt.sectionId === item.id)?.sectionStatus;
-                return (
-                  <LearnerPanel key={item.id}>
-                    <ThemedText type="smallBold">{item.title}</ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary">{item.questions.filter((q) => session.answers.some((a) => a.questionId === q.id && a.selectedOptionKey)).length} / {item.questions.length} câu đã chọn</ThemedText>
-                    {status === 'SUBMITTED'
-                      ? <ThemedText type="small">Đã nộp</ThemedText>
-                      : <LearnerControl label={status ? 'Tiếp tục phần thi' : 'Bắt đầu phần thi'} disabled={action.isPending || confirm !== null} onPress={() => action.mutate({ type: 'start', sectionId: item.id })} style={styles.action} />}
-                  </LearnerPanel>
-                );
-              })}
-              {confirm === 'exam'
-                ? <Confirm label="Xác nhận nộp toàn bài" pending={action.isPending} onCancel={() => setConfirm(null)} onSubmit={() => action.mutate({ type: 'submit' })} />
-                : <LearnerControl label="Nộp toàn bài" disabled={!allSubmitted || action.isPending} tone="accent" onPress={() => setConfirm('exam')} style={styles.action} />}
+              {question.passageText ? <PassageBlock text={question.passageText} /> : <TextTools />}
+              <QuestionStem number={question.questionNumber ?? questionIndex + 1} prompt={question.prompt} />
+              {audio && (
+                <View style={styles.audio}>
+                  <JlptAudio url={audio} />
+                  <Txt size={12} color="soft">{VOICE_CREDIT}</Txt>
+                </View>
+              )}
+              <View accessibilityRole="radiogroup">
+                {question.options.map((option, optionIndex) => (
+                  <OptionRow key={option.key} optionKey={option.key} index={optionIndex} text={option.text} selected={currentAnswer === option.key}
+                    struck={Boolean(struck[`${markKey}${option.key}`])}
+                    onLongPress={() => setStruck((old) => ({ ...old, [`${markKey}${option.key}`]: !old[`${markKey}${option.key}`] }))}
+                    disabled={action.isPending || sectionLeft === 0 || confirm !== null}
+                    onPress={() => action.mutate({ type: 'answer', questionId: question.id, selectedOptionKey: option.key })} />
+                ))}
+              </View>
+              <Txt size={12} color="soft">Chạm giữ một đáp án để gạch bỏ.</Txt>
             </>
-          )}
-        </>
-      )}
-    </>
-  );
-}
+          ) : <Txt>Phần này chưa có câu hỏi.</Txt>}
+        </JlptScroll>
+        <ExamBottomBar canPrev={questionIndex > 0} canNext={questionIndex < total - 1} disabled={action.isPending}
+          onPrev={() => setQuestionIndex((i) => i - 1)} onNext={() => setQuestionIndex((i) => i + 1)}
+          flagged={Boolean(question && flagged[question.id])} onFlag={() => question && setFlagged((old) => ({ ...old, [question.id]: !old[question.id] }))}
+          position={`${questionIndex + 1}/${total}`} onList={() => setSheet(true)} />
+        <JlptSheet visible={sheet} onClose={() => setSheet(false)} title="Danh sách câu hỏi">
+          <QuestionGrid current={questionIndex} onSelect={(index) => { setQuestionIndex(index); setSheet(false); }} answered={answeredFlags} flagged={flaggedFlags} />
+          <Txt size={13} color="soft">Ô xanh: đã chọn đáp án · Viền vàng: câu đang xem · Chấm vàng: đã đánh dấu</Txt>
+        </JlptSheet>
+        <JlptSheet visible={confirm === 'section'} onClose={() => setConfirm(null)} title="Nộp phần thi này?">
+          <SubmitSummary total={total} answered={answered} />
+          <View style={styles.confirm}>
+            <JlptButton label="Làm tiếp" disabled={action.isPending} onPress={() => setConfirm(null)} style={styles.confirmButton} />
+            <JlptButton solid tone="amber" label="Nộp phần này" disabled={action.isPending} onPress={() => action.mutate({ type: 'close', sectionId: section.id })} style={styles.confirmButton} />
+          </View>
+        </JlptSheet>
+      </JlptScreen>
+    );
+  }
 
-function Confirm({ label, pending, onSubmit, onCancel }: { label: string; pending: boolean; onSubmit: () => void; onCancel: () => void }) {
   return (
-    <View style={styles.controls}>
-      <LearnerControl label="Hủy" disabled={pending} onPress={onCancel} />
-      <LearnerControl label={label} tone="danger" disabled={pending} onPress={onSubmit} />
-    </View>
+    <JlptScreen>
+      <ScreenBar onBack={() => router.replace('/practice/jlpt/history')} backLabel="Lịch sử" right={open && left > 0 ? <ExamTimer left={left} /> : undefined} />
+      <JlptScroll>
+        <PageTitle kicker={`ĐỀ THI THỬ · ${exam.level}`} title={exam.title} note={open && left > 0 ? 'Chọn một phần thi để làm. Mỗi phần có đồng hồ riêng.' : undefined} />
+        {action.isError && <Txt color="bad" accessibilityLiveRegion="polite">Không cập nhật được bài thi. Kiểm tra kết nối và thử lại.</Txt>}
+        {!open ? (
+          <JlptButton solid label="Xem kết quả" onPress={() => router.replace(resultHref(id))} />
+        ) : left === 0 ? (
+          <JlptButton solid label="Hết giờ — xem kết quả" onPress={() => router.replace(resultHref(id))} />
+        ) : (
+          <>
+                        {exam.sections.map((item, index) => {
+              const status = session.sectionAttempts?.find((attempt) => attempt.sectionId === item.id)?.sectionStatus;
+              const done = item.questions.filter((q) => isAnswered(q.id)).length;
+              const submitted = status === 'SUBMITTED';
+              return (
+                <ListCard key={item.id} index={String(index + 1)} title={item.title}
+                  meta={`${item.durationMinutes} phút · ${done}/${item.questions.length} câu đã chọn`}
+                  accessibilityLabel={`${item.title}, ${submitted ? 'đã nộp' : status ? 'tiếp tục phần thi' : 'bắt đầu phần thi'}`}
+                  onPress={submitted || action.isPending || confirm !== null ? undefined : () => action.mutate({ type: 'start', sectionId: item.id })}
+                  right={submitted ? <Badge label="Đã nộp" tone="good" /> : <Txt size={13} weight="700" color="accent">{status ? 'Tiếp tục →' : 'Bắt đầu →'}</Txt>}>
+                  <ProgressTrack value={done} max={item.questions.length} label={`Đã chọn ${done} trên ${item.questions.length} câu`} />
+                </ListCard>
+              );
+            })}
+            <JlptButton solid tone="amber" label="Nộp toàn bài" disabled={!allSubmitted || action.isPending} onPress={() => setConfirm('exam')} style={styles.gap} />
+            {!allSubmitted && <Txt size={12} color="soft">Cần nộp từng phần thi trước khi nộp toàn bài.</Txt>}
+          </>
+        )}
+      </JlptScroll>
+      <JlptSheet visible={confirm === 'exam'} onClose={() => setConfirm(null)} title="Nộp toàn bài?">
+        <Txt color="soft">Sau khi nộp, bài sẽ được chấm và không thể sửa.</Txt>
+        <View style={styles.confirm}>
+          <JlptButton label="Hủy" disabled={action.isPending} onPress={() => setConfirm(null)} style={styles.confirmButton} />
+          <JlptButton solid tone="amber" label="Nộp bài" disabled={action.isPending} onPress={() => action.mutate({ type: 'submit' })} style={styles.confirmButton} />
+        </View>
+      </JlptSheet>
+    </JlptScreen>
   );
 }
 
@@ -220,69 +264,67 @@ export function JlptHistoryScreen() {
   const router = useRouter();
   const query = useQuery({ queryKey: historyKey, queryFn: ({ signal }) => getJlptHistory(signal) });
   return (
-    <LearnerCanvas>
-      <LearnerBack href="/practice" label="JLPT Dojo" />
-      <LearnerHeading title="Lịch sử làm bài" />
-      <LearnerLoadState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
-      {query.data?.length === 0 && <LearnerPanel><ThemedText>Chưa có lượt thi.</ThemedText></LearnerPanel>}
-      {query.data?.map((item) => (
-        <LearnerPanel key={item.attemptId}>
-          <ThemedText type="smallBold">{item.examTitle}</ThemedText>
-          {item.totalScaledScore != null && <ThemedText>{item.totalScaledScore} điểm</ThemedText>}
-          <LearnerControl
-            label={item.status === 'SUBMITTED' ? 'Xem kết quả' : 'Tiếp tục làm bài'}
-            onPress={() => router.push(item.status === 'SUBMITTED' ? resultHref(item.attemptId) : attemptHref(item.attemptId))}
-            style={styles.action}
-          />
-        </LearnerPanel>
-      ))}
-    </LearnerCanvas>
+    <JlptScreen>
+      <ScreenBar onBack={() => router.replace('/practice')} backLabel="Luyện tập" />
+      <JlptScroll>
+        <PageTitle title="Lịch sử làm bài" />
+        <LoadState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+        {query.data?.length === 0 && <Txt color="soft">Chưa có lượt thi.</Txt>}
+        {query.data?.map((item) => {
+          const done = item.status === 'SUBMITTED';
+          return (
+            <ListCard key={item.attemptId} title={item.examTitle}
+              meta={item.totalScaledScore != null ? `${item.totalScaledScore}${item.maxScaledScore ? `/${item.maxScaledScore}` : ''} điểm` : 'Chưa nộp bài'}
+              accessibilityLabel={`${item.examTitle}, ${done ? 'xem kết quả' : 'tiếp tục làm bài'}`}
+              onPress={() => router.push(done ? resultHref(item.attemptId) : attemptHref(item.attemptId))}
+              right={<Txt size={13} weight="700" color="accent">{done ? 'Kết quả →' : 'Tiếp tục →'}</Txt>} />
+          );
+        })}
+      </JlptScroll>
+    </JlptScreen>
   );
 }
 
 export function JlptResultScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const id = parseRouteId(attemptId);
-  const [openSection, setOpenSection] = useState<number | null>(null);
+  const router = useRouter();
   const result = useQuery({
     queryKey: ['jlpt', 'result', id],
     queryFn: ({ signal }) => getJlptResult(id!, signal),
     enabled: id !== null,
   });
+  const data = result.data;
+  const review = (sectionId?: number) => router.push({ pathname: '/practice/jlpt/attempt/[attemptId]/review', params: sectionId ? { attemptId: id!, section: sectionId } : { attemptId: id! } });
   return (
-    <LearnerCanvas>
-      <LearnerBack href="/practice/jlpt/history" label="Lịch sử làm bài" />
-      <LearnerHeading title="Kết quả JLPT" description={result.data?.examTitle} />
-      <LearnerLoadState pending={id !== null && result.isPending} error={result.error} missing={!id} retry={() => void result.refetch()} />
-      {result.data && (
-        <>
-          <LearnerPanel><ThemedText type="smallBold">{result.data.totalScaledScore} điểm · {result.data.passed ? 'Đạt' : 'Chưa đạt'}</ThemedText></LearnerPanel>
-          {result.data.sections.map((section) => (
-            <LearnerPanel key={section.sectionId}>
-              <ThemedText type="smallBold">{section.title} · {section.scaledScore}/{section.scaledMaxScore}</ThemedText>
-              <LearnerControl label={openSection === section.sectionId ? 'Ẩn đáp án' : 'Xem đáp án'} accessibilityState={{ expanded: openSection === section.sectionId }} onPress={() => setOpenSection(openSection === section.sectionId ? null : section.sectionId)} style={styles.action} />
-              {openSection === section.sectionId && section.questions.map((question) => (
-                <View key={question.questionId} style={styles.answer}>
-                  <ThemedText type="smallBold">{question.questionNumber ? `${question.questionNumber}. ` : ''}{question.prompt}</ThemedText>
-                  <ThemedText type="small">{question.correct ? 'Đúng' : 'Sai / bỏ qua'} · Đã chọn: {question.selectedOptionKey ?? '—'}</ThemedText>
-                  <ThemedText type="small">Đáp án: {question.correctOptionKey}. {question.options.find((option) => option.key === question.correctOptionKey)?.text}</ThemedText>
-                  {question.explanation && <ThemedText type="small" themeColor="textSecondary">{question.explanation}</ThemedText>}
-                </View>
-              ))}
-            </LearnerPanel>
-          ))}
-        </>
-      )}
-    </LearnerCanvas>
+    <JlptScreen>
+      <ScreenBar onBack={() => router.replace('/practice/jlpt/history')} backLabel="Lịch sử" />
+      <JlptScroll>
+        <LoadState pending={id !== null && result.isPending} error={result.error} missing={!id} retry={() => void result.refetch()} />
+        {data && (
+          <>
+            <PageTitle kicker={`KẾT QUẢ · ${data.level}`} title={data.examTitle} />
+            <ScoreHero result={data} />
+            <View style={styles.sections}>
+              <Txt size={12} weight="700" color="soft" style={styles.caps}>TỪNG PHẦN THI</Txt>
+                            {data.sections.map((section, index) => <SectionRow key={section.sectionId} section={section} index={index} onPress={() => review(section.sectionId)} />)}
+            </View>
+          </>
+        )}
+      </JlptScroll>
+      {data && <ResultActions onRetake={() => router.push({ pathname: '/practice/jlpt/exam/[examId]', params: { examId: data.examId } })} onReview={() => review()} />}
+    </JlptScreen>
   );
 }
 
-function formatTime(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 const styles = StyleSheet.create({
-  answer: { gap: 5, marginTop: 10 },
-  action: { alignSelf: 'flex-start', maxWidth: '100%' },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  gap: { marginTop: 16 },
+  caps: { letterSpacing: 1, marginTop: 8 },
+  sections: { gap: 10 },
+  barRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  submit: { minHeight: 40, paddingHorizontal: 14 },
+  examBody: { gap: 16, paddingTop: 12 },
+  audio: { gap: 6 },
+  confirm: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  confirmButton: { flex: 1 },
 });

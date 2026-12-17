@@ -4,7 +4,6 @@ import type { StudyColors } from '@/constants/study-colors';
 
 export type LessonVideoProps = PropsWithChildren<{
   url: string;
-  poster?: string | null;
   downloadKey?: string;
   resumeTime?: number;
   onTimeUpdate?: (seconds: number) => void;

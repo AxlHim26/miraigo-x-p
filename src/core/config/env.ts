@@ -16,6 +16,10 @@ export const env = {
   frontendBaseUrl: process.env.EXPO_PUBLIC_FE_BASE_URL?.trim() || '',
   voiceBaseUrl: process.env.EXPO_PUBLIC_VOICE_API_URL?.trim() || '',
   aiBaseUrl: process.env.EXPO_PUBLIC_AI_BASE_URL?.trim() || '',
+  /** Public HTTPS addresses used when the primary (USB/localhost) address cannot be reached. */
+  apiFallbackUrl: process.env.EXPO_PUBLIC_API_FALLBACK_URL?.trim() || '',
+  aiFallbackUrl: process.env.EXPO_PUBLIC_AI_FALLBACK_URL?.trim() || '',
+  voiceFallbackUrl: process.env.EXPO_PUBLIC_VOICE_FALLBACK_URL?.trim() || '',
   appEnv: readPublicEnv(process.env.EXPO_PUBLIC_APP_ENV, 'development'),
   autoLogin: !demoMode && __DEV__ && process.env.EXPO_PUBLIC_APP_ENV === 'development'
     && process.env.EXPO_PUBLIC_DEV_AUTO_LOGIN === 'true',

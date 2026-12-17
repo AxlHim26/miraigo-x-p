@@ -6,8 +6,7 @@ import { StudyIcon } from '@/components/ui/study-icon';
 import type { StudyColors } from '@/constants/study-colors';
 import { lessonIcons } from '@/features/courses/data/lesson-icons';
 
-export function VideoFrame({ children, poster, onPlay, label, colors, overlay }: PropsWithChildren<{
-  poster?: string | null;
+export function VideoFrame({ children, onPlay, label, colors, overlay }: PropsWithChildren<{
   onPlay?: () => void;
   label?: string;
   colors: StudyColors;
@@ -18,7 +17,7 @@ export function VideoFrame({ children, poster, onPlay, label, colors, overlay }:
       {children}
       {onPlay && (
         <>
-          <LessonPoster url={poster} />
+          <LessonPoster />
           <Pressable accessibilityRole="button" accessibilityLabel={label ?? 'Phát video'} onPress={onPlay} style={styles.overlay}>
             <View style={styles.playButton}>
               <StudyIcon name={lessonIcons.play} color="#FFFFFF" size={28} />

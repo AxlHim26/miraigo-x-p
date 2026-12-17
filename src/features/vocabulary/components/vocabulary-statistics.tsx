@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyAccuracyChart } from '@/components/ui/study-accuracy-chart';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
@@ -119,5 +120,5 @@ const styles = StyleSheet.create({
   metric: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 5, gap: 3 },
   icon: { width: 33, height: 33, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
   value: { fontSize: 22, fontWeight: '800' },
-  label: { fontSize: 11, textAlign: 'center' },
+  label: { fontSize: smallText(11), textAlign: 'center' },
 });

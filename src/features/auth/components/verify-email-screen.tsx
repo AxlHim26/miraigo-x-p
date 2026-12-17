@@ -41,7 +41,7 @@ export function VerifyEmailScreen() {
         subtitle={env.demoMode ? 'Mã xác minh mẫu là MIRAIGO.' : email ? `Nhập mã xác minh trong email gửi đến ${email}.` : 'Mở liên kết xác minh trong email để kích hoạt tài khoản.'}
       />
       {params.expires ? (
-        <Text style={{ color: '#69758A', fontSize: 13, lineHeight: 19, marginBottom: 16 }}>
+        <Text style={{ color: '#7A6258', fontSize: 13, lineHeight: 19, marginBottom: 16 }}>
           Mã có hiệu lực trong khoảng {params.expires} phút.
         </Text>
       ) : null}
@@ -68,7 +68,7 @@ export function VerifyEmailScreen() {
       {email && !env.demoMode ? (
         <Text
           onPress={() => resendMutation.mutate()}
-          style={{ color: '#3D73F3', fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>
+          style={{ color: '#7B5238', fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>
           {resendMutation.isPending ? 'Đang gửi lại…' : 'Gửi lại email xác minh'}
         </Text>
       ) : null}

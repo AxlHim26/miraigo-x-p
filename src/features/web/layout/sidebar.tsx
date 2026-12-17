@@ -25,6 +25,7 @@ import { getResumePath } from "@/features/web/courses/course-tree-selectors";
 import SidebarSection from "@/features/web/layout/sidebar-section";
 import TopTabs from "@/features/web/layout/top-tabs";
 import ThemeToggle from "@/features/web/theme/theme-toggle";
+import WebLink from "@/features/web/components/web-link";
 import BrandLogo from "@/features/web/components/brand-logo";
 import { useLayoutStore } from "@/features/web/layout/layout-store";
 
@@ -97,6 +98,11 @@ export default function Sidebar({ current }: SidebarProps) {
       if (id === "search") {
         setCommandOpen(true);
       }
+      if (id === "create-set") {
+        // The builder lives in the library on the vocabulary home.
+        useLayoutStore.getState().setCreateSetOpen(true);
+        router.push("/vocabulary");
+      }
       setSidebarOpen(false);
       if (id === "continue-learning") {
         const nextPath = getResumePath(recentLesson);
@@ -140,12 +146,12 @@ export default function Sidebar({ current }: SidebarProps) {
         </div>
         <Divider />
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+          <WebLink href="/account" onClick={() => setSidebarOpen(false)} className="flex min-w-0 items-center gap-2" aria-label="Cá nhân">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
               <PersonIcon fontSize="small" />
             </div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-[#E5E7EB]">{email}</div>
-          </div>
+            <div className="truncate text-xs font-semibold text-slate-700 dark:text-[#E5E7EB]">{email || "Cá nhân"}</div>
+          </WebLink>
           <IconButton
             size="small"
             onClick={handleLogout}

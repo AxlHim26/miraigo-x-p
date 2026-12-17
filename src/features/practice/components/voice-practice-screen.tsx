@@ -11,10 +11,6 @@ export default function VoicePracticeScreen() {
   return <WebVoiceTool title={tool?.label ?? 'Luyện nói'} path={tool?.path} />;
 }
 
-export function ConversationScreen() {
-  return <WebVoiceTool title="Hội thoại" path="/practice/conversation" />;
-}
-
 function WebVoiceTool({ title, path }: { title: string; path?: string }) {
   const url = path && resolveFrontendUrl(path);
   return (

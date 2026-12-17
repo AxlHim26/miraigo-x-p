@@ -20,7 +20,7 @@ import { useDeviceBookmark } from '@/shared/hooks/use-device-bookmark';
 import { useStudySpeech } from '@/shared/hooks/use-study-speech';
 
 const presets = ['Chỉ tiếng Nhật', 'Nhật + Dịch', 'Nhật + Furigana'] as const;
-const descriptions = ['Nghe và nhại theo ngay lập tức', 'Nghe từng câu rồi lặp lại', 'Thực hành lời thoại của nhân vật', 'Nghe rồi nhập lại câu tiếng Nhật'];
+const descriptions = ['Nghe và nhại theo ngay lập tức', 'Nghe từng câu rồi lặp lại', 'Nghe rồi nhập lại câu tiếng Nhật'];
 const sizes = ['A−', 'A', 'A+'] as const;
 type Captions = { japanese: boolean; reading: boolean; translation: boolean; position: 'Dưới video' | 'Trong video'; size: typeof sizes[number] };
 type LineResult = { text: string; score: number; uri?: string };
@@ -36,7 +36,7 @@ export function SpeakingLessonScreen() {
   const lesson = speakingLessons.find((item) => item.id === params.lessonId);
   const progress = useSpeakingProgress();
   const saved = progress.attempts.find((attempt) => attempt.id === params.attemptId && attempt.lessonId === lesson?.id);
-  const mode = saved?.mode ?? speakingModes.find((item) => item === params.mode) ?? 'Shadowing';
+  const mode = speakingModes.find((item) => item === (saved?.mode ?? params.mode)) ?? 'Shadowing';
   if (params.attemptId && !progress.ready) {
     return <StudyScreen title="Kết quả" back="/practice/speaking/stats">
       <StudyText>{progress.failed ? 'Không đọc được lịch sử trên thiết bị.' : 'Đang tải kết quả…'}</StudyText>
@@ -65,7 +65,7 @@ function LessonFlow({ lesson, initialMode, saved }: { lesson: SpeakingLesson; in
   const previewIndex = videoLine ?? speech.index;
   const previewLine = lesson.lines[previewIndex];
   const selectPreviewLine = (index: number) => { setVideoLine(undefined); speech.select(index); };
-  const library = { pathname: '/practice/speaking/library' as const, params: { level: lesson.level, mode } };
+  const library = { pathname: '/practice/speaking/library' as const, params: { level: lesson.level } };
   const go = (next: typeof screen) => { speech.stop(); setScreen(next); };
   const audio = () => speech.play(screen === 'practice' ? index : previewIndex);
   const outcome = typeof attempt === 'undefined' ? null : speakingScore(attempt);
@@ -119,7 +119,7 @@ function LessonFlow({ lesson, initialMode, saved }: { lesson: SpeakingLesson; in
     <StudyScreen title="Chế độ luyện tập" back={library} onBack={() => go('preview')}
       footer={<StudyActionButton label="Bắt đầu luyện tập" icon={speakingIcons.play} onPress={start} />}>
       {speakingModes.map((item, index) => <StudyLinkRow key={item} title={item} subtitle={descriptions[index]}
-        icon={[speakingIcons.play, speakingIcons.mic, speakingIcons.role, speakingIcons.word][index]}
+        icon={[speakingIcons.play, speakingIcons.mic, speakingIcons.word][index]}
         end={mode === item ? <StudyText>✓</StudyText> : undefined} onPress={() => setMode(item)} />)}
     </StudyScreen>
   );
@@ -166,7 +166,6 @@ function LessonFlow({ lesson, initialMode, saved }: { lesson: SpeakingLesson; in
       <SpeakingPreview lesson={lesson} onPlay={() => { if (!recorder.isRecording) void audio(); }} />
       {mode === 'Nghe viết' ? <Dictation draft={draft} setDraft={setDraft} check={() => nextLine({ text: draft, score: transcriptScore(line.speakText, draft) })} />
         : <Caption line={line} captions={captions} />}
-      {mode === 'Nhập vai' && <StudyText>{index % 2 === 0 ? 'Vai A · Mở đầu' : 'Vai B · Đáp lời'}</StudyText>}
       {mode !== 'Nghe viết' && <>
         <View style={styles.center}>
           <StudyIconButton icon={recorder.isRecording ? speakingIcons.stop : speakingIcons.mic}

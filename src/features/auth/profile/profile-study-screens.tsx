@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { LearnerLoadState } from '@/components/ui/learner-detail';
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon, studySymbol } from '@/components/ui/study-icon';
 import { StudyChevron, StudyCover, StudyLinkRow, StudyShortcut } from '@/components/ui/study-navigation';
 import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
@@ -30,11 +31,8 @@ const icons = {
   photo: studySymbol('photo', 'image'),
   bell: studySymbol('bell', 'notifications'),
 };
-const assets = {
-  fuji: require('@/assets/images/listening-fuji.jpg') as number,
-  room: require('@/assets/images/lesson-room-cover.jpg') as number,
-  audio: require('@/assets/images/listening-headphones.jpg') as number,
-};
+const fujiPreset = 'fuji';
+const artworkPresets = new Set([fujiPreset, 'room', 'audio']);
 const profileLinks = [
   ['Hồ sơ', icons.person, '/account/profile'], ['Tiến độ học', icons.chart, '/account/study-progress'], ['Thành tích', icons.trophy, '/account/achievements'],
   ['Đã lưu', icons.bookmark, '/account/saved'], ['Gói nâng cấp', icons.crown, '/account/upgrade'], ['Cài đặt', icons.settings, '/settings'],
@@ -42,7 +40,7 @@ const profileLinks = [
 
 function ProfileAvatar({ avatar, size = 68 }: { avatar: string; size?: number }) {
   const colors = useStudyColors();
-  const asset = Object.prototype.hasOwnProperty.call(assets, avatar) ? assets[avatar as keyof typeof assets] : undefined;
+  const asset = artworkPresets.has(avatar) ? studyCoverImage : undefined;
   const uri = avatarUri(avatar);
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.iconFill }]}>
@@ -62,7 +60,7 @@ export function ProfileHome() {
   const username = profile.user.data?.username;
   const name = profile.data.displayName || profile.data.name || username || 'Hồ sơ MiraiGo';
   return (
-    <StudyScreen title="Cá nhân" action={<StudyIconButton icon={icons.bell} label="Hoạt động học tập" onPress={() => router.push('/practice/plan')} />}>
+    <StudyScreen title="Cá nhân" hint="マイページ" largeTitle action={<StudyIconButton icon={icons.bell} label="Hoạt động học tập" onPress={() => router.push('/practice/plan')} />}>
       <LearnerLoadState pending={profile.user.isPending && !logoutPending} error={logoutPending ? null : profile.user.error}
         retry={() => void profile.user.refetch()} />
       <StudyPanel>
@@ -76,7 +74,7 @@ export function ProfileHome() {
         <StudyLinkRow title="Duyệt đề thi" subtitle="Dành cho giảng viên tiếng Nhật" icon={reviewIcon}
           onPress={() => router.push('/account/review' as Href)} />
       )}
-      <StudyCover title={profile.data.currentLevel} subtitle="Cấp độ hiện tại" onPress={() => router.push('/account/learning')} />
+      <StudyCover plain title={profile.data.currentLevel} subtitle="Cấp độ hiện tại" onPress={() => router.push('/account/learning')} />
       {[profileLinks.slice(0, 3), profileLinks.slice(3)].map((links, index) => (
         <View key={index} style={styles.row}>
           {links.map(([label, icon, href]) => <StudyShortcut key={label} label={label} icon={icon} onPress={() => router.push(href)} />)}
@@ -147,7 +145,8 @@ export function ProfileAvatarEdit() {
   const profile = useLearnerProfile();
   const [selection, select] = useState<string>();
   const [error, setError] = useState('');
-  const active = selection ?? profile.data.avatar;
+  const saved = artworkPresets.has(profile.data.avatar) ? fujiPreset : profile.data.avatar;
+  const active = selection ?? saved;
   return (
     <StudyScreen title="Đổi ảnh đại diện" back="/account/profile" footer={<StudyActionButton label="Áp dụng" disabled={!profile.query.isSuccess || profile.saving}
       onPress={() => void profile.save({ avatar: active }).then(() => router.dismissTo('/account/profile'), () => setError('Chưa lưu được ảnh.'))} />}>
@@ -158,11 +157,10 @@ export function ProfileAvatarEdit() {
       }} />}
       <StudyText heading>Ảnh gợi ý</StudyText>
       <View style={styles.row}>
-        {Object.keys(assets).map((key, index) => <Pressable key={key} accessibilityRole="radio"
-          accessibilityLabel={['Núi Phú Sĩ', 'Phòng Nhật Bản', 'Tai nghe'][index]}
-          accessibilityState={{ checked: active === key }} onPress={() => select(key)} style={styles.center}>
-          <ProfileAvatar avatar={key} size={69} />{active === key && <StudyText>✓</StudyText>}
-        </Pressable>)}
+        <Pressable accessibilityRole="radio" accessibilityLabel="Núi Phú Sĩ và hoa anh đào"
+          accessibilityState={{ checked: active === fujiPreset }} onPress={() => select(fujiPreset)} style={styles.center}>
+          <ProfileAvatar avatar={fujiPreset} size={69} />{active === fujiPreset && <StudyText>✓</StudyText>}
+        </Pressable>
       </View>
       {!!error && <StudyText>{error}</StudyText>}
     </StudyScreen>

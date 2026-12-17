@@ -1,13 +1,14 @@
-import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyIcon } from '@/components/ui/study-icon';
+import { StudyCover } from '@/components/ui/study-navigation';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import {
   ListeningActionButton, ListeningFrame, ListeningIconButton, ListeningLessonRow, ListeningPanel, ListeningPills,
-  ListeningProgressBar, ListeningRing, ListeningText, listeningCovers, listeningIcons, useListeningColors,
+  ListeningText, listeningIcons, useListeningColors,
 } from '@/features/listening/components/listening-ui';
 import { listeningLessons, listeningLevels, type ListeningLevel } from '@/features/listening/data/listening-lessons';
 import { isListeningReviewDue, lessonCompleted, listeningDays, type ListeningProgress } from '@/features/listening/data/listening-progress';
@@ -60,20 +61,8 @@ function HomeContent({ study }: { study: ReturnType<typeof useListeningProgress>
 
   return (
     <>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Luyện nghe ${level}, ${Math.round(fraction * 100)}% hoàn thành`}
-        onPress={() => openSection('all')}
-        style={({ pressed }) => [styles.banner, { backgroundColor: colors.iconFill, opacity: pressed ? 0.75 : 1 }]}>
-        <Image accessible={false} source={listeningCovers.fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.53 }]} />
-        <View style={styles.bannerCopy}>
-          <Text style={[styles.level, { color: colors.title }]}>{level}</Text>
-          <Text style={[styles.small, { color: colors.text }]}>Tiến độ luyện nghe</Text>
-          <Text style={[styles.small, { color: colors.secondary }]}>{completed}/{levelLessons.length} bài hoàn thành</Text>
-        </View>
-        <ListeningRing progress={fraction}>
-          <Text style={[styles.percent, { color: colors.title }]}>{Math.round(fraction * 100)}%</Text>
-        </ListeningRing>
-      </Pressable>
+      <StudyCover motif="listening" title={`Luyện nghe ${level}`} subtitle={`${completed}/${levelLessons.length} bài hoàn thành`}
+        fraction={fraction} onPress={() => openSection('all')} />
 
       <View style={[styles.shortcuts, (width < 350 || fontScale > 1.25) && styles.shortcutsWrapped]}>
         {sections.map((section) => (
@@ -143,7 +132,6 @@ function LibraryContent({ level, setLevel, reviewing, favorites, byTopic }: {
   byTopic: boolean;
 }) {
   const router = useRouter();
-  const colors = useListeningColors();
   const { progress, readError, retry } = useListeningProgress();
   const [filter, setFilter] = useState<typeof libraryPills[number]>('Tất cả');
   const [reviewFilter, setReviewFilter] = useState<typeof reviewPills[number]>('Tất cả');
@@ -170,19 +158,8 @@ function LibraryContent({ level, setLevel, reviewing, favorites, byTopic }: {
       {!reviewing && !favorites && !byTopic && (
         <>
           <ListeningPills options={listeningLevels} current={level} onSelect={setLevel} />
-          <ListeningPanel style={styles.libraryBanner}>
-            <Image accessible={false} source={listeningCovers.fuji} contentFit="cover" style={StyleSheet.absoluteFill} />
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.65 }]} />
-            <View style={styles.levelLine}>
-              <StudyIcon name={listeningIcons.headphones} color={colors.icon} size={22} />
-              <Text style={[styles.level, { color: colors.title }]}>{level}</Text>
-            </View>
-            <Text style={[styles.small, { color: colors.text }]}>{completed} / {levelLessons.length} bài đã hoàn thành</Text>
-            <View style={styles.progressLine}>
-              <ListeningProgressBar fraction={completed / levelLessons.length} style={styles.progressFill} />
-              <Text style={[styles.small, { color: colors.title }]}>{Math.round(completed / levelLessons.length * 100)}%</Text>
-            </View>
-          </ListeningPanel>
+          <StudyCover plain title={`Thư viện ${level}`} subtitle={`${completed} / ${levelLessons.length} bài đã hoàn thành`}
+            fraction={levelLessons.length ? completed / levelLessons.length : 0} onPress={() => undefined} />
           <ListeningPills options={libraryPills} current={filter} onSelect={setFilter} />
         </>
       )}
@@ -236,7 +213,7 @@ const styles = StyleSheet.create({
   shortcutsWrapped: { flexWrap: 'wrap' },
   shortcut: { flexGrow: 1, flexBasis: 57, paddingHorizontal: 1, minHeight: 63, alignItems: 'center', gap: 5 },
   shortcutIcon: { width: 39, height: 39, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  shortcutLabel: { textAlign: 'center', fontSize: 11, lineHeight: 14, fontWeight: '600' },
+  shortcutLabel: { textAlign: 'center', fontSize: smallText(11), lineHeight: 14, fontWeight: '600' },
   pressed: { opacity: 0.62 },
   group: { gap: 7 },
   history: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 77, paddingHorizontal: 4, paddingVertical: 4 },

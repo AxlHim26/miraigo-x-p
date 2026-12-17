@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyText, useStudyColors } from '@/components/ui/study-screen';
 
 const guides = [100, 75, 50, 25, 0];
@@ -60,7 +61,7 @@ export function StudyAccuracyChart({ points, emptyLabel }: { points: readonly Ac
 const styles = StyleSheet.create({
   chart: { flexDirection: 'row', gap: 5, paddingTop: 6, paddingBottom: 3 },
   axis: { height: plotHeight + 10, justifyContent: 'space-between', alignItems: 'flex-end', width: 30, marginTop: -5 },
-  axisText: { fontSize: 10, fontVariant: ['tabular-nums'] },
+  axisText: { fontSize: smallText(10), fontVariant: ['tabular-nums'] },
   chartBody: { flex: 1, minWidth: 0 },
   plot: { height: plotHeight },
   guide: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth },

@@ -1,9 +1,11 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { smallText } from '@/constants/small-text';
 
 import { StudyIcon } from '@/components/ui/study-icon';
-import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
+import { StudyCover } from '@/components/ui/study-navigation';
+import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { ArticleRow, readingIcons } from '@/features/reading/components/reading-ui';
 import { readingLibrary } from '@/features/reading/data/reading-library';
@@ -55,20 +57,8 @@ function HomeContent() {
 
   return (
     <>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Bài đọc ${level}, hoàn thành ${Math.round(fraction * 100)} phần trăm`}
-        onPress={() => open('library')}
-        style={({ pressed }) => [styles.banner, { opacity: pressed ? 0.7 : 1 }]}>
-        <View pointerEvents="none" style={styles.bannerGlow} />
-        <View style={styles.bannerCopy}>
-          <Text style={styles.level}>{level}</Text>
-          <Text style={styles.bannerLabel}>Tiến độ luyện đọc</Text>
-          <StudyProgressBar fraction={fraction} tone="onBlue" style={styles.bannerTrack} />
-          <Text style={styles.bannerCaption}>{completed}/{atLevel.length} bài đã hoàn thành</Text>
-        </View>
-        <StudyRing progress={fraction} size={77} tone="onBlue">
-          <Text style={styles.bannerPercent}>{Math.round(fraction * 100)}%</Text>
-        </StudyRing>
-      </Pressable>
+      <StudyCover motif="reading" title={`Bài đọc ${level}`} subtitle={`${completed}/${atLevel.length} bài đã hoàn thành`}
+        fraction={fraction} onPress={() => open('library')} />
 
       <View style={styles.shortcuts}>
         {shortcuts.map(({ title, icon, mode }) => (
@@ -193,11 +183,12 @@ function BrowserContent({ searching, level, setLevel, mode }: {
 const styles = StyleSheet.create({
   banner: { overflow: 'hidden', borderRadius: 20, padding: 14, minHeight: 126, flexDirection: 'row', alignItems: 'center', gap: 9,
     backgroundColor: '#21649D', backgroundImage: 'linear-gradient(140deg,#5099CB,#277DB9 58%,#154A7D)' },
+  neutralBanner: { backgroundColor: '#2A4266', backgroundImage: 'linear-gradient(140deg,#335585,#2A4266 58%,#253450)' },
   bannerGlow: { ...StyleSheet.absoluteFill, backgroundImage: 'radial-gradient(ellipse at top left, rgba(246,254,255,0.34),transparent 65%)' },
   bannerCopy: { flex: 1, gap: 3 },
   level: { color: '#FFFFFF', fontSize: 33, fontWeight: '800' },
   bannerLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  bannerCaption: { color: '#EDF6FF', fontSize: 11 },
+  bannerCaption: { color: '#EDF6FF', fontSize: smallText(11) },
   bannerTrack: { width: '92%', marginTop: 5 },
   bannerPercent: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
   shortcuts: { flexDirection: 'row', gap: 6 },
@@ -207,7 +198,7 @@ const styles = StyleSheet.create({
   group: { gap: 6 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   weekToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 14, paddingVertical: 5, paddingHorizontal: 8 },
-  small: { fontSize: 11, fontWeight: '600' },
+  small: { fontSize: smallText(11), fontWeight: '600' },
   bars: { flexDirection: 'row', minHeight: 64, alignItems: 'flex-end' },
   barDay: { flex: 1, alignItems: 'center', gap: 4 },
   bar: { width: 16, borderRadius: 5, opacity: 0.75 },

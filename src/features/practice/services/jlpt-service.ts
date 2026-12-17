@@ -50,6 +50,9 @@ export type JlptAttemptHistoryItem = {
   level: string;
   status: string;
   totalScaledScore: number | null;
+  maxScaledScore?: number | null;
+  passed?: boolean | null;
+  startedAt?: string;
 };
 
 export const getJlptHistory = async (signal?: AbortSignal) =>
@@ -65,4 +68,9 @@ export async function getJlptQuestions(level: string, sectionType: string, signa
 export async function evaluatePlacement(answers: JlptAttemptAnswer[]) {
   const response = await api.post<ApiEnvelope<unknown>>('/api/v1/jlpt/placement', { answers });
   return z.enum(['N5', 'N4', 'N3', 'N2', 'N1']).parse(response.data);
+}
+
+export async function importCommunityExam(data: { level: string; title: string; sections: unknown[] }) {
+  const response = await api.post<ApiEnvelope<{ examId: number }>>('/api/v1/jlpt/community-exams/import', data);
+  return response.data;
 }

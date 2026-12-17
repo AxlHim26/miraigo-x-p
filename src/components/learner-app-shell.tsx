@@ -7,7 +7,9 @@ import { env } from '@/core/config/env';
 import { BrandLogo } from '@/components/brand-logo';
 import { LearnerBottomNavigation } from '@/components/learner-bottom-navigation';
 import { useLearnerPalette } from '@/components/ui/learner-glass';
-import { shouldHideLearnerTabs } from '@/constants/learner-navigation';
+import { EXAM_BAR } from '@/features/practice/theme/jlpt-theme';
+import { smallText } from '@/constants/small-text';
+import { isJlptAttemptPath, shouldHideLearnerTabs } from '@/constants/learner-navigation';
 import { studyColors } from '@/constants/study-colors';
 import { useLearnerProfile } from '@/features/auth/profile/use-learner-profile';
 import { useStudyTimeTracking } from '@/features/home/hooks/use-study-time';
@@ -19,10 +21,13 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     Appearance.setColorScheme(theme === 'Sáng' ? 'light' : theme === 'Tối' ? 'dark' : 'unspecified');
-    return () => Appearance.setColorScheme('unspecified');
   }, [theme]);
+  useEffect(() => () => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme('unspecified');
+  }, []);
   useStudyTimeTracking(pathname);
   const immersive = shouldHideLearnerTabs(pathname);
+  const examScreen = isJlptAttemptPath(pathname);
   const hasScreenHeader = pathname === '/' || pathname === '/progress'
     || /^\/(?:vocabulary|grammar|courses|account|settings)(?:\/|$)/.test(pathname)
     // The video pages draw their own header; a video being studied and the history keep the app's.
@@ -34,9 +39,9 @@ export function LearnerAppShell({ children }: PropsWithChildren) {
     <View style={[styles.root, { backgroundColor: palette.background }]}>
       <SafeAreaView
         edges={['top']}
-        style={hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
+        style={examScreen ? { backgroundColor: palette.dark ? EXAM_BAR.dark : EXAM_BAR.light } : hasScreenHeader ? { backgroundColor: colors.sky } : [styles.safeHeader, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         {env.demoMode && <Text accessibilityRole="text" style={[styles.demo, { color: colors.blue, backgroundColor: colors.iconFill }]}>Bản demo · Dữ liệu mẫu</Text>}
-        {!hasScreenHeader && (
+        {!hasScreenHeader && !examScreen && (
           <View style={styles.header}>
             <BrandLogo compact wordmarkColor={palette.text} />
           </View>
@@ -58,5 +63,5 @@ const styles = StyleSheet.create({
   safeHeader: { borderBottomWidth: StyleSheet.hairlineWidth },
   header: { height: 56, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1 },
-  demo: { textAlign: 'center', fontSize: 11, fontWeight: '700', paddingVertical: 4 },
+  demo: { textAlign: 'center', fontSize: smallText(11), fontWeight: '700', paddingVertical: 4 },
 });

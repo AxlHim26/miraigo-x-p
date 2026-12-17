@@ -36,8 +36,8 @@ export function FeatureScreen({ config, route }: FeatureScreenProps) {
   return (
     <LearnerCanvas scrollRef={scroll}>
       {showBanner ? (
-        <LearnerHero glyph={feature.glyph} accent={darkBanner ? '#3B82F6' : '#60A5FA'} darkBanner={darkBanner}>
-          <ThemedText type="smallBold" style={{ color: darkBanner ? '#BFDBFE' : palette.accentText }}>{config.eyebrow}</ThemedText>
+        <LearnerHero glyph={feature.glyph} accent={darkBanner ? '#F0B987' : '#C98B4D'} darkBanner={darkBanner}>
+          <ThemedText type="smallBold" style={{ color: darkBanner ? '#F6D6A0' : palette.accentText }}>{config.eyebrow}</ThemedText>
           <ThemedText accessibilityRole="header" style={[styles.heroTitle, darkBanner && styles.bannerTitle]}>{feature.title}</ThemedText>
           <ThemedText themeColor="textSecondary" style={darkBanner && styles.bannerCopy}>{config.description}</ThemedText>
           <LearnerControl
@@ -103,7 +103,6 @@ export function FeatureScreen({ config, route }: FeatureScreenProps) {
           <LearnerPanel>
             <LearnerSectionHeading title="Hội thoại và đọc hiểu" />
             <LearnerControl label="AI Chat" glyph="›" onPress={() => router.push('/practice/chat')} />
-            <LearnerControl label="Hội thoại" glyph="›" onPress={() => router.push('/practice/conversation')} />
             <LearnerControl label="Luyện đọc" glyph="›" onPress={() => router.push('/practice/reading')} />
           </LearnerPanel>
           <WebToolsPanel groups={['practice', 'jlpt']} />
@@ -159,8 +158,8 @@ export function FeatureScreen({ config, route }: FeatureScreenProps) {
 
 const styles = StyleSheet.create({
   heroTitle: { fontSize: 32, lineHeight: 37, fontWeight: '800', maxWidth: 350 },
-  bannerTitle: { color: '#F8FAFC' },
-  bannerCopy: { color: '#CBD5E1' },
+  bannerTitle: { color: '#FFF8EE' },
+  bannerCopy: { color: '#EBDCC8' },
   action: { alignSelf: 'flex-start', maxWidth: '100%' },
   list: { gap: 10 },
   levels: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

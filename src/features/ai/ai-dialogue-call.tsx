@@ -2,11 +2,12 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { studyCoverImage } from '@/constants/study-artwork';
 import { StudyIcon } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyIconButton } from '@/components/ui/study-screen';
 import { env } from '@/core/config/env';
 import { aiIcons, type AiLine, type AiScenario } from '@/features/ai/ai-catalog';
-import { AiAvatar, AiJapanese, scenarioArt } from '@/features/ai/ai-ui';
+import { AiAvatar, AiJapanese } from '@/features/ai/ai-ui';
 import { callTime } from '@/features/ai/use-ai-workspace';
 import { getVoiceOrigin } from '@/features/practice/services/voice-origin';
 
@@ -37,7 +38,7 @@ export function AiDialogueCall({
 }: AiDialogueCallProps) {
   return (
     <View style={styles.callScene}>
-      <Image source={scenarioArt[scene.id]} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
+      <Image accessible={false} source={studyCoverImage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
       <View pointerEvents="none" style={styles.scrim} />
       <View style={styles.callHeader}>
         <Pressable accessibilityRole="button" accessibilityLabel="Thoát cuộc gọi" onPress={close}
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   ringOuter: { borderRadius: 104, borderWidth: 1, borderColor: '#86C0FF7A', padding: 15, backgroundColor: '#74B8FF15' },
   ringInner: { borderRadius: 84, borderWidth: 1, borderColor: '#C8E5FFB0', padding: 10, backgroundColor: '#8FB9E547' },
   callBubble: { width: '100%', borderRadius: 21, padding: 14, gap: 6, backgroundColor: '#F3F7FCEB' },
-  callRole: { color: '#245E98', fontSize: 12, fontWeight: '700' },
+  callRole: { color: '#7B5238', fontSize: 12, fontWeight: '700' },
   callTranslation: { color: '#324258', fontSize: 14, lineHeight: 20 },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 56 },
   bar: { width: 3, borderRadius: 4, backgroundColor: '#E8E6FF' },

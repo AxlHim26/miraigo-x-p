@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { smallText } from '@/constants/small-text';
 import { StudyIcon, studySymbol, type StudySymbol } from '@/components/ui/study-icon';
 import { StudyActionButton, StudyPanel, StudyProgressBar, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { readingStatus } from '@/features/reading/data/reading-progress';
@@ -132,12 +133,12 @@ const styles = StyleSheet.create({
   small: { fontSize: 12, lineHeight: 16 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   progress: { flex: 1, height: 5 },
-  percent: { fontSize: 10, fontWeight: '700' },
+  percent: { fontSize: smallText(10), fontWeight: '700' },
   badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { fontSize: 12, fontWeight: '600' },
   rubyLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', rowGap: 3 },
   rubyPiece: { alignItems: 'center' },
-  ruby: { fontSize: 9, lineHeight: 11, fontWeight: '600', textAlign: 'center' },
+  ruby: { fontSize: smallText(9), lineHeight: 11, fontWeight: '600', textAlign: 'center' },
   japanese: { fontSize: 18, lineHeight: 28, fontWeight: '600' },
   japaneseSmall: { fontSize: 15, lineHeight: 23 },
 });

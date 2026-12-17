@@ -1,3 +1,4 @@
+import { Mascot } from '@/components/ui/mascot';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -79,8 +80,11 @@ function VocabularySessionContent({ mode, level, requested, requestedWord }: {
       <StudyScreen title={title} largeTitle back={back}>
         <LearnerLoadState pending={pending} error={error} retry={retry} />
         {!pending && !error && (
-          <StudyPanel><StudyText>{!ready ? 'Đăng nhập để tải tiến độ học từ vựng.'
-            : dueMode ? 'Chưa có từ nào đến hạn ôn.' : 'Chưa có từ phù hợp để bắt đầu.'}</StudyText></StudyPanel>
+          <StudyPanel style={styles.empty}>
+            <Mascot pose="rest" size={96} />
+            <StudyText>{!ready ? 'Đăng nhập để tải tiến độ học từ vựng.'
+              : dueMode ? 'Chưa có từ nào đến hạn ôn. Mầm đang nghỉ cùng bạn nhé.' : 'Chưa có từ phù hợp để bắt đầu.'}</StudyText>
+          </StudyPanel>
         )}
         {studyMode && progress.isError && data.words.length > 0 && (
           <StudyActionButton secondary label="Mở flashcard"
@@ -139,7 +143,7 @@ function VocabularyDeck({ words, title, back, showMeaning }: { words: StudyWord[
         />
       ) : (
         <>
-          <StudyPanel><StudyText heading>Đã lưu {index} lượt học</StudyText><StudyText>Lịch ôn đã được cập nhật cho các từ vừa học.</StudyText></StudyPanel>
+          <StudyPanel style={styles.empty}><Mascot pose="wave" size={96} /><StudyText heading>Đã lưu {index} lượt học</StudyText><StudyText>Lịch ôn đã được cập nhật cho các từ vừa học.</StudyText></StudyPanel>
           <StudyActionButton tone="ink" label="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace(back)} />
         </>
       )}
@@ -190,14 +194,23 @@ function DeckCard({ index, total, card, queue, showMeaning, revealed, reveal, ra
           label={examplePlaying ? 'Dừng phát' : 'Nghe ví dụ'} onPress={examplePlaying ? speech.stop : () => void speech.play(index * 2 + 1)} />
       </VocabularyInfo>}
       <View style={styles.controls}>
-        <StudyIconButton size={49} icon={vocabularyIcons.close} label={revealed ? 'Chưa nhớ' : 'Hiện nghĩa'}
-          disabled={saving} onPress={() => rate(0)} />
-        <StudyIconButton size={49} primary={showMeaning}
-          icon={showMeaning ? termPlaying ? vocabularyIcons.pause : vocabularyIcons.play : vocabularyIcons.repeat}
-          label={showMeaning ? termPlaying ? 'Dừng phát' : 'Nghe từ' : revealed ? 'Ôn lại sớm' : 'Hiện nghĩa'}
-          disabled={saving} onPress={showMeaning ? termPlaying ? speech.stop : () => void speech.play(index * 2) : () => rate(1)} />
-        <StudyIconButton size={49} icon={vocabularyIcons.check} label={revealed ? 'Đã nhớ' : 'Hiện nghĩa'}
-          disabled={saving} onPress={() => rate(2)} />
+        <View style={styles.control}>
+          <StudyIconButton size={56} tint="pink" icon={vocabularyIcons.close} label={revealed ? 'Chưa nhớ' : 'Hiện nghĩa'}
+            disabled={saving} onPress={() => rate(0)} />
+          <Text style={[styles.controlLabel, { color: colors.secondary }]}>Chưa nhớ</Text>
+        </View>
+        <View style={styles.control}>
+          <StudyIconButton size={56} tint="sky"
+            icon={showMeaning ? termPlaying ? vocabularyIcons.pause : vocabularyIcons.play : vocabularyIcons.repeat}
+            label={showMeaning ? termPlaying ? 'Dừng phát' : 'Nghe từ' : revealed ? 'Ôn lại sớm' : 'Hiện nghĩa'}
+            disabled={saving} onPress={showMeaning ? termPlaying ? speech.stop : () => void speech.play(index * 2) : () => rate(1)} />
+          <Text style={[styles.controlLabel, { color: colors.secondary }]}>{showMeaning ? 'Nghe từ' : 'Ôn lại sớm'}</Text>
+        </View>
+        <View style={styles.control}>
+          <StudyIconButton size={56} tint="sage" icon={vocabularyIcons.check} label={revealed ? 'Đã nhớ' : 'Hiện nghĩa'}
+            disabled={saving} onPress={() => rate(2)} />
+          <Text style={[styles.controlLabel, { color: colors.secondary }]}>Đã nhớ</Text>
+        </View>
       </View>
       {!showMeaning && <StudyActionButton secondary icon={vocabularyIcons.eye}
         label={revealed ? 'Ẩn nghĩa' : 'Hiện nghĩa'} disabled={saving} onPress={reveal} />}
@@ -209,9 +222,12 @@ function DeckCard({ index, total, card, queue, showMeaning, revealed, reveal, ra
 }
 
 const styles = StyleSheet.create({
+  empty: { alignItems: 'center', gap: 8 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 27 },
   counter: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   track: { flex: 1 },
+  control: { alignItems: 'center', gap: 6, minWidth: 72 },
+  controlLabel: { fontSize: 12, fontWeight: '700' },
   controls: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingVertical: 7 },
   meaning: { marginTop: 10, fontSize: 17, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
 });
