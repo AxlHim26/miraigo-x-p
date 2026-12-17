@@ -15,7 +15,7 @@ import { ResumeDialog } from '@/features/youtube/components/resume-dialog';
 import { SubtitlePanel } from '@/features/youtube/components/subtitle-panel';
 import { SubtitleStage } from '@/features/youtube/components/subtitle-stage';
 import { WordSheet } from '@/features/youtube/components/word-sheet';
-import { YouTubePlayer, type YouTubePlayerHandle } from '@/features/youtube/components/youtube-player.native';
+import { YouTubePlayer, type YouTubePlayerHandle } from '@/features/youtube/components/youtube-player';
 import { useCaptionOffset } from '@/features/youtube/hooks/use-caption-offset';
 import { useLineRecorder } from '@/features/youtube/hooks/use-line-recorder';
 import { useWatchSession } from '@/features/youtube/hooks/use-watch-session';

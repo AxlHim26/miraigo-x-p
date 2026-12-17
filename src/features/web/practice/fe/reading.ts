@@ -28,7 +28,8 @@ export const readingExerciseSchema = z.object({
   title: z.string().min(1),
   passageLines: z.array(z.string().min(1)).min(1),
   questions: z.array(readingQuestionSchema).min(3).max(6),
-  createdAt: z.string().min(1),
+  // The practice engine behind the demo backend does not send a creation time, the upstream backend does.
+  createdAt: z.string().min(1).catch(() => new Date().toISOString()),
 });
 
 export type ReadingExercise = z.infer<typeof readingExerciseSchema>;
