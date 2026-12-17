@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import WebLink from "@/features/web/components/web-link";
 import { courseCover } from "@/features/web/courses/course-cover";
 import { useVideoLessons } from "@/features/web/listening/use-video-lessons";
+import { useModelSpeech } from "@/features/web/practice/voice/use-model-speech";
 import { cn } from "@/features/web/styles/cn";
 
 import { listeningQuestions } from "./listening-data";
@@ -122,26 +123,33 @@ export default function PracticeListeningView() {
     setQuizChoices(all);
   }, [question]);
 
-  // ── TTS ──
-  const handleSpeak = useCallback(() => {
-    if (!question) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
+  // ── TTS: the AI platform's VOICEVOX voice, or the browser's voice when it is unavailable ──
+  const narrator = useModelSpeech(0.9);
+  const handleSpeak = useCallback(
+    async (rate = 0.9) => {
+      if (!question) return;
+      if (await narrator.speak(question.speakText, rate)) return;
 
-    const utterance = new SpeechSynthesisUtterance(question.speakText);
-    utterance.lang = "ja-JP";
-    utterance.rate = 0.85;
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
 
-    const voices = synth.getVoices();
-    const jaVoice = voices.find((v) => v.lang.startsWith("ja"));
-    if (jaVoice) utterance.voice = jaVoice;
+      const utterance = new SpeechSynthesisUtterance(question.speakText);
+      utterance.lang = "ja-JP";
+      utterance.rate = rate - 0.05;
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+      const voices = synth.getVoices();
+      const jaVoice = voices.find((v) => v.lang.startsWith("ja"));
+      if (jaVoice) utterance.voice = jaVoice;
 
-    synth.speak(utterance);
-  }, [question]);
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+
+      synth.speak(utterance);
+    },
+    [narrator, question],
+  );
 
   // ── Quiz: Select answer ──
   const handleQuizSelect = useCallback(
@@ -212,7 +220,7 @@ export default function PracticeListeningView() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
-      if (event.key.toLowerCase() === "r") handleSpeak();
+      if (event.key.toLowerCase() === "r") void handleSpeak();
       else if (mode === "quiz" && answerState === "idle") {
         const choice = quizChoices[Number(event.key) - 1];
         if (choice) handleQuizSelect(choice);
@@ -309,11 +317,11 @@ export default function PracticeListeningView() {
             </span>
             <button
               type="button"
-              onClick={handleSpeak}
+              onClick={() => void handleSpeak()}
               aria-label="Nghe câu"
               className={cn(
                 "relative flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)] text-white shadow-[0_12px_28px_-12px_rgba(140,50,55,0.7)] transition hover:scale-105 hover:bg-[var(--brand-deep)]",
-                isSpeaking && "ring-8 ring-[var(--brand)]/20",
+                (isSpeaking || narrator.state === "playing") && "ring-8 ring-[var(--brand)]/20",
               )}
             >
               <svg aria-hidden viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -321,7 +329,17 @@ export default function PracticeListeningView() {
                 <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
               </svg>
             </button>
-            <p className="text-[13px] text-slate-500 dark:text-neutral-400">{isSpeaking ? "Đang phát…" : "Bấm để nghe · phím R"}</p>
+            <p className="text-[13px] text-slate-500 dark:text-neutral-400">
+              {narrator.state === "loading" ? "Đang tạo giọng…" : isSpeaking || narrator.state === "playing" ? "Đang phát…" : "Bấm để nghe · phím R"}
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleSpeak(0.6)}
+              className="-mt-2 rounded-lg px-3 py-1.5 text-[13px] font-medium text-[var(--brand-deep)] hover:underline"
+            >
+              Nghe chậm
+            </button>
+            {narrator.credit ? <p className="-mt-3 text-[11px] text-slate-400">Giọng đọc: {narrator.credit}</p> : null}
             <div className="flex w-full gap-2 text-center">
               <span className="flex-1 rounded-xl bg-[var(--app-surface)] py-2">
                 <span className="block text-[18px] font-bold tabular-nums text-slate-950 dark:text-white">

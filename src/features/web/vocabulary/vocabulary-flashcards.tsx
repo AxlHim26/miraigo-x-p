@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { flashcardWords } from '@/features/practice/data/flashcard-data';
 import { getVocabularySet, getVocabularySetWords, setsKey } from '@/features/vocabulary/services/vocabulary-sets-service';
 import { BackLink } from "@/features/web/components/back-link";
+import { useModelSpeech } from "@/features/web/practice/voice/use-model-speech";
 import { cn } from '@/features/web/styles/cn';
 
 type Card = { id: string | number; japanese: string; reading: string; meaning: string; example?: string; exampleMeaning?: string };
@@ -113,7 +114,7 @@ function Flashcards({ title, level, cards, backHref }: { title: string; level?: 
       </div>
 
       {deck.length ? (
-        <Session key={round} deck={deck} front={front} />
+        <Session key={round} deck={deck} front={front} onRestart={restart} />
       ) : (
         <p className="py-24 text-center text-[15px] text-slate-500">Bộ từ chưa có từ vựng.</p>
       )}
@@ -121,12 +122,30 @@ function Flashcards({ title, level, cards, backHref }: { title: string; level?: 
   );
 }
 
-function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
+type Mark = 'known' | 'again';
+
+function Session({ deck, front, onRestart }: { deck: readonly Card[]; front: Front; onRestart: (deck: readonly Card[]) => void }) {
   const [index, setIndex] = useState(0);
+  // What the learner said about each card, and whether the deck has been gone through to the end.
+  const [marks, setMarks] = useState<Record<number, Mark>>({});
+  const [finished, setFinished] = useState(false);
+  // "Nghe" uses the AI platform's VOICEVOX voice when it is reachable, the browser's voice otherwise.
+  const model = useModelSpeech(0.9);
+  const sayWord = (text: string, rate = 0.9) => {
+    void model.speak(text, rate).then((played) => {
+      if (!played) speak(text, rate);
+    });
+  };
   const [revealed, setRevealed] = useState(false);
   const [seen, setSeen] = useState<Set<number>>(() => new Set([0]));
   const card = deck[index]!;
   const isLast = index >= deck.length - 1;
+
+  const rate = (mark: Mark) => {
+    setMarks((current) => ({ ...current, [index]: mark }));
+    if (isLast) setFinished(true);
+    else go(index + 1);
+  };
 
   const go = (next: number) => {
     if (next < 0 || next >= deck.length) return;
@@ -144,7 +163,9 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
         setRevealed((value) => !value);
       } else if (event.key === 'ArrowLeft') go(index - 1);
       else if (event.key === 'ArrowRight') go(index + 1);
-      else if (event.key.toLowerCase() === 'p') speak(card.japanese);
+      else if (event.key.toLowerCase() === 'p') sayWord(card.japanese);
+      else if (revealed && event.key === '1') rate('again');
+      else if (revealed && event.key === '2') rate('known');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -152,6 +173,38 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
 
   const textButton =
     'rounded-lg px-3 py-2.5 text-[14px] font-medium text-slate-500 hover:text-slate-900 disabled:opacity-30 dark:text-neutral-400 dark:hover:text-white';
+
+  const knownCount = Object.values(marks).filter((mark) => mark === 'known').length;
+  const againCards = deck.filter((_, cardIndex) => marks[cardIndex] !== 'known');
+
+  if (finished) {
+    return (
+      <div className="mx-auto w-full max-w-[560px] py-16 text-center" aria-live="polite">
+        <p className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">Xong lượt học</p>
+        <p className="mt-2 text-[44px] font-bold tabular-nums text-slate-950 dark:text-white">
+          {knownCount}
+          <span className="text-[24px] font-semibold text-slate-400"> / {deck.length}</span>
+        </p>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">
+          {againCards.length ? `${againCards.length} thẻ chưa nhớ, nên ôn lại ngay.` : 'Bạn đã nhớ hết các thẻ trong bộ này.'}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {againCards.length ? (
+            <button
+              type="button"
+              onClick={() => onRestart(againCards)}
+              className="h-10 rounded-lg bg-[var(--brand)] px-4 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)]"
+            >
+              Ôn lại {againCards.length} thẻ chưa nhớ
+            </button>
+          ) : null}
+          <button type="button" onClick={() => onRestart(shuffled(deck))} className={textButton}>
+            Học lại từ đầu (xáo trộn)
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -197,11 +250,30 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
           ) : null}
         </button>
 
+        {revealed ? (
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => rate('again')}
+              className="h-11 min-w-[150px] rounded-lg border border-[#B23A3A] px-4 text-[14px] font-semibold text-[#B23A3A] transition hover:bg-[#B23A3A]/10"
+            >
+              Chưa nhớ <kbd className="ml-1 text-[11px] opacity-60">1</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => rate('known')}
+              className="h-11 min-w-[150px] rounded-lg border border-[#2E7D4F] px-4 text-[14px] font-semibold text-[#2E7D4F] transition hover:bg-[#2E7D4F]/10"
+            >
+              Đã nhớ <kbd className="ml-1 text-[11px] opacity-60">2</kbd>
+            </button>
+          </div>
+        ) : null}
+
         <div className="mt-5 flex flex-wrap items-center gap-1">
-          <button type="button" onClick={() => speak(card.japanese)} className={`flex items-center gap-1.5 ${textButton}`}>
-            <VolumeUpOutlinedIcon fontSize="small" /> Nghe
+          <button type="button" onClick={() => sayWord(card.japanese)} className={`flex items-center gap-1.5 ${textButton}`}>
+            <VolumeUpOutlinedIcon fontSize="small" /> {model.state === 'loading' ? 'Đang tạo giọng…' : 'Nghe'}
           </button>
-          <button type="button" onClick={() => speak(card.japanese, 0.55)} className={textButton}>
+          <button type="button" onClick={() => sayWord(card.japanese, 0.6)} className={textButton}>
             Nghe chậm
           </button>
           <div className="ml-auto flex items-center gap-1">
@@ -223,7 +295,7 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
       <aside className="lg:border-l lg:border-[var(--app-border)] lg:pl-8">
         <h2 className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">Danh sách thẻ</h2>
         <p className="mt-1 text-[13px] text-slate-400">
-          Đã xem {seen.size} / {deck.length}
+          Đã xem {seen.size} / {deck.length} · nhớ {knownCount}
         </p>
         <ol className="mt-4 max-h-[420px] overflow-y-auto pr-1 [scrollbar-width:thin]">
           {deck.map((item, itemIndex) => {
@@ -240,6 +312,11 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
                     !current && !seen.has(itemIndex) && 'opacity-40',
                   )}
                 >
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: marks[itemIndex] === 'known' ? '#2E7D4F' : marks[itemIndex] === 'again' ? '#B23A3A' : 'transparent' }}
+                  />
                   <span className="w-5 shrink-0 text-[12px] tabular-nums text-slate-400">{itemIndex + 1}</span>
                   <span lang="ja" className={`${jp} min-w-0 flex-1 truncate`}>
                     {item.japanese}
@@ -254,7 +331,7 @@ function Session({ deck, front }: { deck: readonly Card[]; front: Front }) {
             <kbd className="font-semibold text-slate-500">Space</kbd> lật thẻ · <kbd className="font-semibold text-slate-500">← →</kbd> thẻ trước / sau
           </p>
           <p>
-            <kbd className="font-semibold text-slate-500">P</kbd> nghe
+            <kbd className="font-semibold text-slate-500">P</kbd> nghe · <kbd className="font-semibold text-slate-500">1</kbd> chưa nhớ · <kbd className="font-semibold text-slate-500">2</kbd> đã nhớ
           </p>
         </div>
       </aside>

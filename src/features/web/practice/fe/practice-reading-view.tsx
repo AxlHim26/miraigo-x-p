@@ -18,6 +18,7 @@ import {
 } from "./reading-service";
 import { usePracticeStore } from "./practice-store";
 import { useReadingLibrary } from "./reading-library";
+import { useModelSpeech } from "@/features/web/practice/voice/use-model-speech";
 import { type ProficiencyLevel, proficiencyLevelOptions } from "./agent";
 import type {
   ReadingAnnotationItem,
@@ -51,6 +52,14 @@ const defaultWordPopupState: WordPopupState = {
   data: null,
 };
 
+const WISH_MAX = 300;
+const WISH_SUGGESTIONS = [
+  "Bài đọc về đi mua sắm ở siêu thị",
+  "Email xin nghỉ học gửi cho giáo viên",
+  "Hội thoại ở nhà hàng, dùng thể lịch sự",
+  "Thông báo của câu lạc bộ trong trường",
+];
+
 export default function PracticeReadingView() {
   const { proficiencyLevel, updateAgentSettings } = usePracticeStore(
     useShallow((state) => ({
@@ -62,6 +71,10 @@ export default function PracticeReadingView() {
   const savedReadings = useReadingLibrary((state) => state.items);
   const saveReading = useReadingLibrary((state) => state.save);
   const removeReading = useReadingLibrary((state) => state.remove);
+  const saveScore = useReadingLibrary((state) => state.setScore);
+  // Read the passage aloud: the AI platform's VOICEVOX voice, or the browser's voice when it is unavailable.
+  const narrator = useModelSpeech(0.95);
+  const [browserSpeaking, setBrowserSpeaking] = React.useState(false);
   // The latest saved passage is shown again after a reload.
   const [exercise, setExercise] = React.useState<ReadingExercise | null>(() => useReadingLibrary.getState().items[0]?.exercise ?? null);
   const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, string>>({});
@@ -74,6 +87,7 @@ export default function PracticeReadingView() {
   const [wordPopup, setWordPopup] = React.useState<WordPopupState>(defaultWordPopupState);
   const [wordCache, setWordCache] = React.useState<Record<string, ReadingWordExplanation>>({});
   const [fontScale, setFontScale] = React.useState(1);
+  const [wish, setWish] = React.useState("");
 
   const generateMutation = useMutation({
     mutationFn: generateReadingExercise,
@@ -125,6 +139,39 @@ export default function PracticeReadingView() {
     }, 0);
   }, [exercise, selectedAnswers]);
 
+  // Once every question is answered the result is kept with the saved passage.
+  React.useEffect(() => {
+    if (exercise && answeredCount === exercise.questions.length) {
+      saveScore(exercise.id, correctCount, exercise.questions.length);
+    }
+  }, [answeredCount, correctCount, exercise, saveScore]);
+
+  const handleListen = React.useCallback(async () => {
+    if (!exercise) return;
+    if (narrator.state !== "idle" || browserSpeaking) {
+      narrator.stop();
+      window.speechSynthesis?.cancel();
+      setBrowserSpeaking(false);
+      return;
+    }
+    const text = exercise.passageLines.join("");
+    if (await narrator.speak(text)) return;
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "ja-JP";
+    utterance.rate = 0.9;
+    utterance.onend = () => setBrowserSpeaking(false);
+    utterance.onerror = () => setBrowserSpeaking(false);
+    setBrowserSpeaking(true);
+    synth.speak(utterance);
+  }, [browserSpeaking, exercise, narrator]);
+
+  const handleRetry = React.useCallback(() => {
+    setSelectedAnswers({});
+    setExplanationDialogQuestionId(null);
+  }, []);
+
   const hasVisibleRomaji = React.useMemo(() => {
     if (!exercise) {
       return false;
@@ -161,10 +208,13 @@ export default function PracticeReadingView() {
   }, [annotateMutation, buildLocalFallbackAnnotations, exercise, lineAnnotations.length]);
 
   const handleStartTest = React.useCallback(() => {
-    generateMutation.mutate(proficiencyLevel);
-  }, [generateMutation, proficiencyLevel]);
+    generateMutation.mutate({ proficiencyLevel, instructions: wish });
+  }, [generateMutation, proficiencyLevel, wish]);
 
   const handleOpenSaved = React.useCallback((saved: ReadingExercise) => {
+    narrator.stop();
+    window.speechSynthesis?.cancel();
+    setBrowserSpeaking(false);
     setExercise(saved);
     setSelectedAnswers({});
     setExplanationDialogQuestionId(null);
@@ -324,7 +374,7 @@ export default function PracticeReadingView() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--app-border)] pb-5">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Luyện đọc</h1>
-          <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">AI tạo một bài đọc và 5 câu hỏi theo trình độ bạn chọn.</p>
+          <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">AI tạo một bài đọc và câu hỏi theo trình độ và yêu cầu của bạn.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[14px]">
           <label className="flex items-center gap-2 text-slate-500 dark:text-neutral-400">
@@ -352,6 +402,41 @@ export default function PracticeReadingView() {
         </div>
       </div>
 
+      <div className="mt-4 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-3">
+        <label htmlFor="reading-wish" className="text-[13px] font-semibold text-slate-700 dark:text-neutral-200">
+          Yêu cầu thêm cho AI <span className="font-normal text-slate-400">(không bắt buộc)</span>
+        </label>
+        <textarea
+          id="reading-wish"
+          value={wish}
+          onChange={(event) => setWish(event.target.value.slice(0, WISH_MAX))}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !generateMutation.isPending) {
+              event.preventDefault();
+              handleStartTest();
+            }
+          }}
+          rows={2}
+          placeholder="Ví dụ: bài đọc về một quán ramen ở Tokyo, có dùng mẫu ～ながら, nhân vật là sinh viên du học"
+          className="mt-1.5 w-full resize-y rounded-md border border-[var(--app-border)] bg-transparent px-3 py-2 text-[14px] text-slate-900 placeholder:text-slate-400 dark:text-white"
+        />
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          {WISH_SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => setWish(suggestion)}
+              className="rounded-full border border-[var(--app-border)] px-2.5 py-1 text-[12px] text-slate-600 transition hover:border-[var(--brand)] hover:text-[var(--brand-deep)] dark:text-neutral-300"
+            >
+              {suggestion}
+            </button>
+          ))}
+          <span className="ml-auto text-[12px] text-slate-400">
+            {wish.length}/{WISH_MAX} · Ctrl+Enter để tạo
+          </span>
+        </div>
+      </div>
+
       {generateMutation.isError ? (
         <p className="mt-4 text-[14px] text-[#B23A3A]">
           {generateMutation.error instanceof Error ? generateMutation.error.message : "Không thể tạo đề đọc."}
@@ -364,7 +449,7 @@ export default function PracticeReadingView() {
             Đã lưu tự động · {savedReadings.length} bài
           </h2>
           <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
-            {savedReadings.map(({ exercise: saved, savedAt }) => (
+            {savedReadings.map(({ exercise: saved, savedAt, score }) => (
               <li
                 key={saved.id}
                 className={cn(
@@ -380,6 +465,11 @@ export default function PracticeReadingView() {
                 >
                   <span className="mr-2 text-[12px] font-semibold text-[var(--brand-deep)]">{saved.level}</span>
                   <span lang="ja">{saved.title}</span>
+                  {score ? (
+                    <span className="ml-2 text-[12px] tabular-nums text-slate-400">
+                      {score.correct}/{score.total}
+                    </span>
+                  ) : null}
                 </button>
                 <button
                   type="button"
@@ -422,6 +512,9 @@ export default function PracticeReadingView() {
               </h2>
             </div>
             <div className="flex items-center gap-1">
+              <button type="button" onClick={() => void handleListen()} className={toggleClass(narrator.state !== "idle" || browserSpeaking)}>
+                {narrator.state === "loading" ? "Đang tạo giọng…" : narrator.state === "playing" || browserSpeaking ? "Dừng" : "Nghe bài"}
+              </button>
               <button type="button" onClick={() => void handleToggleRomaji()} disabled={annotateMutation.isPending} aria-pressed={showRomaji} className={toggleClass(showRomaji)}>
                 Romaji
               </button>
@@ -485,8 +578,15 @@ export default function PracticeReadingView() {
 
           <div className="mt-10 flex items-baseline justify-between">
             <h2 className="text-[18px] font-semibold text-slate-950 dark:text-white">Câu hỏi</h2>
-            <p className="text-[14px] tabular-nums text-slate-500 dark:text-neutral-400">
-              Đúng <span className="font-semibold text-slate-900 dark:text-white">{correctCount}</span> / {exercise.questions.length}
+            <p className="flex items-baseline gap-4 text-[14px] tabular-nums text-slate-500 dark:text-neutral-400">
+              {answeredCount > 0 ? (
+                <button type="button" onClick={handleRetry} className="text-[13px] font-semibold text-[var(--brand-deep)] hover:underline">
+                  Làm lại
+                </button>
+              ) : null}
+              <span>
+                Đúng <span className="font-semibold text-slate-900 dark:text-white">{correctCount}</span> / {exercise.questions.length}
+              </span>
             </p>
           </div>
           <ol className="mt-3 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)]">
