@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { useLearnerPalette } from '@/components/ui/learner-glass';
 
 /**
@@ -43,16 +45,52 @@ const dark = {
   paperRule: '#3D3A34',
 };
 
-export const NAVY = '#1E293B';
-export const NAVY_DEEP = '#0F172A';
-export const AMBER = '#F59E0B';
-export const ON_AMBER = '#1F1300';
+/** On web the JLPT screens sit inside the rose learner shell: warm ground, hairlines, rose accent. */
+const webLight: typeof light = {
+  bg: 'transparent',
+  surface: 'transparent',
+  surfaceAlt: '#F6E9E8',
+  ink: '#1C1917',
+  soft: '#78716C',
+  rule: '#EBE4E2',
+  accent: '#B4585C',
+  onAccent: '#FFFFFF',
+  bad: '#B23A3A',
+  badSurface: '#F8E7E5',
+  good: '#2E7D4F',
+  goodSurface: '#E5F1EA',
+  note: '#FBF6EC',
+  noteRule: '#EADFC8',
+  noteInk: '#6B4E1F',
+  paper: 'transparent',
+  paperRule: '#EBE4E2',
+};
+const webDark: typeof dark = {
+  ...dark,
+  bg: 'transparent',
+  surface: 'transparent',
+  surfaceAlt: 'rgba(217,133,137,0.14)',
+  ink: '#F5F0EF',
+  soft: '#A8A29E',
+  rule: 'rgba(255,255,255,0.1)',
+  accent: '#D98589',
+  onAccent: '#1D1213',
+  paper: 'transparent',
+  paperRule: 'rgba(255,255,255,0.1)',
+};
+const web = Platform.OS === 'web';
+
+export const NAVY = web ? '#5A2E31' : '#1E293B';
+export const NAVY_DEEP = web ? '#3A1F21' : '#0F172A';
+export const AMBER = web ? '#B4585C' : '#F59E0B';
+export const ON_AMBER = web ? '#FFFFFF' : '#1F1300';
 
 export type JlptTheme = typeof light & { dark: boolean };
 
 export function useJlptTheme(): JlptTheme {
   const { dark: isDark } = useLearnerPalette();
-  return { ...(isDark ? dark : light), dark: isDark };
+  const palette = web ? (isDark ? webDark : webLight) : isDark ? dark : light;
+  return { ...palette, dark: isDark };
 }
 
 /** The exam bar colour, for the shell's status-bar area, which cannot call hooks per screen. */

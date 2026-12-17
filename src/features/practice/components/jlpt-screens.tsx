@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { getMediaUrl, VOICE_CREDIT } from '@/components/ui/learner-detail';
@@ -41,7 +41,7 @@ export function JlptExamScreen() {
   });
   return (
     <JlptScreen>
-      <ScreenBar onBack={() => router.back()} backLabel="Đề thi" />
+      <ScreenBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/practice/jlpt'))} backLabel="Đề thi" />
       <JlptScroll>
         <LoadState pending={id !== null && exam.isPending} error={exam.error} missing={!id} retry={() => void exam.refetch()} />
         {exam.data && (
@@ -149,6 +149,18 @@ function AttemptContent({ session, sessionUpdatedAt, exam }: {
     onError: () => { void queryClient.invalidateQueries({ queryKey: attemptKey(id) }); },
   });
 
+
+  // Opened from a skill on the exam page (?section=…): go straight into that part once.
+  const { section: requestedSection } = useLocalSearchParams<{ section?: string }>();
+  const openedRequested = useRef(false);
+  useEffect(() => {
+    const wanted = Number(requestedSection);
+    if (openedRequested.current || !open || !wanted || sectionId !== null) return;
+    const done = session.sectionAttempts?.some((item) => item.sectionId === wanted && item.sectionStatus === 'SUBMITTED');
+    if (done || !exam.sections.some((item) => item.id === wanted)) return;
+    openedRequested.current = true;
+    action.mutate({ type: 'start', sectionId: wanted });
+  }, [requestedSection, open, sectionId, session.sectionAttempts, exam.sections, action]);
 
   const question = section?.questions[questionIndex];
   const audio = getMediaUrl(question?.audioUrl);
