@@ -16,6 +16,13 @@ export async function evaluateOnPlatform(audio: Blob, referenceText: string, sig
   return client.evaluatePronunciation(audio, referenceText, { signal });
 }
 
+/** Speech to text with timestamps on the AI platform, or `null` when no platform is configured. */
+export async function transcribeOnPlatform(audio: Blob, signal?: AbortSignal) {
+  const client = await getAiClient();
+  if (!client) return null;
+  return client.transcribe(audio, { wordTimestamps: true, signal });
+}
+
 /** A short Vietnamese explanation for a failed request to the AI platform. */
 export function describePlatformError(error: unknown) {
   if (!(error instanceof AiError)) return 'Không chấm được bản ghi này.';

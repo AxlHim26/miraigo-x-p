@@ -196,6 +196,14 @@ export function YouTubePlayer({ ref, videoId, onReady, onTime, onSegmentEnd, onP
 }
 
 const styles = StyleSheet.create({
-  frame: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
+  // On a wide window the video would fill the whole screen and push the captions below the fold, so its
+  // height stops at 56% of the window (the width follows the 16:9 shape and the player is centred).
+  frame: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    maxWidth: 'calc(56vh * 16 / 9)' as unknown as number,
+    alignSelf: 'center',
+    backgroundColor: '#000',
+  },
   fill: { flex: 1, backgroundColor: '#000' },
 });

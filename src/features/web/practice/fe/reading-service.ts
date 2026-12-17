@@ -12,8 +12,16 @@ import {
 const post = async (path: string, body: unknown) =>
   (await api.post<ApiEnvelope<unknown>>(`/api/v1/practice/reading/${path}`, body)).data;
 
-export const generateReadingExercise = async (proficiencyLevel: ProficiencyLevel) =>
-  readingExerciseSchema.parse(await post("generate", { proficiencyLevel }));
+export type GenerateReadingInput = {
+  proficiencyLevel: ProficiencyLevel;
+  /** Free-text wish from the learner, at most 300 characters. */
+  instructions?: string;
+};
+
+export const generateReadingExercise = async ({ proficiencyLevel, instructions }: GenerateReadingInput) => {
+  const wish = instructions?.trim();
+  return readingExerciseSchema.parse(await post("generate", wish ? { proficiencyLevel, instructions: wish } : { proficiencyLevel }));
+};
 
 export const annotateReadingLines = async (lines: string[]) =>
   readingAnnotationResponseSchema.parse(await post("annotate", { lines })).items;

@@ -40,7 +40,8 @@ export function useModelSpeech(speed = 0.9) {
   }, []);
 
   const speak = useCallback(
-    async (text: string) => {
+    async (text: string, speedOverride?: number) => {
+      const pace = speedOverride ?? speed;
       stop();
       const request = new AbortController();
       controller.current = request;
@@ -67,10 +68,10 @@ export function useModelSpeech(speed = 0.9) {
         }
         setCredit(chosen.credit ?? null);
 
-        const key = `${chosen.id}|${speed}|${text}`;
+        const key = `${chosen.id}|${pace}|${text}`;
         let url = urls.current.get(key);
         if (!url) {
-          const result = await client.ttsSynthesize({ text, voiceId: chosen.id, speed }, { signal: request.signal });
+          const result = await client.ttsSynthesize({ text, voiceId: chosen.id, speed: pace }, { signal: request.signal });
           const source = await client.ttsAudioSource(result.audioPath);
           const response = await fetch(source.uri, { headers: source.headers, signal: request.signal });
           if (!response.ok) throw new Error("audio");

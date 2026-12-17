@@ -5,6 +5,7 @@ import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { getVocabularyCatalog, type VocabularyCourse } from "@/features/vocabulary/services/vocabulary-service";
 import {
   listVocabularySets,
   setsKey,
@@ -38,6 +39,12 @@ export default function VocabularyOverview() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [...setsKey, "list", false],
     queryFn: ({ signal }) => listVocabularySets(false, signal),
+  });
+
+  // The vocabulary courses of the phone app (the same catalogue, read from the same backend).
+  const appCourses = useQuery({
+    queryKey: ["vocabulary", "catalog", "overview"],
+    queryFn: ({ signal }) => getVocabularyCatalog(0, signal),
   });
 
   const sets = data ?? [];
@@ -183,8 +190,43 @@ export default function VocabularyOverview() {
         </>
       )}
 
+      {appCourses.data?.courses.length ? (
+        <section className="mt-12" aria-label="Từ vựng trong app">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[18px] font-semibold text-slate-950 dark:text-white">Từ vựng trong app</h2>
+            <p className="text-[13px] text-slate-500 dark:text-neutral-400">
+              {appCourses.data.courses.length} khoá · {appCourses.data.courses.reduce((total, course) => total + course.totalWords, 0)} từ, giống bản điện thoại
+            </p>
+          </div>
+          <ul className="mt-4 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)]">
+            {appCourses.data.courses.map((course) => (
+              <CourseRow key={course.id} course={course} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {(builderOpen || createSetOpen) && <VocabularySetBuilder open onClose={closeBuilder} />}
     </div>
+  );
+}
+
+function CourseRow({ course }: { course: VocabularyCourse }) {
+  const { tone } = useLevelTone(course.level ?? "N5");
+  return (
+    <li>
+      <WebLink
+        href={`/vocabulary/${course.id}`}
+        className="group flex items-center gap-5 px-1 py-4 transition hover:bg-[var(--app-surface-2)]"
+      >
+        <span className="w-9 shrink-0 text-[14px] font-bold" style={{ color: tone.deep }}>
+          {course.level}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-slate-950 dark:text-white">{course.title}</span>
+        <span className="w-20 text-right text-[14px] tabular-nums text-slate-600 dark:text-neutral-300">{course.totalWords} từ</span>
+        <span className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600">→</span>
+      </WebLink>
+    </li>
   );
 }
 

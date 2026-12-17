@@ -7,6 +7,7 @@ import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { usePathname, useRouter } from "@/features/web/components/web-router";
+import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
 
@@ -21,6 +22,7 @@ import {
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useLogout } from "@/features/auth/hooks/use-logout";
 import { useResumeLesson } from "@/features/courses/hooks/use-resume-lesson";
+import { getVocabularyCourses } from "@/features/vocabulary/services/vocabulary-service";
 import { getResumePath } from "@/features/web/courses/course-tree-selectors";
 import SidebarSection from "@/features/web/layout/sidebar-section";
 import TopTabs from "@/features/web/layout/top-tabs";
@@ -94,7 +96,31 @@ export default function Sidebar({ current }: SidebarProps) {
     })),
   );
 
-  const sections = React.useMemo(() => sectionMap[current], [current]);
+  // The vocabulary library lists the same courses as the phone app (the fixed N5-N1 sets it used to link to
+  // exist only on some backends).
+  const { data: appCourses } = useQuery({
+    queryKey: ["vocabulary", "catalog", "sidebar"],
+    queryFn: getVocabularyCourses,
+    enabled: current === "vocabulary",
+    staleTime: 5 * 60_000,
+  });
+  const sections = React.useMemo(() => {
+    if (current !== "vocabulary" || !appCourses?.length) return sectionMap[current];
+    return vocabularySidebarSections.map((section) =>
+      section.id === "vocabulary-library"
+        ? {
+            ...section,
+            title: "Từ vựng trong app",
+            items: appCourses.map((course) => ({
+              id: `vocab-course-${course.id}`,
+              label: course.title,
+              href: `/vocabulary/${course.id}`,
+              variant: "plain" as const,
+            })),
+          }
+        : section,
+    );
+  }, [appCourses, current]);
   const recentLesson = useResumeLesson();
   const { handleLogout, logoutPending } = useLogout();
 
