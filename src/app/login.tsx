@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
-import { env } from '@/core/config/env';
 import { LoginScreen } from '@/features/auth/components/login-screen';
+import { autoLoginActive } from '@/integrations/auth/local-session';
 
 export default function LoginRoute() {
-  return env.autoLogin ? <Redirect href="/" /> : <LoginScreen />;
+  return autoLoginActive() ? <Redirect href="/" /> : <LoginScreen />;
 }

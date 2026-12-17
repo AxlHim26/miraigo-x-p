@@ -1,7 +1,7 @@
 import { env } from '@/core/config/env';
 import { failoverFetch } from '@/core/network/failover';
 import { authStorage } from '@/integrations/auth/auth-storage';
-import { createLocalSession } from '@/integrations/auth/local-session';
+import { autoLoginActive, createLocalSession } from '@/integrations/auth/local-session';
 import { notifySessionExpired } from '@/integrations/auth/session-events';
 import type { ApiEnvelope, ApiRequestOptions } from '@/shared/types/api';
 import { ApiError } from '@/shared/utils/api-error';
@@ -65,7 +65,7 @@ export const apiResponse = async (
     return demoResponse(path, options);
   }
   let token = await authStorage.getAccessToken();
-  if (!token && env.autoLogin && !path.startsWith('/api/v1/auth/')) {
+  if (!token && autoLoginActive() && !path.startsWith('/api/v1/auth/')) {
     token = await createLocalSession();
   }
   const headers = new Headers(options.headers);
@@ -95,7 +95,7 @@ export const apiResponse = async (
     }
     const hadSession = Boolean(await authStorage.getAccessToken());
     await authStorage.clear();
-    if (env.autoLogin) {
+    if (autoLoginActive()) {
       await createLocalSession();
       return apiResponse(path, options, transport, true);
     }
