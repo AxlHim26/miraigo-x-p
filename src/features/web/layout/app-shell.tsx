@@ -22,7 +22,8 @@ const getCurrentSection = (
   if (pathname.startsWith("/vocabulary")) {
     return "vocabulary";
   }
-  if (pathname.startsWith("/practice")) {
+  // The video library and YouTube shadowing sit in the practice area.
+  if (pathname.startsWith("/practice") || pathname.startsWith("/videos")) {
     return "practice";
   }
   if (pathname.startsWith("/courses")) {

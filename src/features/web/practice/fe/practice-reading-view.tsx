@@ -17,6 +17,7 @@ import {
   generateReadingExercise,
 } from "./reading-service";
 import { usePracticeStore } from "./practice-store";
+import { useReadingLibrary } from "./reading-library";
 import { type ProficiencyLevel, proficiencyLevelOptions } from "./agent";
 import type {
   ReadingAnnotationItem,
@@ -58,7 +59,11 @@ export default function PracticeReadingView() {
     })),
   );
 
-  const [exercise, setExercise] = React.useState<ReadingExercise | null>(null);
+  const savedReadings = useReadingLibrary((state) => state.items);
+  const saveReading = useReadingLibrary((state) => state.save);
+  const removeReading = useReadingLibrary((state) => state.remove);
+  // The latest saved passage is shown again after a reload.
+  const [exercise, setExercise] = React.useState<ReadingExercise | null>(() => useReadingLibrary.getState().items[0]?.exercise ?? null);
   const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, string>>({});
   const [explanationDialogQuestionId, setExplanationDialogQuestionId] = React.useState<
     string | null
@@ -73,6 +78,7 @@ export default function PracticeReadingView() {
   const generateMutation = useMutation({
     mutationFn: generateReadingExercise,
     onSuccess: (nextExercise) => {
+      saveReading(nextExercise);
       setExercise(nextExercise);
       setSelectedAnswers({});
       setExplanationDialogQuestionId(null);
@@ -157,6 +163,24 @@ export default function PracticeReadingView() {
   const handleStartTest = React.useCallback(() => {
     generateMutation.mutate(proficiencyLevel);
   }, [generateMutation, proficiencyLevel]);
+
+  const handleOpenSaved = React.useCallback((saved: ReadingExercise) => {
+    setExercise(saved);
+    setSelectedAnswers({});
+    setExplanationDialogQuestionId(null);
+    setShowRomaji(false);
+    setShowTranslation(false);
+    setLineAnnotations([]);
+    setWordPopup(defaultWordPopupState);
+  }, []);
+
+  const handleRemoveSaved = React.useCallback(
+    (id: string) => {
+      removeReading(id);
+      setExercise((current) => (current?.id === id ? null : current));
+    },
+    [removeReading],
+  );
 
   const handleSelectOption = React.useCallback((questionId: string, optionId: string) => {
     setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionId }));
@@ -332,6 +356,43 @@ export default function PracticeReadingView() {
         <p className="mt-4 text-[14px] text-[#B23A3A]">
           {generateMutation.error instanceof Error ? generateMutation.error.message : "Không thể tạo đề đọc."}
         </p>
+      ) : null}
+
+      {savedReadings.length ? (
+        <section className="mt-5" aria-label="Bài đọc đã lưu">
+          <h2 className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">
+            Đã lưu tự động · {savedReadings.length} bài
+          </h2>
+          <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            {savedReadings.map(({ exercise: saved, savedAt }) => (
+              <li
+                key={saved.id}
+                className={cn(
+                  "flex shrink-0 items-center rounded-lg border text-[14px]",
+                  saved.id === exercise?.id ? "border-[var(--brand)]" : "border-[var(--app-border)]",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleOpenSaved(saved)}
+                  title={new Date(savedAt).toLocaleString("vi-VN")}
+                  className="max-w-[220px] truncate px-3 py-1.5 text-left text-slate-800 dark:text-neutral-100"
+                >
+                  <span className="mr-2 text-[12px] font-semibold text-[var(--brand-deep)]">{saved.level}</span>
+                  <span lang="ja">{saved.title}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSaved(saved.id)}
+                  aria-label={`Xoá bài ${saved.title}`}
+                  className="px-2 py-1.5 text-slate-400 hover:text-[#B23A3A]"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {!exercise ? (

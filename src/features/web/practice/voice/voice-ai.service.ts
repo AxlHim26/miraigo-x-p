@@ -1,13 +1,21 @@
 import { z } from 'zod';
 
+import { env, getServiceOrigin } from '@/core/config/env';
 import { getVoiceOrigin } from '@/features/practice/services/voice-origin';
 
 import type { VoiceStreamEvent } from './voice-ai.types';
 
 const prediction = z.object({ language: z.string(), confidence: z.number(), transcript: z.string() });
 
+/**
+ * `/predict` and `/predict-stream` belong to the legacy voice service. When the AI platform is also
+ * configured, `getVoiceOrigin` would return the platform, which has no such routes, so the legacy
+ * service is preferred here and the platform is only the fallback.
+ */
+const legacyVoiceOrigin = () => getServiceOrigin(env.voiceBaseUrl) ?? getVoiceOrigin();
+
 async function submit(path: '/predict' | '/predict-stream', audio: Blob, signal: AbortSignal) {
-  const origin = getVoiceOrigin();
+  const origin = legacyVoiceOrigin();
   if (!origin) throw new Error('Chưa cấu hình dịch vụ nhận diện giọng nói.');
   const body = new FormData();
   const extension = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm';

@@ -128,6 +128,7 @@ export const practiceSidebarSections: NavSection[] = [
       { id: "pronunciation", label: "Luyện phát âm", href: "/practice/voice/pronunciation", icon: <MicIcon fontSize="small" /> },
       { id: "transcribe", label: "Gỡ băng AI", href: "/practice/voice/transcribe", icon: <SubtitlesIcon fontSize="small" /> },
       { id: "ai-shadowing", label: "Shadowing AI", href: "/practice/voice/shadowing", icon: <RecordVoiceOverIcon fontSize="small" /> },
+      { id: "youtube-shadowing", label: "Shadowing YouTube", href: "/videos", icon: <SubtitlesIcon fontSize="small" /> },
     ],
   },
 ];

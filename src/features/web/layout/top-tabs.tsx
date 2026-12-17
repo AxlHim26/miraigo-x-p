@@ -138,7 +138,10 @@ export default function TopTabs({ tabs }: TopTabsProps) {
       >
         {tabs.map((tab) => {
           // The practice tab opens the chat but covers every /practice page.
-          const active = pathname.startsWith(tab.id === "practice" ? "/practice" : tab.href);
+          const active =
+            tab.id === "practice"
+              ? pathname.startsWith("/practice") || pathname.startsWith("/videos")
+              : pathname.startsWith(tab.href);
           return (
             <Link
               key={tab.id}

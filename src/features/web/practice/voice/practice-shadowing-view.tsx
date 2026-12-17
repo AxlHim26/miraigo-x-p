@@ -1,9 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 
+import { describeIssue } from "@/features/practice/services/pronunciation-feedback";
 import { cn } from "@/features/web/styles/cn";
 
+import { describePlatformError, evaluateOnPlatform, type PlatformPronunciation, wordStatusLabel } from "./ai-pronunciation";
 import VoiceRecorderButton from "./voice-recorder-button";
 import { shadowingSentences } from "./shadowing-data";
+import { useModelSpeech } from "./use-model-speech";
 import { useVoiceRecorder } from "./use-voice-recorder";
 import { predictAudio } from "./voice-ai.service";
 import { LANGUAGE_MAP } from "./voice-ai.types";
@@ -99,17 +102,22 @@ export default function PracticeShadowingView() {
   const [confidence, setConfidence] = useState(0);
   const [accuracy, setAccuracy] = useState(0);
   const [charDiffs, setCharDiffs] = useState<CharDiff[]>([]);
+  // Mora-level result from the MiraiGo AI platform; without it the score is the character comparison above.
+  const [platform, setPlatform] = useState<PlatformPronunciation | null>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const model = useModelSpeech(0.9);
 
   const { isRecording, audioBlob, audioUrl, startRecording, stopRecording, reset, error: recordingError } =
     useVoiceRecorder({ autoStopMs: 15_000 });
 
   const sentence = shadowingSentences[currentIdx];
 
-  // ── Speak the sentence using Web Speech API ──
-  const handleSpeak = useCallback(() => {
+  // ── Speak the sentence: the AI platform's VOICEVOX voice, or the browser's voice when it is unavailable ──
+  const handleSpeak = useCallback(async () => {
     if (!sentence) return;
+    if (await model.speak(sentence.speakText)) return;
+
     const synth = window.speechSynthesis;
     if (!synth) return;
     synth.cancel();
@@ -128,7 +136,7 @@ export default function PracticeShadowingView() {
     utterance.onerror = () => setIsSpeaking(false);
 
     synth.speak(utterance);
-  }, [sentence]);
+  }, [model, sentence]);
 
   // ── Move to record step ──
   const handleReadyToRecord = useCallback(() => {
@@ -144,14 +152,27 @@ export default function PracticeShadowingView() {
     setError(null);
 
     try {
-      const data = await predictAudio(audioBlob);
-      setTranscript(data.transcript || "");
-      setLanguage(data.language);
-      setConfidence(data.confidence);
+      // The score comes from the AI platform (mora by mora); the legacy voice service only supplies the
+      // language label, and is the fallback when the platform is not configured or fails.
+      const [scored, labelled] = await Promise.allSettled([
+        evaluateOnPlatform(audioBlob, sentence.japanese),
+        predictAudio(audioBlob),
+      ]);
+      const label = labelled.status === "fulfilled" ? labelled.value : null;
+      const platformScore = scored.status === "fulfilled" ? scored.value : null;
 
-      const acc = computeAccuracy(sentence.japanese, data.transcript);
-      setAccuracy(acc);
-      setCharDiffs(diffChars(sentence.japanese, data.transcript));
+      if (!platformScore && !label) {
+        setError(scored.status === "rejected" ? describePlatformError(scored.reason) : "Không thể kết nối tới Voice AI server.");
+        return;
+      }
+
+      const heard = platformScore?.recognizedText ?? label?.transcript ?? "";
+      setTranscript(heard);
+      setLanguage(label?.language ?? "ja");
+      setConfidence(label?.confidence ?? 0);
+      setPlatform(platformScore);
+      setAccuracy(platformScore ? Math.round(platformScore.scores.overall) : computeAccuracy(sentence.japanese, heard));
+      setCharDiffs(diffChars(sentence.japanese, heard));
       setStep("result");
     } catch {
       setError("Không thể kết nối tới Voice AI server.");
@@ -167,6 +188,7 @@ export default function PracticeShadowingView() {
     setError(null);
     reset();
     setCharDiffs([]);
+    setPlatform(null);
   }, [reset]);
 
   const handlePrev = useCallback(() => {
@@ -175,6 +197,7 @@ export default function PracticeShadowingView() {
     setError(null);
     reset();
     setCharDiffs([]);
+    setPlatform(null);
   }, [reset]);
 
   const handleRetry = useCallback(() => {
@@ -182,6 +205,7 @@ export default function PracticeShadowingView() {
     setError(null);
     reset();
     setCharDiffs([]);
+    setPlatform(null);
   }, [reset]);
 
   const handlePlayback = useCallback(() => {
@@ -207,7 +231,7 @@ export default function PracticeShadowingView() {
     <div className="mg-reset mx-auto flex w-full max-w-[680px] flex-col pb-12">
       <div className="border-b border-[var(--app-border)] pb-5">
         <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Shadowing</h1>
-        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Nghe câu mẫu, nói lại theo, AI so từng ký tự.</p>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Nghe câu mẫu, nói lại theo, AI chấm từng mora.</p>
       </div>
 
       <div className="mt-6 flex items-center justify-between text-[13px] text-slate-500 dark:text-neutral-400">
@@ -238,14 +262,15 @@ export default function PracticeShadowingView() {
         <p className="mt-1 text-[15px] text-slate-600 dark:text-neutral-300">{sentence.meaning}</p>
         <button
           type="button"
-          onClick={handleSpeak}
+          onClick={() => void handleSpeak()}
           className={cn(
             "mt-5 rounded-lg border border-[var(--app-border)] px-3 py-1.5 text-[14px] font-medium text-[var(--brand-deep)] transition hover:border-[var(--brand-border)]",
-            isSpeaking && "border-[var(--brand)]",
+            (isSpeaking || model.state === "playing") && "border-[var(--brand)]",
           )}
         >
-          {isSpeaking ? "Đang phát…" : "Nghe mẫu"}
+          {model.state === "loading" ? "Đang tạo giọng…" : isSpeaking || model.state === "playing" ? "Đang phát…" : "Nghe mẫu"}
         </button>
+        {model.credit ? <p className="mt-2 text-[12px] text-slate-400">Giọng đọc: {model.credit}</p> : null}
       </div>
 
       {step === "record" ? (
@@ -289,6 +314,51 @@ export default function PracticeShadowingView() {
           <p className="mt-1 text-[12px] text-slate-400">
             <span style={{ color: BAD }}>Gạch ngang</span> là chữ thiếu · <span style={{ color: WARN }}>gạch dưới</span> là chữ thừa
           </p>
+          {platform ? (
+            <div className="mt-4">
+              <p className="text-[15px] tabular-nums text-slate-700 dark:text-neutral-200">
+                Theo mora: <span className="font-semibold">{platform.counts.matched}/{platform.counts.morae}</span> đúng
+                {platform.counts.omitted ? ` · thiếu ${platform.counts.omitted}` : ""}
+                {platform.counts.substituted ? ` · sai ${platform.counts.substituted}` : ""}
+                {platform.counts.inserted ? ` · thừa ${platform.counts.inserted}` : ""}
+                <span className="mx-2 text-slate-300">·</span>
+                Chính xác <span className="font-semibold">{Math.round(platform.scores.accuracy)}</span>
+                <span className="mx-2 text-slate-300">·</span>
+                Đầy đủ <span className="font-semibold">{Math.round(platform.scores.completeness)}</span>
+                {platform.speechRateMoraePerSecond ? (
+                  <span className="ml-2 text-[13px] text-slate-400">{platform.speechRateMoraePerSecond.toFixed(1)} mora/giây</span>
+                ) : null}
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {platform.words.map((word, index) => {
+                  const color = word.status === "ok" ? OK : word.status === "partial" ? WARN : BAD;
+                  return (
+                    <li
+                      key={`${word.text}-${index}`}
+                      lang="ja"
+                      title={wordStatusLabel[word.status]}
+                      className={`${jp} rounded-lg border px-3 py-1.5 text-[16px]`}
+                      style={{ borderColor: color, color }}
+                    >
+                      {word.text}
+                    </li>
+                  );
+                })}
+              </ul>
+              <ul className="mt-3 space-y-2 text-[14px] text-slate-600 dark:text-neutral-300">
+                {platform.words
+                  .filter((word) => word.status !== "ok")
+                  .flatMap((word) => word.issues.map((issue) => ({ word: word.text, message: describeIssue(issue) })))
+                  .slice(0, 5)
+                  .map((issue, index) => (
+                    <li key={index}>
+                      <span lang="ja" className={`${jp} font-medium`}>{issue.word}</span>: {issue.message}
+                    </li>
+                  ))}
+              </ul>
+              <p className="mt-3 text-[12px] text-slate-400">Điểm chỉ là chỉ dẫn để luyện thêm, hệ thống chưa đánh giá âm nhấn hay ngữ điệu.</p>
+            </div>
+          ) : null}
           <dl className="mt-4 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)] text-[15px]">
             <div className="flex gap-6 py-3">
               <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">AI nghe được</dt>
@@ -296,6 +366,7 @@ export default function PracticeShadowingView() {
                 {transcript || "(không nghe rõ)"}
               </dd>
             </div>
+            {platform && confidence === 0 ? null : (
             <div className="flex gap-6 py-3">
               <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">Ngôn ngữ</dt>
               <dd className="font-medium" style={{ color: language === "ja" ? OK : BAD }}>
@@ -303,6 +374,7 @@ export default function PracticeShadowingView() {
                 <span className="ml-2 text-[13px] font-normal text-slate-400">{(confidence * 100).toFixed(0)}% tin cậy</span>
               </dd>
             </div>
+            )}
           </dl>
         </div>
       ) : null}
