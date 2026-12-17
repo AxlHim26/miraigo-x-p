@@ -52,7 +52,7 @@ function send(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
 function onYouTubeIframeAPIReady() {
   player = new YT.Player('player', {
     videoId: '${videoId}',
-    playerVars: { playsinline: 1, rel: 0, controls: ${controls ? 1 : 0}, origin: '${ORIGIN}' },
+    playerVars: { playsinline: 1, rel: 0, cc_load_policy: 0, controls: ${controls ? 1 : 0}, origin: '${ORIGIN}' },
     events: {
       onReady: function () {
         var data = player.getVideoData ? player.getVideoData() : null;
@@ -61,6 +61,8 @@ function onYouTubeIframeAPIReady() {
       onStateChange: function (e) {
         // A finished video reports its full length, so that it is remembered as finished.
         if (e.data === 0) send({ type: 'time', t: player.getDuration(), d: player.getDuration() });
+        // The app shows its own captions; YouTube's would repeat them, and may be timed differently.
+        if (e.data === 1) { try { player.unloadModule('captions'); } catch (err) {} }
         send({ type: 'state', playing: e.data === 1 });
       },
       onError: function (e) { send({ type: 'error', code: e.data }); }
