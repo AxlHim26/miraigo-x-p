@@ -1,37 +1,22 @@
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import { BackLink } from "@/features/web/components/back-link";
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Container,
-  FormControl,
-  InputLabel,
-  LinearProgress,
-  MenuItem,
-  Paper,
-  Select,
-  Step,
-  StepLabel,
-  Stepper,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useRouter } from "@/features/web/components/web-router";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { getExamGeneration, importCommunityExam, startExamGeneration } from "@/features/practice/services/jlpt-service";
+import { Panel, Segments, SubPage, primaryButton } from "@/features/web/account/account-shared";
 import WebLink from "@/features/web/components/web-link";
+import { useRouter } from "@/features/web/components/web-router";
+import { cn } from "@/features/web/styles/cn";
 import { ApiError } from "@/shared/utils/api-error";
 
-const steps = [
-  "Chọn Cấp độ",
-  "Tạo Từ Vựng (Vocab)",
-  "Tạo Ngữ Pháp (Grammar)",
-  "Xác nhận & Hoàn tất",
-];
+const levels = ["N5", "N4", "N3", "N2", "N1"] as const;
+type Level = (typeof levels)[number];
+const secondaryButton =
+  "inline-flex h-10 items-center justify-center rounded-lg border border-[var(--app-border)] px-4 text-[14px] font-semibold text-slate-700 transition hover:border-[var(--brand-border)] disabled:opacity-50 dark:text-neutral-200";
 
 const getVocabRequirements = (level: string) => {
   if (level === "N5" || level === "N4") {
@@ -131,17 +116,14 @@ Cấu trúc JSON BẮT BUỘC:
   ]
 }`;
 
+type Job = Awaited<ReturnType<typeof getExamGeneration>>;
+
 export default function JlptCommunityExamStudio() {
-  const router = useRouter();
-  const [activeStep, setActiveStep] = useState(0);
-  const [level, setLevel] = useState("N4");
-  const [jsonVocab, setJsonVocab] = useState("");
-  const [jsonGrammar, setJsonGrammar] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [level, setLevel] = useState<Level>("N5");
   const [jobId, setJobId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
   const job = useQuery({
     queryKey: ["jlpt", "ai-exam", jobId],
     enabled: jobId !== null,
@@ -149,372 +131,205 @@ export default function JlptCommunityExamStudio() {
     refetchInterval: (query) => (query.state.data?.state === "RUNNING" || !query.state.data ? 3000 : false),
   });
 
-  const handleGenerate = async () => {
+  const generate = async () => {
     setError(null);
     setStarting(true);
     try {
       setJobId((await startExamGeneration(level)).id);
     } catch (err: unknown) {
-      setError(
-        err instanceof ApiError && err.status === 403
-          ? "Chỉ admin hoặc giảng viên tạo được đề bằng AI."
-          : err instanceof Error ? err.message : "Chưa bắt đầu tạo đề được.",
-      );
+      setError(err instanceof ApiError && err.status === 403
+        ? "Chỉ admin hoặc giảng viên tạo được đề bằng AI."
+        : err instanceof Error ? err.message : "Chưa bắt đầu tạo đề được.");
     } finally {
       setStarting(false);
     }
   };
-
-  const handleNext = () => {
+  const reset = () => {
+    setJobId(null);
     setError(null);
-    if (activeStep === 1) {
-      try {
-        JSON.parse(jsonVocab);
-      } catch {
-        setError("JSON Từ Vựng không hợp lệ. Vui lòng kiểm tra lại.");
-        return;
-      }
-    }
-    if (activeStep === 2) {
-      try {
-        JSON.parse(jsonGrammar);
-      } catch {
-        setError("JSON Ngữ Pháp không hợp lệ. Vui lòng kiểm tra lại.");
-        return;
-      }
-    }
-    setActiveStep((prev) => prev + 1);
   };
-
-  const handleBack = () => {
-    setError(null);
-    setActiveStep((prev) => prev - 1);
-  };
-
-  const handleCopyPrompt = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("Không sao chép được. Bạn có thể chọn và sao chép câu lệnh thủ công.");
-    }
-  };
-
-  const handleSubmit = async () => {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      const parsedVocab = JSON.parse(jsonVocab);
-      const parsedGrammar = JSON.parse(jsonGrammar);
-
-      const combinedData = {
-        level: level,
-        title: `Đề thi ${level} Full Test do AI tạo`,
-        sections: [parsedVocab, parsedGrammar],
-      };
-
-      const result = await importCommunityExam(combinedData);
-      router.push(`/practice/jlpt/exam/${result.examId}`);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Kết nối tới server thất bại.";
-      setError(msg);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const busy = jobId !== null;
 
   return (
-    <Container maxWidth="md" className="animate-fade-in min-h-[calc(100vh-64px)] py-8">
-      <BackLink href="/practice/jlpt" label="Luyện thi JLPT" className="mb-6" />
+    <SubPage back={{ href: "/practice/jlpt", label: "Luyện thi JLPT" }} title="Tạo đề JLPT"
+      subtitle="Đề mới sẽ chờ giảng viên duyệt trước khi học viên thấy.">
+      <Panel className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] font-medium text-slate-600 dark:text-neutral-300">Cấp độ</span>
+          <div className="flex flex-wrap gap-2">
+            {levels.map((item) => (
+              <button key={item} type="button" aria-pressed={level === item} disabled={busy} onClick={() => setLevel(item)}
+                className={cn("h-10 w-14 rounded-lg border text-[15px] font-semibold transition disabled:opacity-60",
+                  level === item
+                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-deep)] dark:bg-white/10 dark:text-[var(--brand)]"
+                    : "border-[var(--app-border)] text-slate-600 hover:border-[var(--brand-border)] dark:text-neutral-300")}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="border-t border-[var(--app-border)] pt-5">
+          <AiExamPanel level={level} job={job.data} polling={busy} starting={starting} error={error} onGenerate={generate} onReset={reset} />
+        </div>
+      </Panel>
 
-      <Typography variant="h4" fontWeight={800} className="mb-2 dark:text-white">
-        Tạo đề JLPT cộng đồng
-      </Typography>
-      <Typography variant="body1" className="mb-8 text-slate-500">
-        Chọn cấp độ rồi để AI soạn đề, hoặc tự dán JSON cho hai phần Từ vựng và Ngữ pháp – Đọc hiểu.
-      </Typography>
-
-      <Stepper activeStep={activeStep} className="mb-10" alternativeLabel>
-        {steps.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
-
-      <Paper className="rounded-3xl border border-slate-200 bg-white/50 p-4 sm:p-8 shadow-sm backdrop-blur-md dark:border-slate-700 dark:bg-slate-800/50">
-        {activeStep === 0 && (
-          <Box className="flex flex-col items-center">
-            <Typography variant="h6" className="mb-6">
-              Bạn muốn tạo đề thi cấp độ nào?
-            </Typography>
-            <FormControl className="mb-8 w-full max-w-xs">
-              <InputLabel>Cấp độ JLPT</InputLabel>
-              <Select
-                value={level}
-                label="Cấp độ JLPT"
-                onChange={(e) => setLevel(e.target.value as string)}
-                className="rounded-xl"
-              >
-                <MenuItem value="N5">N5</MenuItem>
-                <MenuItem value="N4">N4</MenuItem>
-                <MenuItem value="N3">N3</MenuItem>
-                <MenuItem value="N2">N2</MenuItem>
-                <MenuItem value="N1">N1</MenuItem>
-              </Select>
-            </FormControl>
-            <AiExamPanel
-              job={job.data}
-              polling={jobId !== null}
-              starting={starting}
-              error={error}
-              onGenerate={handleGenerate}
-              onReset={() => {
-                setJobId(null);
-                setError(null);
-              }}
-            />
-            {jobId === null ? (
-              <Button variant="text" onClick={handleNext} className="mt-4 rounded-xl font-semibold">
-                Hoặc tự dán JSON từ AI khác →
-              </Button>
-            ) : null}
-          </Box>
-        )}
-
-        {activeStep === 1 && (
-          <Box>
-            <Alert severity="info" className="mb-6 rounded-xl">
-              1. Copy Prompt bên dưới và dán vào AI.
-              <br />
-              2. Chờ AI trả kết quả, copy phần JSON và dán vào ô nhập liệu bên dưới.
-            </Alert>
-            <Box className="relative mb-6">
-              <TextField
-                multiline
-                fullWidth
-                rows={8}
-                value={PROMPT_TEMPLATE_VOCAB(level)}
-                InputProps={{ readOnly: true }}
-                className="rounded-xl bg-slate-50 dark:bg-slate-900"
-              />
-              <Button
-                variant="contained"
-                color={copied ? "success" : "primary"}
-                startIcon={<ContentCopyIcon />}
-                onClick={() => handleCopyPrompt(PROMPT_TEMPLATE_VOCAB(level))}
-                className="absolute right-4 top-4 rounded-lg font-bold shadow-md"
-              >
-                {copied ? "Đã Copy" : "Copy Prompt"}
-              </Button>
-            </Box>
-            <Typography variant="subtitle2" className="mb-2 font-bold dark:text-white">
-              Dán JSON Từ Vựng vào đây:
-            </Typography>
-            <TextField
-              multiline
-              fullWidth
-              rows={8}
-              placeholder='{\n  "type": "VOCABULARY",\n  "problems": [...]\n}'
-              value={jsonVocab}
-              onChange={(e) => setJsonVocab(e.target.value)}
-              className="mb-6 rounded-xl bg-slate-50 font-mono dark:bg-slate-900"
-            />
-            {error && (
-              <Alert severity="error" className="mb-6 rounded-xl">
-                {error}
-              </Alert>
-            )}
-            <Box className="flex justify-between">
-              <Button onClick={handleBack} variant="outlined" className="rounded-xl">
-                Quay lại
-              </Button>
-              <Button
-                onClick={handleNext}
-                disabled={!jsonVocab.trim()}
-                variant="contained"
-                className="rounded-xl bg-indigo-600 font-bold"
-              >
-                Tiếp tục phần Ngữ Pháp
-              </Button>
-            </Box>
-          </Box>
-        )}
-
-        {activeStep === 2 && (
-          <Box>
-            <Alert severity="info" className="mb-6 rounded-xl">
-              Tương tự, hãy yêu cầu AI sinh tiếp phần NGỮ PHÁP & ĐỌC HIỂU và dán JSON vào đây.
-            </Alert>
-            <Box className="relative mb-6">
-              <TextField
-                multiline
-                fullWidth
-                rows={8}
-                value={PROMPT_TEMPLATE_GRAMMAR(level)}
-                InputProps={{ readOnly: true }}
-                className="rounded-xl bg-slate-50 dark:bg-slate-900"
-              />
-              <Button
-                variant="contained"
-                color={copied ? "success" : "primary"}
-                startIcon={<ContentCopyIcon />}
-                onClick={() => handleCopyPrompt(PROMPT_TEMPLATE_GRAMMAR(level))}
-                className="absolute right-4 top-4 rounded-lg font-bold shadow-md"
-              >
-                {copied ? "Đã Copy" : "Copy Prompt"}
-              </Button>
-            </Box>
-            <Typography variant="subtitle2" className="mb-2 font-bold dark:text-white">
-              Dán JSON Ngữ Pháp/Đọc hiểu vào đây:
-            </Typography>
-            <TextField
-              multiline
-              fullWidth
-              rows={8}
-              placeholder='{\n  "type": "GRAMMAR_READING",\n  "problems": [...]\n}'
-              value={jsonGrammar}
-              onChange={(e) => setJsonGrammar(e.target.value)}
-              className="mb-6 rounded-xl bg-slate-50 font-mono dark:bg-slate-900"
-            />
-            {error && (
-              <Alert severity="error" className="mb-6 rounded-xl">
-                {error}
-              </Alert>
-            )}
-            <Box className="flex justify-between">
-              <Button onClick={handleBack} variant="outlined" className="rounded-xl">
-                Quay lại
-              </Button>
-              <Button
-                onClick={handleNext}
-                disabled={!jsonGrammar.trim()}
-                variant="contained"
-                className="rounded-xl bg-indigo-600 font-bold"
-              >
-                Đã có đủ 2 JSON
-              </Button>
-            </Box>
-          </Box>
-        )}
-
-        {activeStep === 3 && (
-          <Box className="text-center">
-            <Typography variant="h5" fontWeight={800} className="mb-4 dark:text-white">
-              Sẵn sàng tạo đề thi! 🎉
-            </Typography>
-            <Typography className="mb-8 text-slate-500">
-              Bạn đã cung cấp đủ JSON cho Từ vựng và Ngữ pháp. Hệ thống sẽ tự động ghép nối và lưu
-              vào cơ sở dữ liệu.
-            </Typography>
-            {error && (
-              <Alert severity="error" className="mb-6 rounded-xl text-left">
-                {error}
-              </Alert>
-            )}
-            <Box className="flex justify-center gap-4">
-              <Button
-                onClick={handleBack}
-                variant="outlined"
-                disabled={isSubmitting}
-                className="rounded-xl"
-              >
-                Quay lại sửa JSON
-              </Button>
-              <Button
-                onClick={handleSubmit}
-                variant="contained"
-                color="success"
-                disabled={isSubmitting}
-                className="rounded-xl px-8 font-bold shadow-lg"
-              >
-                {isSubmitting ? (
-                  <CircularProgress size={24} color="inherit" className="mr-2" />
-                ) : null}
-                {isSubmitting ? "Đang xử lý..." : "Hợp nhất & Tạo Đề"}
-              </Button>
-            </Box>
-          </Box>
-        )}
-      </Paper>
-    </Container>
+      <section className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+        <button type="button" aria-expanded={manualOpen} onClick={() => setManualOpen((open) => !open)}
+          className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium text-slate-900 dark:text-white">Tự dán JSON từ AI khác</span>
+            <span className="block text-[13px] text-slate-500 dark:text-neutral-400">Sao chép câu lệnh mẫu sang ChatGPT, Gemini… rồi dán kết quả vào đây.</span>
+          </span>
+          <ExpandMoreRoundedIcon className={cn("text-slate-400 transition", manualOpen && "rotate-180")} />
+        </button>
+        {manualOpen ? <ManualImport level={level} /> : null}
+      </section>
+    </SubPage>
   );
 }
 
-function AiExamPanel({
-  job,
-  polling,
-  starting,
-  error,
-  onGenerate,
-  onReset,
-}: {
-  job: Awaited<ReturnType<typeof getExamGeneration>> | undefined;
-  polling: boolean;
-  starting: boolean;
-  error: string | null;
-  onGenerate: () => void;
-  onReset: () => void;
+function AiExamPanel({ level, job, polling, starting, error, onGenerate, onReset }: {
+  level: Level; job: Job | undefined; polling: boolean; starting: boolean; error: string | null;
+  onGenerate: () => void; onReset: () => void;
 }) {
+  const lecturer = useCurrentUser().data?.role === "LECTURER";
+
   if (!polling) {
     return (
-      <Box className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-        {error ? <Alert severity="error" className="w-full rounded-xl text-left">{error}</Alert> : null}
-        <Button
-          variant="contained"
-          size="large"
-          onClick={onGenerate}
-          disabled={starting}
-          className="rounded-xl px-8 font-bold"
-          sx={{ backgroundColor: "var(--brand)", "&:hover": { backgroundColor: "var(--brand-deep)" } }}
-        >
-          {starting ? "Đang bắt đầu…" : "Tạo đề bằng AI"}
-        </Button>
-        <Typography variant="body2" className="text-slate-500">
-          Groq soạn phần Từ vựng và Ngữ pháp・Đọc hiểu, từng 問題 một. Mất khoảng 2–4 phút.
-        </Typography>
-      </Box>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium text-slate-900 dark:text-white">Tạo đề {level} bằng AI</p>
+          <p className="text-[13px] text-slate-500 dark:text-neutral-400">AI soạn phần Từ vựng và Ngữ pháp · Đọc hiểu, mất khoảng 2–4 phút.</p>
+          {error ? <p className="mt-2 text-[14px] text-[#B23A3A]">{error}</p> : null}
+        </div>
+        <button type="button" onClick={onGenerate} disabled={starting} className={cn(primaryButton, "gap-2")}>
+          <AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />
+          {starting ? "Đang bắt đầu…" : "Tạo đề"}
+        </button>
+      </div>
     );
   }
   if (!job || job.state === "RUNNING") {
-    const value = job && job.total ? (job.done / job.total) * 100 : 0;
+    const percent = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
     return (
-      <Box className="w-full max-w-md text-center">
-        <LinearProgress variant={job ? "determinate" : "indeterminate"} value={value} className="mb-3 rounded-full" />
-        <Typography variant="body2" className="text-slate-600">
-          {job ? `${job.step} · ${job.done}/${job.total}` : "Đang bắt đầu…"}
-        </Typography>
-        <Typography variant="caption" className="text-slate-400">
-          Có thể rời trang này: đề vẫn được tạo tiếp trên máy chủ.
-        </Typography>
-      </Box>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3 text-[14px]">
+          <span className="font-medium text-slate-900 dark:text-white">{job ? job.step : "Đang bắt đầu…"}</span>
+          {job ? <span className="text-slate-500">{job.done} / {job.total}</span> : null}
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+          <div className={cn("h-full rounded-full bg-[var(--brand)] transition-all", !job && "w-1/4 animate-pulse")}
+            style={job ? { width: `${Math.max(4, percent)}%` } : undefined} />
+        </div>
+        <p className="text-[13px] text-slate-500 dark:text-neutral-400">Có thể rời trang này: đề vẫn được tạo tiếp trên máy chủ.</p>
+      </div>
     );
   }
   if (job.state === "FAILED") {
     return (
-      <Box className="flex w-full max-w-md flex-col items-center gap-3">
-        <Alert severity="error" className="w-full rounded-xl">{job.error ?? "Không tạo được đề."}</Alert>
-        <Button variant="outlined" onClick={onReset} className="rounded-xl">Thử lại</Button>
-      </Box>
+      <div className="flex flex-wrap items-center gap-4">
+        <p className="min-w-0 flex-1 text-[14px] text-[#B23A3A]">{job.error ?? "Không tạo được đề."}</p>
+        <button type="button" onClick={onReset} className={secondaryButton}>Thử lại</button>
+      </div>
     );
   }
   return (
-    <Box className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-      <Alert severity="success" className="w-full rounded-xl text-left">
-        Đã tạo đề {job.level} gồm {job.questions} câu. Đề đang chờ giảng viên duyệt trước khi học viên thấy.
-      </Alert>
-      <Box className="flex gap-3">
-        {job.examId ? (
-          <WebLink
-            href={`/account/review/${job.examId}`}
-            className="rounded-xl bg-[var(--brand)] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[var(--brand-deep)]"
-          >
-            Xem và duyệt đề
-          </WebLink>
-        ) : null}
-        <Button variant="outlined" onClick={onReset} className="rounded-xl">Tạo đề khác</Button>
-      </Box>
-    </Box>
+    <div className="flex flex-wrap items-center gap-4">
+      <CheckCircleRoundedIcon className="text-[#2F6B45] dark:text-[#9BD3AE]" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium text-slate-900 dark:text-white">Đã tạo đề {job.level} gồm {job.questions} câu</p>
+        <p className="text-[13px] text-slate-500 dark:text-neutral-400">Đề đang chờ giảng viên duyệt.</p>
+      </div>
+      <button type="button" onClick={onReset} className={secondaryButton}>Tạo đề khác</button>
+      {lecturer && job.examId ? <WebLink href={`/account/review/${job.examId}`} className={primaryButton}>Xem và duyệt</WebLink> : null}
+    </div>
+  );
+}
+
+const parts = ["Từ vựng", "Ngữ pháp · Đọc hiểu"] as const;
+
+function ManualImport({ level }: { level: Level }) {
+  const router = useRouter();
+  const [part, setPart] = useState<(typeof parts)[number]>("Từ vựng");
+  const [json, setJson] = useState({ "Từ vựng": "", "Ngữ pháp · Đọc hiểu": "" });
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const prompt = part === "Từ vựng" ? PROMPT_TEMPLATE_VOCAB(level) : PROMPT_TEMPLATE_GRAMMAR(level);
+  const parse = (text: string) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      return undefined;
+    }
+  };
+  const valid = { "Từ vựng": parse(json["Từ vựng"]) !== undefined, "Ngữ pháp · Đọc hiểu": parse(json["Ngữ pháp · Đọc hiểu"]) !== undefined };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Không sao chép được. Hãy chọn và sao chép câu lệnh thủ công.");
+    }
+  };
+  const submit = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await importCommunityExam({
+        level,
+        title: `Đề thi ${level} Full Test do AI tạo`,
+        sections: [parse(json["Từ vựng"]), parse(json["Ngữ pháp · Đọc hiểu"])],
+      });
+      router.push(`/practice/jlpt/exam/${result.examId}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Kết nối tới máy chủ thất bại.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4 border-t border-[var(--app-border)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segments options={parts} value={part} onChange={(next) => { setPart(next); setCopied(false); }} />
+        <span className="flex gap-3 text-[13px]">
+          {parts.map((item) => (
+            <span key={item} className={valid[item] ? "text-[#2F6B45] dark:text-[#9BD3AE]" : "text-slate-400"}>
+              {valid[item] ? "✓" : "○"} {item}
+            </span>
+          ))}
+        </span>
+      </div>
+
+      <div className="rounded-lg border border-[var(--app-border)] bg-slate-50 dark:bg-white/5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] px-3 py-2">
+          <span className="text-[13px] font-medium text-slate-600 dark:text-neutral-300">1. Câu lệnh mẫu cho AI ({level})</span>
+          <button type="button" onClick={() => void copy()}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-semibold text-[var(--brand-deep)] hover:bg-white dark:text-[var(--brand)] dark:hover:bg-white/10">
+            <ContentCopyRoundedIcon sx={{ fontSize: 15 }} />{copied ? "Đã sao chép" : "Sao chép"}
+          </button>
+        </div>
+        <pre className="max-h-40 overflow-auto whitespace-pre-wrap px-3 py-2 text-[12px] leading-5 text-slate-600 dark:text-neutral-300">{prompt}</pre>
+      </div>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-medium text-slate-600 dark:text-neutral-300">2. Dán JSON {part} mà AI trả về</span>
+        <textarea rows={8} spellCheck={false} value={json[part]}
+          onChange={(event) => { setError(null); setJson((current) => ({ ...current, [part]: event.target.value })); }}
+          placeholder={part === "Từ vựng" ? '{ "type": "VOCABULARY", "problems": [...] }' : '{ "type": "GRAMMAR_READING", "problems": [...] }'}
+          className="w-full resize-y rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 font-mono text-[13px] text-slate-900 outline-none focus:border-[var(--brand)] dark:text-white" />
+        {json[part].trim() && !valid[part] ? <span className="text-[13px] text-[#B23A3A]">JSON chưa hợp lệ.</span> : null}
+      </label>
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {error ? <p className="mr-auto text-[14px] text-[#B23A3A]">{error}</p> : null}
+        <button type="button" disabled={!valid["Từ vựng"] || !valid["Ngữ pháp · Đọc hiểu"] || submitting} onClick={() => void submit()} className={primaryButton}>
+          {submitting ? "Đang tạo…" : "Ghép và tạo đề"}
+        </button>
+      </div>
+    </div>
   );
 }
