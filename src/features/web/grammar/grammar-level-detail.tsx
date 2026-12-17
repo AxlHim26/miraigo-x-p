@@ -1,6 +1,9 @@
 "use client";
 
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
+import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
 import VolumeUpOutlinedIcon from "@mui/icons-material/VolumeUpOutlined";
+import { Menu, MenuItem } from "@mui/material";
 import { useLocalSearchParams } from "expo-router";
 import Head from "expo-router/head";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { grammarLevels, grammarPoints } from "@/features/grammar/data/catalog";
 import type { GrammarPoint } from "@/features/grammar/types/catalog";
 import WebLink from "@/features/web/components/web-link";
+import { GrammarPractice, practiceKinds } from "@/features/web/grammar/grammar-practice";
 import { BackLink } from "@/features/web/components/back-link";
 import { useLevelTone, withAlpha } from "@/features/web/kanji/kanji-tones";
 import { cn } from "@/features/web/styles/cn";
@@ -35,6 +39,8 @@ export default function GrammarLevelDetail({ levelId }: { levelId: string }) {
   const [lesson, setLesson] = useState<number | "all">("all");
   const [selectedId, setSelectedId] = useState(() => (points.some((point) => point.id === pointParam) ? pointParam! : points[0]?.id));
   const detailRef = useRef<HTMLElement>(null);
+  const [practicing, setPracticing] = useState(false);
+  const [lessonMenu, setLessonMenu] = useState<HTMLElement | null>(null);
 
   const term = normalize(search.trim());
   const lessons = [...new Set(points.map((point) => point.lesson))].sort((a, b) => a - b);
@@ -46,12 +52,14 @@ export default function GrammarLevelDetail({ levelId }: { levelId: string }) {
   const groups = lessons
     .map((number) => ({ number, items: visible.filter((point) => point.lesson === number) }))
     .filter((group) => group.items.length);
-  const selected = points.find((point) => point.id === selectedId) ?? visible[0];
+  // A filter that hides the selected point moves the selection to the first point it shows.
+  const selected = visible.find((point) => point.id === selectedId) ?? visible[0];
   const position = selected ? visible.findIndex((point) => point.id === selected.id) : -1;
 
   const select = (point: GrammarPoint | undefined) => {
     if (!point) return;
     setSelectedId(point.id);
+    setPracticing(false);
     detailRef.current?.scrollTo({ top: 0 });
     document.getElementById(`gp-${point.id}`)?.scrollIntoView({ block: "nearest" });
   };
@@ -59,7 +67,7 @@ export default function GrammarLevelDetail({ levelId }: { levelId: string }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+      if (practicing || (target && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName))) return;
       if (event.key === "ArrowDown" || event.key === "j") {
         event.preventDefault();
         select(visible[position + 1]);
@@ -106,19 +114,47 @@ export default function GrammarLevelDetail({ levelId }: { levelId: string }) {
               aria-label="Lọc mẫu ngữ pháp"
               className="min-w-0 flex-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 dark:text-white"
             />
-            <select
-              value={lesson}
-              onChange={(event) => setLesson(event.target.value === "all" ? "all" : Number(event.target.value))}
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={lessonMenu ? "true" : undefined}
               aria-label="Lọc theo bài"
-              className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-2 text-[14px] text-slate-900 dark:text-white"
+              onClick={(event) => setLessonMenu(event.currentTarget)}
+              className="flex shrink-0 items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] py-2 pl-3 pr-2 text-[14px] text-slate-900 transition hover:border-slate-400 dark:text-white"
             >
-              <option value="all">Tất cả bài</option>
-              {lessons.map((number) => (
-                <option key={number} value={number}>
-                  Bài {number}
-                </option>
+              {lesson === "all" ? "Tất cả bài" : `Bài ${lesson}`}
+              <ExpandMoreRoundedIcon sx={{ fontSize: 18 }} className="text-slate-400" />
+            </button>
+            <Menu
+              anchorEl={lessonMenu}
+              open={Boolean(lessonMenu)}
+              onClose={() => setLessonMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+              slotProps={{
+                paper: {
+                  className: "app-theme-rose !mt-1 !max-h-[320px] !rounded-xl !border !border-[var(--app-border)] !bg-[var(--app-surface)] !shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)]",
+                },
+              }}
+            >
+              {(["all", ...lessons] as const).map((value) => (
+                <MenuItem
+                  key={value}
+                  selected={lesson === value}
+                  onClick={() => {
+                    setLesson(value);
+                    setPracticing(false);
+                    setLessonMenu(null);
+                  }}
+                  className="!min-w-[160px] !text-[14px] !text-slate-800 dark:!text-neutral-100"
+                >
+                  {value === "all" ? "Tất cả bài" : `Bài ${value}`}
+                  <span className="ml-auto pl-4 text-[12px] tabular-nums text-slate-400">
+                    {value === "all" ? points.length : points.filter((point) => point.lesson === value).length}
+                  </span>
+                </MenuItem>
               ))}
-            </select>
+            </Menu>
           </div>
 
           <div className="mt-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pb-8 lg:pr-2 [scrollbar-width:thin]">
@@ -162,12 +198,33 @@ export default function GrammarLevelDetail({ levelId }: { levelId: string }) {
           ref={detailRef}
           className="lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-[var(--app-border)] lg:pb-8 lg:pl-10 lg:pr-2 [scrollbar-width:thin]"
         >
-          {selected ? (
+          {selected && practicing ? (
+            <GrammarPractice key={selected.id} point={selected} accent={tone.solid} onClose={() => setPracticing(false)} />
+          ) : selected ? (
             <>
-              <p className="text-[13px] text-slate-400">
-                Bài {selected.lesson}
-                {position >= 0 ? ` · ${position + 1} / ${visible.length}` : ""}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[13px] text-slate-400">
+                  Bài {selected.lesson}
+                  {position >= 0 ? ` · ${position + 1} / ${visible.length}` : ""}
+                </p>
+                {practiceKinds(selected).length ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPracticing(true);
+                      detailRef.current?.scrollTo({ top: 0 });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] font-semibold text-white transition hover:opacity-90"
+                    style={{ backgroundColor: tone.solid }}
+                  >
+                    <FitnessCenterRoundedIcon sx={{ fontSize: 17 }} />
+                    Luyện tập
+                    <span className="tabular-nums opacity-80">
+                      {practiceKinds(selected).reduce((sum, item) => sum + item.count, 0)} câu
+                    </span>
+                  </button>
+                ) : null}
+              </div>
               <h2 lang="ja" className={`${jp} mt-2 text-[34px] font-bold leading-tight text-slate-950 dark:text-white`}>
                 {selected.title}
               </h2>
