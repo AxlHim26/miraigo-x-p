@@ -114,7 +114,6 @@ function session(attempt: DemoAttempt, exam: JlptExamDetail): JlptStartAttemptRe
 export function jlptRequest(state: DemoJlptState, path: string[], params: URLSearchParams, method: string, body: unknown) {
   const [resource, id, child, segment, action] = path;
   if (resource === 'practice') return questions(params.get('level') ?? 'N5', params.get('sectionType') ?? 'LANGUAGE_KNOWLEDGE');
-  if (resource === 'placement') return 'N5';
   if (resource === 'exams' && !id) return demoExams.map(({ sections: _sections, ...exam }) => exam);
   if (resource === 'exams') {
     const exam = lookupExam(Number(id));

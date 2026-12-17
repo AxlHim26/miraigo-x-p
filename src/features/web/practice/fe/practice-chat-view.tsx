@@ -22,7 +22,7 @@ import { learnerStateStorage } from "@/integrations/api/learner-state";
 import AgentSettings from "./agent-settings";
 import ChatComposer from "./chat-composer";
 import ChatEmptyState from "./chat-empty-state";
-import ChatMessageList from "./chat-message-list";
+import ChatMessageList, { renderAssistantContent } from "./chat-message-list";
 import ChatScenarioList from "./chat-scenario-list";
 import ConversationList from "./conversation-list";
 import { samplePrompts } from "./sample-prompts";
@@ -32,6 +32,7 @@ import type { AgentSettings as AgentSettingsType } from "./agent";
 import type { Conversation, ConversationMessage } from "./practice";
 import { detectEmotionTag } from "./emotion-tag";
 import { getPreferredJapaneseFemaleVoice } from "./voice-picker";
+import { hasOpenFurigana, speakableText } from "./furigana";
 
 // Conversations follow the learner across devices through /api/v1/me/state; the browser copy is the fallback.
 const chatState = learnerStateStorage("ai-chat-conversations");
@@ -305,7 +306,7 @@ export default function PracticeChatView() {
       if (!text.trim() || !callActiveRef.current) {
         return;
       }
-      speechQueueRef.current.push(text);
+      speechQueueRef.current.push(speakableText(text));
       speakNext(settings);
     },
     [speakNext],
@@ -548,7 +549,8 @@ export default function PracticeChatView() {
             fullAssistantMessage += chunk;
             speechBufferRef.current += chunk;
             setLastAssistantUtterance((prev) => `${prev}${chunk}`);
-            if (/[。！？\n]/.test(chunk) || speechBufferRef.current.length > 12) {
+            const ready = /[。！？\n]/.test(chunk) || speechBufferRef.current.length > 12;
+            if (ready && !hasOpenFurigana(speechBufferRef.current)) {
               const toSpeak = speechBufferRef.current.trim();
               if (toSpeak) {
                 enqueueSpeech(toSpeak, settings);
@@ -928,7 +930,7 @@ export default function PracticeChatView() {
                     <p>
                       AI:{" "}
                       <span className="text-slate-700 dark:text-[var(--app-fg)]">
-                        {lastAssistantUtterance || "…"}
+                        {lastAssistantUtterance ? renderAssistantContent(lastAssistantUtterance) : "…"}
                       </span>
                     </p>
                     <p>

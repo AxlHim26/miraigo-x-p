@@ -95,6 +95,9 @@
   --app-primary: #d98589;
   --app-primary-hover: #eaa7aa;
   --app-primary-soft: rgba(201, 104, 108, 0.16);
+  --app-active-bg: rgba(201, 104, 108, 0.18);
+  --app-active-fg: #f2c4c6;
+  --app-active-border: rgba(217, 133, 137, 0.35);
   --app-chat-user-bg: #8e3b40;
 }
 

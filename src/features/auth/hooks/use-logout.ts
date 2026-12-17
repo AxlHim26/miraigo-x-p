@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { env } from '@/core/config/env';
 import { logout } from '@/features/auth/services/auth-service';
 import { authStorage } from '@/integrations/auth/auth-storage';
+import { pauseAutoLogin } from '@/integrations/auth/local-session';
 
 export function useLogout() {
   const [logoutPending, setLogoutPending] = useState(false);
@@ -14,6 +15,7 @@ export function useLogout() {
   const handleLogout = async () => {
     if (logoutPending) return;
     setLogoutPending(true);
+    pauseAutoLogin();
     try {
       await logout();
     } catch {

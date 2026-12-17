@@ -1,1 +1,1 @@
-export { ProfileHome as default } from '@/features/auth/profile/profile-study-screens';
+export { default } from '@/features/web/account/account-page';

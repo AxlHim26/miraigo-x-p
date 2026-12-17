@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { useCanCreateExams, useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { getJlptHistory } from "@/features/practice/services/jlpt-service";
 import WebLink from "@/features/web/components/web-link";
 import { useLevelTone, withAlpha } from "@/features/web/kanji/kanji-tones";
@@ -42,6 +43,8 @@ export default function JlptDashboard() {
     queryKey: ["jlpt-history"],
     queryFn: ({ signal }) => getJlptHistory(signal),
   });
+  const canCreate = useCanCreateExams();
+  const canReview = useCurrentUser().data?.role === "LECTURER";
 
   return (
     <div className="mg-reset mx-auto flex w-full max-w-[1100px] flex-col pb-12">
@@ -51,15 +54,19 @@ export default function JlptDashboard() {
           <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Đề theo cấu trúc thi thật, chấm theo thang 180.</p>
         </div>
         <div className="flex items-center gap-2 text-[14px] font-semibold">
-          <WebLink
-            href="/practice/jlpt/create-exam"
-            className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-2.5 text-slate-700 transition hover:border-[var(--brand-border)] dark:text-neutral-200"
-          >
-            Tạo đề
-          </WebLink>
-          <WebLink href="/practice/jlpt/placement/quiz" className="rounded-lg bg-[var(--brand)] px-4 py-2.5 text-white transition hover:bg-[var(--brand-deep)]">
-            Kiểm tra xếp lớp
-          </WebLink>
+          {canCreate ? (
+            <WebLink
+              href="/practice/jlpt/create-exam"
+              className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-2.5 text-slate-700 transition hover:border-[var(--brand-border)] dark:text-neutral-200"
+            >
+              Tạo đề
+            </WebLink>
+          ) : null}
+          {canReview ? (
+            <WebLink href="/account/review" className="rounded-lg bg-[var(--brand)] px-4 py-2.5 text-white transition hover:bg-[var(--brand-deep)]">
+              Duyệt đề
+            </WebLink>
+          ) : null}
         </div>
       </div>
 

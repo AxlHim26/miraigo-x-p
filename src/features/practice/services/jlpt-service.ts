@@ -61,14 +61,9 @@ export const getJlptHistory = async (signal?: AbortSignal) =>
 export async function getJlptQuestions(level: string, sectionType: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ level, sectionType, limit: '10' });
   const response = await api.get<ApiEnvelope<unknown>>(`/api/v1/jlpt/practice?${query}`, { signal });
-  const questions = JlptPracticeQuestionResponseSchema.array().parse(response.data);
-  return level === 'PLACEMENT' ? questions.filter((item) => item.options.length > 0 && item.correctOptionKey) : questions;
+  return JlptPracticeQuestionResponseSchema.array().parse(response.data);
 }
 
-export async function evaluatePlacement(answers: JlptAttemptAnswer[]) {
-  const response = await api.post<ApiEnvelope<unknown>>('/api/v1/jlpt/placement', { answers });
-  return z.enum(['N5', 'N4', 'N3', 'N2', 'N1']).parse(response.data);
-}
 
 export async function importCommunityExam(data: { level: string; title: string; sections: unknown[] }) {
   const response = await api.post<ApiEnvelope<{ examId: number }>>('/api/v1/jlpt/community-exams/import', data);

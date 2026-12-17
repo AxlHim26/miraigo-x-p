@@ -1,3 +1,4 @@
+import { env } from '@/core/config/env';
 import { useQuery } from '@tanstack/react-query';
 
 import { getCourseTree, type Course } from '@/features/courses/services/course-service';
@@ -28,7 +29,7 @@ export function useCourseTreeData() {
   });
 
   // TEMPORARY: show preview courses while the server has none (see course-mock.ts).
-  const isMock = !isLoading && !isError && (data?.length ?? 0) === 0;
+  const isMock = env.demoMode && !isLoading && !isError && (data?.length ?? 0) === 0;
   return {
     courses: isMock ? MOCK_TREE : (data ?? []),
     isMock,

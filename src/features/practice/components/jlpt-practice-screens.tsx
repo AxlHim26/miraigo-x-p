@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -8,7 +8,7 @@ import { JlptAudio } from '@/features/practice/components/jlpt-audio';
 import { OptionRow, PassageBlock, QuestionStem } from '@/features/practice/components/jlpt-exam-parts';
 import { JlptButton, JlptScreen, JlptScroll, ListCard, LoadState, PageTitle, ScreenBar, Txt } from '@/features/practice/components/jlpt-ui';
 import { RubyText } from '@/features/practice/components/ruby-text';
-import { evaluatePlacement, getJlptQuestions, getPublishedExams } from '@/features/practice/services/jlpt-service';
+import { getJlptQuestions, getPublishedExams } from '@/features/practice/services/jlpt-service';
 import { useJlptTheme } from '@/features/practice/theme/jlpt-theme';
 import type { JlptPracticeQuestion } from '@/features/practice/types/jlpt-schema';
 
@@ -78,10 +78,9 @@ export function JlptMockScreen() {
 
 export function JlptQuizScreen() {
   const params = useLocalSearchParams<{ level: string; type?: string }>();
-  const placement = params.level.toLowerCase() === 'placement';
-  const level = placement ? 'PLACEMENT' : parseLevel(params.level);
+  const level = parseLevel(params.level);
   const topic = topics.find((item) => item.id === params.type);
-  const type = placement ? 'ASSESSMENT' : topic?.id;
+  const type = topic?.id;
   const valid = !!level && !!type;
   const query = useQuery({
     queryKey: ['jlpt', 'practice', level, type],
@@ -92,22 +91,21 @@ export function JlptQuizScreen() {
   });
   return (
     <JlptScreen>
-      <ScreenBar onBack={() => router.replace(level && !placement ? levelHref(level) : '/practice')} backLabel={placement ? 'Luyện tập' : (level ?? 'Luyện tập')} />
+      <ScreenBar onBack={() => router.replace(level ? levelHref(level) : '/practice')} backLabel={level ?? 'Luyện tập'} />
       <JlptScroll>
-        <PageTitle kicker={placement ? 'XẾP LỚP' : `${level ?? 'JLPT'} · LUYỆN TẬP`} title={placement ? 'Kiểm tra xếp lớp' : (topic?.label ?? 'Luyện tập')} />
+        <PageTitle kicker={`${level ?? 'JLPT'} · LUYỆN TẬP`} title={topic?.label ?? 'Luyện tập'} />
         <LoadState pending={valid && query.isFetching} error={query.error} missing={!valid} retry={() => void query.refetch()} />
         {query.data?.length === 0 && <Txt color="soft">Chưa có câu hỏi cho nội dung này.</Txt>}
         {!query.isFetching && !!query.data?.length && (
-          <Quiz key={query.dataUpdatedAt} questions={query.data} placement={placement} onRestart={() => void query.refetch()} />
+          <Quiz key={query.dataUpdatedAt} questions={query.data} onRestart={() => void query.refetch()} />
         )}
       </JlptScroll>
     </JlptScreen>
   );
 }
 
-function Quiz({ questions, placement, onRestart }: {
+function Quiz({ questions, onRestart }: {
   questions: JlptPracticeQuestion[];
-  placement: boolean;
   onRestart: () => void;
 }) {
   const t = useJlptTheme();
@@ -115,7 +113,6 @@ function Quiz({ questions, placement, onRestart }: {
   const [index, setIndex] = useState(0);
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
-  const assessment = useMutation({ mutationFn: evaluatePlacement, onSuccess: () => setFinished(true) });
   const question = questions[index];
   const selected = answers[question.id];
   const correctKey = question.correctOptionKey?.trim().toUpperCase();
@@ -127,9 +124,9 @@ function Quiz({ questions, placement, onRestart }: {
     const count = scored.filter((item) => answers[item.id]?.toUpperCase() === item.correctOptionKey?.trim().toUpperCase()).length;
     return (
       <View style={styles.result}>
-        <Txt size={12} weight="700" color="accent" style={styles.caps}>{placement ? 'CẤP ĐỘ ĐỀ XUẤT' : 'KẾT QUẢ'}</Txt>
-        <Txt size={placement ? 48 : 56} weight="800" style={styles.big}>{placement ? assessment.data : `${count}/${scored.length}`}</Txt>
-        {!placement && <Txt color="soft">câu đúng</Txt>}
+        <Txt size={12} weight="700" color="accent" style={styles.caps}>KẾT QUẢ</Txt>
+        <Txt size={56} weight="800" style={styles.big}>{`${count}/${scored.length}`}</Txt>
+        <Txt color="soft">câu đúng</Txt>
         <JlptButton solid label="Luyện với bộ câu hỏi mới" onPress={onRestart} />
       </View>
     );
@@ -141,12 +138,7 @@ function Quiz({ questions, placement, onRestart }: {
       setChecked(false);
       return;
     }
-    if (placement) {
-      const submission = questions.map((item) => ({ questionId: item.id, selectedOptionKey: answers[item.id] }));
-      if (submission.every((answer) => typeof answer.selectedOptionKey === 'string')) assessment.mutate(submission);
-    } else {
-      setFinished(true);
-    }
+    setFinished(true);
   }
 
   return (
@@ -158,7 +150,7 @@ function Quiz({ questions, placement, onRestart }: {
       <View style={styles.options}>
         {question.options.map((option, optionIndex) => (
           <OptionRow key={option.key} optionKey={option.key} index={optionIndex} text={option.text} selected={selected === option.key}
-            disabled={checked || assessment.isPending} onPress={() => setAnswers((old) => ({ ...old, [question.id]: option.key }))} />
+            disabled={checked} onPress={() => setAnswers((old) => ({ ...old, [question.id]: option.key }))} />
         ))}
       </View>
       {checked && (
@@ -169,11 +161,10 @@ function Quiz({ questions, placement, onRestart }: {
           {question.explanation ? <RubyText text={question.explanation} style={styles.explain} /> : null}
         </View>
       )}
-      {assessment.isError && <Txt color="bad" accessibilityLiveRegion="polite">Chưa chấm được bài xếp lớp. Hãy thử lại.</Txt>}
-      {!placement && !checked && question.options.length > 0
+      {!checked && question.options.length > 0
         ? <JlptButton solid label="Kiểm tra đáp án" disabled={!selected} onPress={() => setChecked(true)} />
         : <JlptButton solid label={last ? 'Xem kết quả' : 'Câu tiếp theo'}
-          disabled={assessment.isPending || (question.options.length > 0 && !selected)} onPress={next} />}
+          disabled={question.options.length > 0 && !selected} onPress={next} />}
     </View>
   );
 }

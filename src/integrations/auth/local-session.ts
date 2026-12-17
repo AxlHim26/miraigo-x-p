@@ -5,8 +5,31 @@ import { ApiError } from '@/shared/utils/api-error';
 
 let pendingSession: Promise<string> | null = null;
 
+// Signing out stops the local automatic login, or the next request would sign the user straight back in.
+// Web keeps this across reloads; native keeps it until the app restarts.
+const PAUSE_KEY = 'miraigo.auto-login-paused';
+let paused = (() => {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(PAUSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+/** Whether a missing session is replaced by the local development account. */
+export const autoLoginActive = () => env.autoLogin && !paused;
+
+export function pauseAutoLogin() {
+  paused = true;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(PAUSE_KEY, '1');
+  } catch {
+    // Storage may be unavailable (private mode); the in-memory flag still holds for this visit.
+  }
+}
+
 export function createLocalSession(): Promise<string> {
-  if (!env.autoLogin) return Promise.reject(new Error('Local automatic login is disabled'));
+  if (!autoLoginActive()) return Promise.reject(new Error('Local automatic login is disabled'));
   if (!pendingSession) {
     pendingSession = (async () => {
       const response = await fetch(`${env.apiBaseUrl.replace(/\/$/, '')}/api/v1/auth/local-session`, {
