@@ -33,7 +33,8 @@ export async function registerAccount(input: {
   email: string;
   password: string;
 }) {
-  const response = await api.post<ApiEnvelope<EmailVerificationStatus>>('/api/v1/auth/register', input);
+  // The account is signed in straight away; there is no email confirmation step.
+  const response = await api.post<ApiEnvelope<AuthToken>>('/api/v1/auth/register', input);
   return response.data;
 }
 

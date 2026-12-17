@@ -21,8 +21,8 @@ import { useShallow } from "zustand/react/shallow";
 
 import { createAppTheme, roseAccent } from "@/features/web/theme/create-theme";
 import { registerAccount } from "@/features/web/auth/auth-api";
-import { savePendingVerification } from "@/features/web/auth/pending-verification";
-import { createAuthRoute, createAuthRouteWithParams } from "@/features/web/auth/redirect";
+import { authStorage } from "@/integrations/auth/auth-storage";
+import { createAuthRoute, resolveRedirectTarget } from "@/features/web/auth/redirect";
 import { ApiError } from "@/shared/utils/api-error";
 import BrandLogo from "@/features/web/components/brand-logo";
 import { useThemeStore } from "@/features/web/theme/theme-store";
@@ -91,14 +91,9 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
 
   const mutation = useMutation({
     mutationFn: registerAccount,
-    onSuccess: (data) => {
-      savePendingVerification(data.email, redirectParam);
-      router.replace(
-        createAuthRouteWithParams("/register/check-email", redirectParam, {
-          email: data.email,
-          expires: data.expiresInMinutes,
-        }),
-      );
+    onSuccess: async (data) => {
+      await authStorage.setAccessToken(data.token);
+      router.replace(resolveRedirectTarget(redirectParam));
     },
   });
 

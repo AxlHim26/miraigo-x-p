@@ -38,12 +38,12 @@ export async function demoResponse(path: string, options: ApiRequestOptions) {
       break;
     case 'auth':
       if (parts[0] === 'logout') data = null;
-      if (parts[0] === 'authenticate') data = { token: 'mirai-demo-session' };
+      if (parts[0] === 'authenticate' || parts[0] === 'register') data = { token: 'mirai-demo-session' };
       if (parts.join('/') === 'verification/confirm') {
         if ((options.body as { token: string }).token !== 'MIRAIGO') throw new ApiError('Mã xác minh demo không đúng.', 400);
         data = { token: 'mirai-demo-session' };
       }
-      if (parts[0] === 'register' || parts.join('/') === 'verification/resend') {
+      if (parts.join('/') === 'verification/resend') {
         data = { email: (options.body as { email: string }).email, expiresInMinutes: 30 };
       }
       break;
