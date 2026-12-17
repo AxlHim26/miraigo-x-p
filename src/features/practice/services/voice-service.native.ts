@@ -3,6 +3,7 @@ import { fetch } from 'expo/fetch';
 import { z } from 'zod';
 
 import { env } from '@/core/config/env';
+import { failoverFetch } from '@/core/network/failover';
 import type { PronunciationResult } from '@/integrations/ai/ai-client';
 import { getAiClient } from '@/integrations/ai/app-client';
 import { describeVoiceError } from '@/features/practice/services/voice-errors';
@@ -54,7 +55,7 @@ async function identifyLanguage(uri: string, signal: AbortSignal) {
   try {
     const body = new FormData();
     body.append('audio', new File(uri));
-    const response = await fetch(new URL('/predict', origin), { method: 'POST', body, signal: controller.signal });
+    const response = await failoverFetch(new URL('/predict', origin).href, { method: 'POST', body, signal: controller.signal }, fetch);
     if (!response.ok) return null;
     const { language, confidence } = prediction.parse(await response.json());
     return { language, confidence };

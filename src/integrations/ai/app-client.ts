@@ -1,4 +1,5 @@
 import { env, getServiceOrigin } from '@/core/config/env';
+import { failoverFetch } from '@/core/network/failover';
 import { api } from '@/integrations/api/api-client';
 import { authStorage } from '@/integrations/auth/auth-storage';
 
@@ -22,7 +23,8 @@ export const getAiClient = async (): Promise<AiClient | null> => {
   const { fetch: expoFetch } = await import('expo/fetch');
   appClient = createAiClient({
     baseUrl: origin,
-    fetch: expoFetch as unknown as typeof fetch,
+    fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
+      failoverFetch(String(input), init, expoFetch as unknown as typeof fetch)) as typeof fetch,
     getAccessToken: authStorage.getAccessToken,
     // Any backend call goes through the shared single-flight 401 -> refresh logic, which rotates the
     // stored access token; read it back afterwards. A dead session clears the token -> null.
