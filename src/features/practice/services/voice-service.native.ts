@@ -6,13 +6,15 @@ import { env } from '@/core/config/env';
 import type { PronunciationResult } from '@/integrations/ai/ai-client';
 import { getAiClient } from '@/integrations/ai/app-client';
 import { describeVoiceError } from '@/features/practice/services/voice-errors';
-import { getVoiceOrigin } from '@/features/practice/services/voice-origin';
+import { getLanguageIdOrigin, getVoiceOrigin } from '@/features/practice/services/voice-origin';
 
 const prediction = z.object({ language: z.string(), confidence: z.number(), transcript: z.string() });
 export type VoicePrediction = {
   language: string;
-  /** Only the legacy voice service reports a confidence. */
+  /** Reported by the self-trained language identifier (and by the legacy voice service). */
   confidence?: number;
+  /** True when `language` was identified by the self-trained ECAPA-TDNN model. */
+  identifiedByModel?: boolean;
   transcript: string;
   /** Present when the AI platform scored the recording against a reference sentence. */
   pronunciation?: PronunciationResult;
@@ -36,6 +38,34 @@ async function submitAudio(path: '/predict' | '/predict-stream', uri: string, si
   return response;
 }
 
+const LANGUAGE_ID_TIMEOUT_MS = 8000;
+
+/**
+ * Asks the self-trained ECAPA-TDNN model which language was spoken. Best effort: any failure (service
+ * stopped, timeout, bad reply) resolves to null so it can never hold up or break the pronunciation score.
+ */
+async function identifyLanguage(uri: string, signal: AbortSignal) {
+  const origin = getLanguageIdOrigin();
+  if (!origin) return null;
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, LANGUAGE_ID_TIMEOUT_MS);
+  signal.addEventListener('abort', stop);
+  try {
+    const body = new FormData();
+    body.append('audio', new File(uri));
+    const response = await fetch(new URL('/predict', origin), { method: 'POST', body, signal: controller.signal });
+    if (!response.ok) return null;
+    const { language, confidence } = prediction.parse(await response.json());
+    return { language, confidence };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+
 export async function predictSpeech(
   uri: string,
   signal: AbortSignal,
@@ -46,12 +76,27 @@ export async function predictSpeech(
   const ai = await getAiClient();
   if (ai) {
     const file = toAiFile(uri);
+    // The platform scores and transcribes; the self-trained model only labels the language, in parallel.
+    const identified = identifyLanguage(uri, signal);
     if (referenceText) {
       const pronunciation = await ai.evaluatePronunciation(file, referenceText, { signal });
-      return { language: 'ja', transcript: pronunciation.recognizedText, pronunciation };
+      const lid = await identified;
+      return {
+        language: lid?.language ?? 'ja',
+        confidence: lid?.confidence,
+        identifiedByModel: !!lid,
+        transcript: pronunciation.recognizedText,
+        pronunciation,
+      };
     }
     const result = await ai.transcribe(file, { signal });
-    return { language: result.language ?? 'ja', transcript: result.text };
+    const lid = await identified;
+    return {
+      language: lid?.language ?? result.language ?? 'ja',
+      confidence: lid?.confidence,
+      identifiedByModel: !!lid,
+      transcript: result.text,
+    };
   }
   return prediction.parse(await (await submitAudio('/predict', uri, signal)).json());
 }
