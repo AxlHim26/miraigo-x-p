@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "my-app",
+    "name": "MiraiGo",
     "slug": "my-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.miraigo.app"
     },
     "web": {
       "output": "server",
@@ -27,7 +28,9 @@
       [
         "expo-router",
         {
-          "asyncRoutes": { "web": false }
+          "asyncRoutes": {
+            "web": false
+          }
         }
       ],
       [

@@ -119,7 +119,7 @@ export default function ReadAloudScreen() {
           onChangeText={setText}
           maxLength={maxChars}
           placeholder="日本語の文章をここに貼り付けてください"
-          placeholderTextColor={palette.dark ? '#94A3B8' : '#64748B'}
+          placeholderTextColor={palette.dark ? '#B9A28D' : '#8A7366'}
           style={[styles.input, { color: palette.text }]}
           textAlignVertical="top"
         />
@@ -279,10 +279,10 @@ function CloneRecorder({ full, onCreated }: { full: boolean; onCreated: (voice: 
           {clip && !recording && (
             <>
               <TextInput value={name} onChangeText={setName} placeholder="Tên giọng" maxLength={40}
-                placeholderTextColor={palette.dark ? '#94A3B8' : '#64748B'} style={field} />
+                placeholderTextColor={palette.dark ? '#B9A28D' : '#8A7366'} style={field} />
               <TextInput value={referenceText} onChangeText={setReferenceText} multiline
                 placeholder="Nội dung bạn đã nói (không bắt buộc, để trống sẽ tự nhận dạng)"
-                placeholderTextColor={palette.dark ? '#94A3B8' : '#64748B'} style={field} />
+                placeholderTextColor={palette.dark ? '#B9A28D' : '#8A7366'} style={field} />
               <View style={styles.consent}>
                 <Switch value={consent} onValueChange={setConsent} />
                 <ThemedText type="small" style={styles.consentText}>Tôi xác nhận đây là giọng của tôi hoặc tôi được phép dùng.</ThemedText>

@@ -36,7 +36,7 @@ export function SpeakingHome() {
   const recent = speakingLessons.find((lesson) => lesson.id === latest?.lessonId);
   return (
     <StudyScreen title="Luyện nói" hint={profile.data.displayName ? 'こんにちは、' + profile.data.displayName : 'こんにちは'} largeTitle>
-      <StudyCover title={level} subtitle="Tiến độ luyện nói" fraction={(ready || !!latest) && current.length ? completed / current.length : undefined} onPress={() => router.push(library)} />
+      <StudyCover motif="speaking" title={level} subtitle="Tiến độ luyện nói" fraction={(ready || !!latest) && current.length ? completed / current.length : undefined} onPress={() => router.push(library)} />
       {recent && latest && (
         <SpeakingRow lesson={recent} subtitle={`Kết quả gần nhất · ${speakingScore(latest)} điểm`}
           open={() => router.push(speakingLessonHref(recent, latest.id))} />

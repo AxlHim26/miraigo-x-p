@@ -80,7 +80,7 @@ export function StudyScreen({ title, hint, subtitle, titleAccessory, back, onBac
   );
 }
 
-export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42, iconColor }: {
+export function StudyIconButton({ icon, label, onPress, selected, primary, disabled, size = 42, iconColor, tint }: {
   icon: StudySymbol;
   label: string;
   onPress: () => void;
@@ -89,8 +89,11 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
   disabled?: boolean;
   size?: number;
   iconColor?: string;
+  /** Fill the button with one of the pastel accents, for answer buttons like "remembered" and "again". */
+  tint?: 'pink' | 'sage' | 'sky' | 'peach';
 }) {
   const colors = useStudyColors();
+  const tinted = tint ? { pink: colors.pink, sage: colors.sage, sky: colors.skyBlue, peach: colors.peach }[tint] : undefined;
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,13 +105,12 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
         styles.iconButton,
         {
           width: size, height: size, borderRadius: size / 2,
-          backgroundColor: primary ? colors.primary : selected ? colors.iconFill : colors.surface,
-          backgroundImage: primary && colors.primaryGradient ? colors.primaryGradient : undefined,
-          borderColor: primary ? colors.primary : colors.border,
+          backgroundColor: tinted ?? (primary ? colors.sage : selected ? colors.peach : colors.surface),
+          boxShadow: tinted || primary || selected ? undefined : `0px 3px 8px ${colors.shadow}`,
           opacity: pressed || disabled ? 0.55 : 1,
         },
       ]}>
-      <StudyIcon name={icon} color={iconColor ?? (primary ? '#FFFFFF' : colors.icon)} size={primary ? 25 : 19} />
+      <StudyIcon name={icon} color={iconColor ?? (tinted || primary || selected ? colors.title : colors.icon)} size={primary ? 25 : 19} />
     </Pressable>
   );
 }
@@ -116,7 +118,7 @@ export function StudyIconButton({ icon, label, onPress, selected, primary, disab
 export function StudyPanel({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const colors = useStudyColors();
   return (
-    <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0px 3px 10px ${colors.shadow}` }, style]}>
+    <View style={[styles.panel, { backgroundColor: colors.surface, boxShadow: `0px 6px 18px ${colors.shadow}` }, style]}>
       {children}
     </View>
   );
@@ -147,12 +149,11 @@ export function StudyPills<T extends string>({ options, current, onSelect }: {
           <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected }}
             onPress={() => onSelect(option)}
             style={({ pressed }) => [styles.pill, {
-              backgroundColor: selected ? colors.activePill : colors.surface,
-              backgroundImage: selected && colors.primaryGradient ? colors.primaryGradient : undefined,
+              backgroundColor: selected ? colors.peach : colors.surface,
               opacity: pressed ? 0.72 : 1,
-              borderColor: selected && colors === studyColors.light ? colors.activePill : colors.border,
+              boxShadow: selected ? undefined : `0px 2px 6px ${colors.shadow}`,
             }]}>
-            <Text style={[styles.pillText, { color: selected ? '#FFFFFF' : colors.text }]}>{option}</Text>
+            <Text style={[styles.pillText, { color: selected ? colors.title : colors.text }]}>{option}</Text>
           </Pressable>
         );
       })}
@@ -169,16 +170,18 @@ export function StudyActionButton({ label, onPress, secondary = false, disabled 
   tone?: 'blue' | 'ink';
 }) {
   const colors = useStudyColors();
-  const fill = secondary ? colors.iconFill : tone === 'ink' && colors === studyColors.light ? '#363B43' : colors.primary;
+  const light = colors === studyColors.light;
+  const ink = tone === 'ink';
+  const fill = secondary ? colors.peach : ink ? (light ? '#4A3329' : colors.primary) : colors.sage;
+  const textColor = secondary || !ink ? colors.title : '#FFFFFF';
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.action, {
         backgroundColor: fill,
-        backgroundImage: !secondary && colors.primaryGradient ? colors.primaryGradient : undefined,
         opacity: pressed || disabled ? 0.5 : 1,
       }]}>
-      {icon && <StudyIcon name={icon} color={secondary ? colors.icon : '#FFFFFF'} size={17} />}
-      <Text style={[styles.actionLabel, { color: secondary ? colors.blue : '#FFFFFF' }]}>{label}</Text>
+      {icon && <StudyIcon name={icon} color={textColor} size={17} />}
+      <Text style={[styles.actionLabel, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }

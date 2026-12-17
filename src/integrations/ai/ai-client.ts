@@ -13,6 +13,7 @@
  * Uploads: on native, pass `{ uri, name, type }` from expo-audio / expo-document-picker; on
  * web, pass a `Blob` or `File`.
  */
+import { reachableUrl } from '@/core/network/failover';
 import { z } from 'zod';
 
 export type AiFile = Blob | { uri: string; name: string; type: string };
@@ -312,7 +313,7 @@ export const createAiClient = ({
       request('/api/v1/tts/synthesize', json('POST', input), ttsSynthesisSchema, options.signal, TTS_TIMEOUT_MS),
     /** An audio source `expo-audio` can play: the generated file is private, so the request carries the token. */
     ttsAudioSource: async (audioPath: string) => ({
-      uri: `${root}${audioPath}`,
+      uri: reachableUrl(`${root}${audioPath}`),
       headers: { Authorization: `Bearer ${(await getAccessToken()) ?? ''}` },
     }),
     youtubeChannels: (options: { signal?: AbortSignal } = {}) =>

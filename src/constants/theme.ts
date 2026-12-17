@@ -11,11 +11,11 @@ import { studyColors } from '@/constants/study-colors';
 
 export const Colors = {
   light: {
-    text: '#0F172A',
-    background: '#F8FAFC',
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E8F2FF',
-    textSecondary: '#63738A',
+    text: studyColors.light.text,
+    background: studyColors.light.background,
+    backgroundElement: studyColors.light.surface,
+    backgroundSelected: studyColors.light.iconFill,
+    textSecondary: studyColors.light.secondary,
   },
   dark: {
     text: studyColors.dark.text,

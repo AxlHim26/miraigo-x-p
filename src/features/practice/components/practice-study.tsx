@@ -56,7 +56,7 @@ export function PracticeStudyHome() {
   const completed = points.filter((point) => state.entries[point.id]?.lastGrade !== undefined).length;
   return (
     <StudyScreen title="Luyện tập" hint="日本語の練習" largeTitle>
-      <StudyCover title={level} subtitle="Tiến độ luyện tập ngữ pháp"
+      <StudyCover plain title={level} subtitle="Tiến độ luyện tập ngữ pháp"
         fraction={ready && points.length ? completed / points.length : undefined} onPress={() => router.push(drill(level))} />
       <StudyPills options={levels} current={level} onSelect={setLevel} />
       <View style={row}>

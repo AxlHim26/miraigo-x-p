@@ -33,7 +33,7 @@ export function SubtitleSearch({ lines, onPick, onClose }: {
             value={query}
             onChangeText={setQuery}
             placeholder="Tìm tiếng Nhật hoặc tiếng Việt"
-            placeholderTextColor={palette.dark ? '#8B8F99' : '#7A8294'}
+            placeholderTextColor={palette.dark ? '#B9A28D' : '#8A7366'}
             accessibilityLabel="Từ cần tìm trong phụ đề"
             style={[styles.input, { color: palette.text, borderColor: palette.border }]}
           />

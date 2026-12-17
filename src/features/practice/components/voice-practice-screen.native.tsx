@@ -26,6 +26,9 @@ const titles = {
 } as const;
 type VoiceMode = keyof typeof titles;
 
+const languageNames: Record<string, string> = { ja: 'Tiếng Nhật', vi: 'Tiếng Việt', en: 'Tiếng Anh', ko: 'Tiếng Hàn', zh: 'Tiếng Trung' };
+const languageLabel = (code: string) => languageNames[code] ?? code;
+
 export default function VoicePracticeScreen() {
   const { mode } = useLocalSearchParams<{ mode: string }>();
   const selected = (Object.keys(titles) as VoiceMode[]).find((key) => key === mode);
@@ -51,6 +54,7 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<VoicePrediction | null>(null);
+  const attempts = useRef(0);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const active = useRef(false);
@@ -160,9 +164,16 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
         if (active.current) setTranscript(text);
         return;
       }
-      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese);
+      const attempt = ++attempts.current;
+      // The language label may arrive before or after the score; keep it until the score is shown.
+      let identified: { language: string; confidence: number } | null = null;
+      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese, (lid) => {
+        identified = lid;
+        if (!active.current || attempts.current !== attempt) return;
+        setResult((current) => (current ? { ...current, ...lid, identifiedByModel: true } : current));
+      });
       if (!active.current) return;
-      setResult(response);
+      setResult(identified ? { ...response, ...(identified as object), identifiedByModel: true } : response);
     } finally {
       request.current = null;
       clearTimeout(timeout);
@@ -200,7 +211,11 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
       </LearnerPanel>
       {result && (
         <LearnerPanel>
-          <ThemedText type="smallBold">Ngôn ngữ nhận diện: {result.language}</ThemedText>
+          <ThemedText type="smallBold">Ngôn ngữ nhận diện: {languageLabel(result.language)}{result.identifiedByModel && result.confidence != null ? ` · ${Math.round(result.confidence * 100)}%` : ''}</ThemedText>
+          {result.identifiedByModel && <ThemedText type="small" themeColor="textSecondary">Do mô hình ECAPA-TDNN tự huấn luyện nhận diện.</ThemedText>}
+          {result.identifiedByModel && result.language !== 'ja' && (result.confidence ?? 0) >= 0.85 && (
+            <ThemedText type="small">Có vẻ bạn đang nói {languageLabel(result.language).replace(/^T/, 't')}. Hãy đọc câu mẫu bằng tiếng Nhật để điểm có ý nghĩa.</ThemedText>
+          )}
           {sentence && !result.pronunciation && <ThemedText>Khớp với câu mẫu: {transcriptScore(sentence.japanese, result.transcript)}%</ThemedText>}
           <ThemedText selectable>{result.transcript || 'Không nhận diện được lời nói.'}</ThemedText>
         </LearnerPanel>

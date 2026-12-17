@@ -1,4 +1,5 @@
 import { env } from '@/core/config/env';
+import { failoverFetch } from '@/core/network/failover';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { createLocalSession } from '@/integrations/auth/local-session';
 import { notifySessionExpired } from '@/integrations/auth/session-events';
@@ -33,7 +34,7 @@ let refreshPromise: Promise<string | null> | null = null;
 const refreshAccessToken = async () => {
   if (!refreshPromise) {
     refreshPromise = (async () => {
-      const response = await fetch(joinUrl('/api/v1/auth/refresh'), {
+      const response = await failoverFetch(joinUrl('/api/v1/auth/refresh'), {
         method: 'POST',
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -51,11 +52,12 @@ const refreshAccessToken = async () => {
 };
 
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
+const defaultTransport: Transport = (url, options) => failoverFetch(url, options);
 
 export const apiResponse = async (
   path: string,
   options: ApiRequestOptions = {},
-  transport: Transport = fetch,
+  transport: Transport = defaultTransport,
   retried = false,
 ): Promise<Response> => {
   if (__DEV__ && env.demoMode) {

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import {
@@ -14,16 +14,25 @@ import {
 import { env } from '@/core/config/env';
 import { useRestoreSession } from '@/features/auth/hooks/use-restore-session';
 import { authenticate } from '@/features/auth/services/auth-service';
+import {
+  clearPendingVerification,
+  readPendingVerification,
+} from '@/features/auth/services/pending-verification';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { ApiError } from '@/shared/utils/api-error';
 
 export function LoginScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
+  useEffect(() => {
+    readPendingVerification().then((pending) => setAwaitingVerification(Boolean(pending)));
+  }, []);
   const mutation = useMutation({
     mutationFn: () => authenticate(username.trim(), password),
     onSuccess: async ({ token }) => {
       if (!env.demoMode) await authStorage.setAccessToken(token);
+      await clearPendingVerification();
       router.replace('/');
     },
   });
@@ -81,6 +90,9 @@ export function LoginScreen() {
         disabled={!username.trim() || !password}
         onPress={() => mutation.mutate()}
       />
+      {awaitingVerification || (mutation.error instanceof ApiError && mutation.error.status === 403) ? (
+        <AuthLink prompt="Chưa xác minh email?" label="Nhập mã hoặc gửi lại email" href="/verify-email" />
+      ) : null}
       <AuthLink prompt="Chưa có tài khoản?" label="Đăng ký ngay" href="/register" />
     </AuthScreen>
   );

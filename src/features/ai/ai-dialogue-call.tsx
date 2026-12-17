@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   ringOuter: { borderRadius: 104, borderWidth: 1, borderColor: '#86C0FF7A', padding: 15, backgroundColor: '#74B8FF15' },
   ringInner: { borderRadius: 84, borderWidth: 1, borderColor: '#C8E5FFB0', padding: 10, backgroundColor: '#8FB9E547' },
   callBubble: { width: '100%', borderRadius: 21, padding: 14, gap: 6, backgroundColor: '#F3F7FCEB' },
-  callRole: { color: '#245E98', fontSize: 12, fontWeight: '700' },
+  callRole: { color: '#7B5238', fontSize: 12, fontWeight: '700' },
   callTranslation: { color: '#324258', fontSize: 14, lineHeight: 20 },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 56 },
   bar: { width: 3, borderRadius: 4, backgroundColor: '#E8E6FF' },

@@ -16,13 +16,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '@/components/brand-logo';
 
 const palette = {
-  background: '#F5F7FB',
+  background: '#FDF3E7',
   surface: '#FFFFFF',
-  ink: '#172033',
-  muted: '#69758A',
-  line: '#DCE3EF',
-  blue: '#4F83FF',
-  blueDark: '#3D73F3',
+  ink: '#4A3329',
+  muted: '#7A6258',
+  line: '#EBDCC8',
+  blue: '#7B5238',
+  blueDark: '#5E3E29',
   error: '#B42318',
   errorBg: '#FEF3F2',
   success: '#067647',
@@ -75,7 +75,7 @@ export function AuthField({
         <TextInput
           {...props}
           secureTextEntry={isPassword && hidden}
-          placeholderTextColor="#9AA5B5"
+          placeholderTextColor="#A8907C"
           style={styles.input}
         />
         {isPassword ? (
@@ -127,7 +127,7 @@ export function AuthLink({
 }: {
   prompt: string;
   label: string;
-  href: '/login' | '/register';
+  href: '/login' | '/register' | '/verify-email';
 }) {
   return (
     <View style={styles.linkRow}>
@@ -147,17 +147,17 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20, paddingVertical: 28 },
   artTop: {
     position: 'absolute', width: 260, height: 260, borderRadius: 130,
-    backgroundColor: '#E5EDFF', top: -130, right: -95,
+    backgroundColor: '#F6D6A0', top: -130, right: -95,
   },
   artBottom: {
     position: 'absolute', width: 210, height: 210, borderRadius: 105,
-    backgroundColor: '#EAF1FF', bottom: -95, left: -105,
+    backgroundColor: '#C9D9AE', bottom: -95, left: -105,
   },
   card: {
     width: '100%', maxWidth: 500, alignSelf: 'center', backgroundColor: palette.surface,
     borderRadius: 26, paddingHorizontal: 24, paddingVertical: 28,
-    borderWidth: 1, borderColor: '#E8ECF3',
-    shadowColor: '#192B52', shadowOpacity: 0.08, shadowRadius: 26,
+    borderWidth: 1, borderColor: '#EBDCC8',
+    shadowColor: '#7B5238', shadowOpacity: 0.08, shadowRadius: 26,
     shadowOffset: { width: 0, height: 14 }, elevation: 3,
   },
   brandRow: { marginBottom: 28 },
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   title: { color: palette.ink, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { color: palette.muted, fontSize: 14, lineHeight: 21 },
   fieldWrap: { gap: 8, marginBottom: 16 },
-  label: { color: '#344054', fontSize: 13, fontWeight: '700' },
+  label: { color: '#5E4339', fontSize: 13, fontWeight: '700' },
   inputRow: {
     height: 54, flexDirection: 'row', alignItems: 'center', borderRadius: 14,
     borderWidth: 1, borderColor: palette.line, paddingHorizontal: 15, backgroundColor: '#FFFFFF',
@@ -189,5 +189,5 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 23, flexWrap: 'wrap' },
   linkPrompt: { color: palette.muted, fontSize: 13 },
   linkLabel: { color: palette.blueDark, fontSize: 13, fontWeight: '800' },
-  footer: { alignSelf: 'center', color: '#8994A5', fontSize: 12, marginTop: 20 },
+  footer: { alignSelf: 'center', color: '#8A7366', fontSize: 12, marginTop: 20 },
 });

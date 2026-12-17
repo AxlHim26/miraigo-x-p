@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, Platform } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { smallText } from '@/constants/small-text';
-import { studyColors } from '@/constants/study-colors';
 
 import { StudyIcon } from '@/components/ui/study-icon';
-import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyProgressBar, StudyRing, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
+import { StudyCover } from '@/components/ui/study-navigation';
+import { StudyActionButton, StudyIconButton, StudyPanel, StudyPills, StudyScreen, StudyText, useStudyColors } from '@/components/ui/study-screen';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { ArticleRow, readingIcons } from '@/features/reading/components/reading-ui';
 import { readingLibrary } from '@/features/reading/data/reading-library';
@@ -39,7 +39,6 @@ export function ReadingHome() {
 function HomeContent() {
   const router = useRouter();
   const colors = useStudyColors();
-  const neutralBanner = Platform.OS === 'web' && colors === studyColors.dark;
   const study = useReadingProgress();
   const { entries } = study.progress;
   const collection = [...readingLibrary, ...study.progress.articles];
@@ -58,20 +57,8 @@ function HomeContent() {
 
   return (
     <>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Bài đọc ${level}, hoàn thành ${Math.round(fraction * 100)} phần trăm`}
-        onPress={() => open('library')}
-        style={({ pressed }) => [styles.banner, neutralBanner && styles.neutralBanner, { opacity: pressed ? 0.7 : 1 }]}>
-        {!neutralBanner && <View pointerEvents="none" style={styles.bannerGlow} />}
-        <View style={styles.bannerCopy}>
-          <Text style={styles.level}>{level}</Text>
-          <Text style={styles.bannerLabel}>Tiến độ luyện đọc</Text>
-          <StudyProgressBar fraction={fraction} tone="onBlue" style={styles.bannerTrack} />
-          <Text style={styles.bannerCaption}>{completed}/{atLevel.length} bài đã hoàn thành</Text>
-        </View>
-        <StudyRing progress={fraction} size={77} tone="onBlue">
-          <Text style={styles.bannerPercent}>{Math.round(fraction * 100)}%</Text>
-        </StudyRing>
-      </Pressable>
+      <StudyCover motif="reading" title={`Bài đọc ${level}`} subtitle={`${completed}/${atLevel.length} bài đã hoàn thành`}
+        fraction={fraction} onPress={() => open('library')} />
 
       <View style={styles.shortcuts}>
         {shortcuts.map(({ title, icon, mode }) => (

@@ -15,7 +15,6 @@ import { useWatchProgress } from '@/features/youtube/hooks/use-watch-progress';
 import { videoHref } from '@/features/youtube/utils/youtube';
 
 const tabs = ['Thư viện', 'Khám phá', 'Shorts'] as const;
-const green = '#10B981';
 const PAGE = 20;
 
 type Library = ReturnType<typeof useVideoLibrary>;
@@ -64,14 +63,14 @@ function Shelves({ library }: { library: Library }) {
 
   return (
     <>
-      <View style={styles.search}>
+      <View style={[styles.search, { backgroundColor: colors.primary }]}>
         <Text style={styles.searchLabel}>Link YouTube hoặc từ khóa</Text>
         <TextInput value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="go"
           onSubmitEditing={open} accessibilityLabel="Dán link YouTube hoặc tìm video"
           placeholder="Dán link YouTube hoặc tìm video…" placeholderTextColor="#6B7280" style={styles.input} />
         {!!link && (
           <Pressable accessibilityRole="button" onPress={open} style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-            <Text style={styles.openText}>▶ Mở video</Text>
+            <Text style={[styles.openText, { color: colors.primary }]}>▶ Mở video</Text>
           </Pressable>
         )}
       </View>
@@ -87,8 +86,8 @@ function Shelves({ library }: { library: Library }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {filters.map((item) => (
               <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: item === filter }} onPress={() => setFilter(item)}
-                style={[styles.chip, { backgroundColor: item === filter ? green : colors.surface, borderColor: item === filter ? green : colors.border }]}>
-                <Text style={[styles.chipText, { color: item === filter ? '#06281E' : colors.text }]}>{filterNames[item]}</Text>
+                style={[styles.chip, { backgroundColor: item === filter ? colors.primary : colors.surface, borderColor: item === filter ? colors.primary : colors.border }]}>
+                <Text style={[styles.chipText, { color: item === filter ? '#FFFFFF' : colors.text }]}>{filterNames[item]}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -150,7 +149,7 @@ function Heading({ title, action, onPress }: { title: string; action: string; on
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={[styles.headingText, { color: colors.title }]}>{title}</Text>
       <Pressable accessibilityRole="link" accessibilityLabel={`${action}: ${title}`} onPress={onPress} style={styles.all}>
-        <Text style={styles.allText}>{action} ›</Text>
+        <Text style={[styles.allText, { color: colors.icon }]}>{action} ›</Text>
       </Pressable>
     </View>
   );
@@ -187,7 +186,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   headingText: { flex: 1, fontSize: 18, fontWeight: '800' },
   all: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 4 },
-  allText: { color: green, fontSize: 13, fontWeight: '800' },
+  allText: { fontSize: 13, fontWeight: '800' },
   shelf: { gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   cell: { width: '48.5%' },

@@ -32,7 +32,7 @@ const toolHref = (action: string) => `/vocabulary/tools?action=${action}` as Hre
 export function FlashcardHub() {
   const [searching, setSearching] = useState(false);
   return (
-    <StudyScreen title="Flashcards" largeTitle
+    <StudyScreen title="Flashcards" hint="単語帳" largeTitle
       action={<StudyIconButton icon={vocabularyIcons.search} label={searching ? 'Đóng tìm kiếm' : 'Tìm từ vựng'}
         selected={searching} onPress={() => setSearching((open) => !open)} />}>
       {searching ? <VocabularySearch /> : <Overview />}
@@ -42,6 +42,7 @@ export function FlashcardHub() {
 
 function Overview() {
   const router = useRouter();
+  const colors = useStudyColors();
   const [today] = useState(vocabularyDay);
   const { progress, stats } = useVocabularyProgress();
   const own = useQuery({ queryKey: [...setsKey, 'list', false], queryFn: ({ signal }) => listVocabularySets(false, signal) });
@@ -51,16 +52,16 @@ function Overview() {
 
   return (
     <>
-      <Summary tint="rgba(16,185,129,0.14)" icon={icons.words} title="Tổng số từ vựng"
+      <Summary tint={colors.iconFill} icon={icons.words} title="Tổng số từ vựng"
         value={learning === undefined || ownWords === undefined ? '—' : learning + ownWords}
         caption={`${learning ?? '—'} từ đang học · ${ownWords ?? '—'} từ trong bộ của bạn`}>
-        <Solid label="Xem lại từ vựng" color="#10B981"
+        <Solid label="Xem lại từ vựng" color={colors.primary}
           onPress={() => router.push('/vocabulary/topics?filter=Đã học' as Href)} />
       </Summary>
 
-      <Summary tint="rgba(20,184,166,0.14)" icon={vocabularyIcons.repeat} title="Từ vựng cần ôn tập" value={due ?? '—'}
+      <Summary tint={colors.iconFill} icon={vocabularyIcons.repeat} title="Từ vựng cần ôn tập" value={due ?? '—'}
         caption="Ôn đúng lịch để nhớ từ lâu hơn.">
-        <Solid label="Ôn tập ngay" color="#0D9488" disabled={!due} onPress={() => router.push('/vocabulary/review')} />
+        <Solid label="Ôn tập ngay" color={colors.primary} disabled={!due} onPress={() => router.push('/vocabulary/review')} />
         <ReviewCalendar today={today} reviews={reviewsByDay(progress.data ?? [], today)} />
       </Summary>
       {(stats.isError || progress.isError) && (
@@ -139,7 +140,7 @@ function PopularDecks() {
       ))}
       {catalog.isSuccess && !matches.length && <StudyPanel><StudyText>Không có bộ từ phù hợp.</StudyText></StudyPanel>}
       <More shown={limit} total={matches.length} onPress={() => setLimit((value) => value + PAGE)} />
-      {catalog.hasNextPage && <Solid label="Tải thêm chủ đề" color="#475569" disabled={catalog.isFetchingNextPage}
+      {catalog.hasNextPage && <Solid label="Tải thêm chủ đề" color="#7A6258" disabled={catalog.isFetchingNextPage}
         onPress={() => void catalog.fetchNextPage()} />}
     </>
   );
@@ -179,7 +180,7 @@ function Summary({ tint, icon, title, value, caption, children }: PropsWithChild
     <View style={[styles.summary, { backgroundColor: tint }]}>
       <View style={styles.summaryTop}>
         <View style={[styles.circle, { backgroundColor: colors.surface }]}>
-          <StudyIcon name={icon} color="#10B981" size={22} />
+          <StudyIcon name={icon} color={colors.icon} size={22} />
         </View>
         <Text accessibilityRole="header" style={[styles.summaryTitle, { color: colors.title }]}>{title}</Text>
       </View>
@@ -224,7 +225,7 @@ function Action({ label, icon, note, onPress }: { label: string; icon: StudySymb
     <Pressable accessibilityRole="button" accessibilityLabel={note ? `${label}, ${note}` : label}
       accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
       style={({ pressed }) => [styles.actionRow, { backgroundColor: colors.surface, opacity: !onPress ? 0.55 : pressed ? 0.7 : 1 }]}>
-      <StudyIcon name={icon} color="#10B981" size={20} />
+      <StudyIcon name={icon} color={colors.icon} size={20} />
       <Text style={[styles.actionLabel, { color: colors.title }]}>{label}</Text>
       {!!note && <Text style={[styles.note, { color: colors.secondary }]}>{note}</Text>}
     </Pressable>
@@ -251,7 +252,7 @@ function SearchBox({ label, value, onChange }: { label: string; value: string; o
 }
 
 function More({ shown, total, onPress }: { shown: number; total: number; onPress: () => void }) {
-  return total > shown ? <Solid label={`Xem thêm (${total - shown})`} color="#475569" onPress={onPress} /> : null;
+  return total > shown ? <Solid label={`Xem thêm (${total - shown})`} color="#7A6258" onPress={onPress} /> : null;
 }
 
 const styles = StyleSheet.create({

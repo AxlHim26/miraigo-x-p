@@ -41,10 +41,10 @@ function PremiumOffer({ selected, confirmed, onSelect }: { selected: Plan; confi
   return (
     <>
       <View style={[styles.banner, {
-        backgroundColor: dark ? '#303754' : '#E5EBFC',
+        backgroundColor: dark ? '#3A2B22' : '#F8E4C8',
         backgroundImage: dark
-          ? 'linear-gradient(115deg, #534632, #293B61 33%, #303754)'
-          : 'linear-gradient(115deg, #FCE9BB, #D7E6FC 30%, #E9E9FB 78%)',
+          ? 'linear-gradient(115deg, #5A4332, #3A2B22 40%, #2B221C)'
+          : 'linear-gradient(115deg, #F6D6A0, #F8C5BD 45%, #CFE2F7 100%)',
       }]}>
         <ProfileGlyph icon={crown} tone="gold" size={48} />
         <View style={styles.copy}>
@@ -72,10 +72,10 @@ function PremiumOffer({ selected, confirmed, onSelect }: { selected: Plan; confi
                   accessibilityLabel={plan.period + ', ' + plan.price + ('discount' in plan ? ', giảm ' + plan.discount.slice(1) : '')}
                   onPress={() => onSelect(plan)} style={({ pressed }) => [styles.plan, {
                     backgroundColor: checked ? colors.iconFill : colors.surface,
-                    borderColor: checked ? (dark ? '#5987AC' : '#D1E7FD') : colors.border,
+                    borderColor: checked ? (dark ? '#9A5F33' : '#F0B987') : colors.border,
                     boxShadow: `0px 3px 8px ${colors.shadow}`, opacity: pressed ? 0.7 : 1,
                   }]}>
-                  <View style={[styles.radio, { borderColor: checked ? colors.icon : dark ? colors.secondary : '#BAC9DD' }, checked && { backgroundColor: colors.primary }]}>
+                  <View style={[styles.radio, { borderColor: checked ? colors.icon : dark ? colors.secondary : '#C9B49C' }, checked && { backgroundColor: colors.primary }]}>
                     {checked && <View style={styles.radioDot} />}
                   </View>
                   <Text style={[styles.period, { color: colors.title }]}>{plan.period}</Text>
