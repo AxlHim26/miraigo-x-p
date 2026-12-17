@@ -53,10 +53,12 @@ export default function VocabularySetView({ setId }: { setId: string }) {
 
   const { data: set, isLoading: isLoadingSet, isError: setError } = useQuery({
     queryKey: [...setsKey, setId],
+    staleTime: 30_000, refetchOnMount: "always", refetchOnWindowFocus: true,
     queryFn: ({ signal }) => getVocabularySet(setId, signal),
   });
   const { data: words, isLoading: isLoadingWords, isError: wordsError } = useQuery({
     queryKey: [...setsKey, setId, "words"],
+    staleTime: 30_000, refetchOnMount: "always", refetchOnWindowFocus: true,
     queryFn: ({ signal }) => getVocabularySetWords(setId, signal),
   });
   const { tone } = useLevelTone(set?.level ?? "N5");
