@@ -19,6 +19,7 @@ import type { ApiEnvelope } from "@/shared/types/api";
 
 import type { ConversationMessage } from "./practice";
 import { usePracticeStore } from "./practice-store";
+import { furiganaPattern, stripFurigana } from "./furigana";
 import { annotateReadingLines } from "./reading-service";
 import { getPreferredJapaneseFemaleVoice } from "./voice-picker";
 import { cn } from "@/features/web/styles/cn";
@@ -34,9 +35,7 @@ type GrammarFeedback = {
   betterSuggestion: string;
 };
 
-const furiganaPattern = /([\p{Script=Han}々ヶヵ]+)\(([^()]+)\)/gu;
-
-const stripFuriganaNotation = (text: string) => text.replace(furiganaPattern, "$1");
+const stripFuriganaNotation = stripFurigana;
 
 const actionIconSx = {
   p: 0,
@@ -51,7 +50,7 @@ const actionIconSx = {
   },
 } as const;
 
-const renderAssistantContent = (text: string) => {
+export const renderAssistantContent = (text: string) => {
   const lines = text.split("\n");
 
   return lines.map((line, lineIndex) => {
