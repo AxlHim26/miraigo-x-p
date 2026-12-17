@@ -138,7 +138,7 @@ export default function CheckEmailView({
             Đã xác nhận xong?{" "}
             <Link
               href={loginHref}
-              style={{ color: "#2563EB", fontWeight: 700, textDecoration: "none" }}
+              style={{ color: "#8E3B40", fontWeight: 700, textDecoration: "none" }}
             >
               Đăng nhập
             </Link>
@@ -147,7 +147,7 @@ export default function CheckEmailView({
             Muốn đổi email?{" "}
             <Link
               href={createAuthRoute("/register", redirectParam)}
-              style={{ color: "#2563EB", fontWeight: 700, textDecoration: "none" }}
+              style={{ color: "#8E3B40", fontWeight: 700, textDecoration: "none" }}
             >
               Tạo lại tài khoản
             </Link>

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AMBER, NAVY, ON_AMBER, useJlptTheme } from '@/features/practice/theme/jlpt-theme';
+
+const web = Platform.OS === 'web';
 
 /** Text in the app's own font and the JLPT colours. */
 export function Txt({ children, size = 15, weight = '500', color, style, ...rest }: {
@@ -22,13 +24,13 @@ export function Txt({ children, size = 15, weight = '500', color, style, ...rest
 
 export function JlptScreen({ children }: { children: ReactNode }) {
   const t = useJlptTheme();
-  return <View style={[styles.fill, { backgroundColor: t.bg }]}>{children}</View>;
+  return <View style={[styles.fill, { backgroundColor: t.bg }, web && styles.webScreen]}>{children}</View>;
 }
 
 export function JlptScroll({ children, contentStyle }: { children: ReactNode; contentStyle?: StyleProp<ViewStyle> }) {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={[styles.scroll, { paddingBottom: 28 + insets.bottom }, contentStyle]} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.fill} contentContainerStyle={[styles.scroll, web && styles.webScroll, { paddingBottom: 28 + insets.bottom }, contentStyle]} showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   );
@@ -36,6 +38,7 @@ export function JlptScroll({ children, contentStyle }: { children: ReactNode; co
 
 /** The navy bar at the top of every JLPT screen: back on the left, the title, and anything on the right. */
 export function ScreenBar({ onBack, backLabel, title, right }: { onBack: () => void; backLabel: string; title?: string; right?: ReactNode }) {
+  if (web) return <WebBar onBack={onBack} backLabel={backLabel} title={title} right={right} />;
   return (
     <View style={styles.bar}>
       <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} hitSlop={10} style={styles.back}>
@@ -48,13 +51,27 @@ export function ScreenBar({ onBack, backLabel, title, right }: { onBack: () => v
   );
 }
 
+/** Web: a plain back link above the page, no coloured bar. Anything on the right keeps a dark chip so white text stays legible. */
+function WebBar({ onBack, backLabel, title, right }: { onBack: () => void; backLabel: string; title?: string; right?: ReactNode }) {
+  const t = useJlptTheme();
+  return (
+    <View style={[styles.webBar, { borderBottomColor: t.rule }]}>
+      <Pressable accessibilityRole="link" accessibilityLabel={backLabel} onPress={onBack} style={({ hovered }) => [styles.back, hovered && { opacity: 0.7 }]}>
+        <Txt size={14} weight="500" color="soft">← {backLabel}</Txt>
+      </Pressable>
+      {title ? <Txt size={14} weight="600" numberOfLines={1} style={styles.barTitle}>{title}</Txt> : <View style={styles.fill} />}
+      {right ? <View style={[styles.webBarRight, { backgroundColor: NAVY }]}>{right}</View> : null}
+    </View>
+  );
+}
+
 /** A page headline: a small label above a bold title, and an optional note. */
 export function PageTitle({ kicker, title, note }: { kicker?: string; title: string; note?: string }) {
   return (
     <View style={styles.pageTitle}>
-      {kicker ? <Txt size={12} weight="700" color="accent" style={styles.kicker}>{kicker}</Txt> : null}
-      <Txt size={26} weight="800" style={styles.title}>{title}</Txt>
-      {note ? <Txt size={14} color="soft">{note}</Txt> : null}
+      {kicker ? <Txt size={web ? 13 : 12} weight={web ? '600' : '700'} color={web ? 'soft' : 'accent'} style={web ? styles.webKicker : styles.kicker}>{kicker}</Txt> : null}
+      <Txt size={web ? 28 : 26} weight={web ? '700' : '800'} style={styles.title}>{title}</Txt>
+      {note ? <Txt size={web ? 15 : 14} color="soft">{note}</Txt> : null}
     </View>
   );
 }
@@ -77,10 +94,12 @@ export function ListCard({ index, title, meta, right, onPress, children, accessi
 }) {
   const t = useJlptTheme();
   const content = (
-    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.rule }]}>
-      {index ? <View style={[styles.index, { backgroundColor: t.surfaceAlt }]}><Txt size={16} weight="800" color="accent">{index}</Txt></View> : null}
+    <View style={[web ? styles.webRow : styles.card, { backgroundColor: t.surface, borderColor: t.rule }]}>
+      {index ? (web
+        ? <Txt size={13} color="soft" style={styles.webIndex}>{index}</Txt>
+        : <View style={[styles.index, { backgroundColor: t.surfaceAlt }]}><Txt size={16} weight="800" color="accent">{index}</Txt></View>) : null}
       <View style={styles.cardBody}>
-        <Txt size={16} weight="700">{title}</Txt>
+        <Txt size={web ? 17 : 16} weight={web ? '600' : '700'}>{title}</Txt>
         {meta ? <Txt size={13} color="soft">{meta}</Txt> : null}
         {children}
       </View>
@@ -88,7 +107,8 @@ export function ListCard({ index, title, meta, right, onPress, children, accessi
     </View>
   );
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.7 }}>{content}</Pressable>
+    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={onPress}
+      style={({ pressed, hovered }) => [pressed && { opacity: 0.7 }, web && hovered && { backgroundColor: t.surfaceAlt }]}>{content}</Pressable>
     : content;
 }
 
@@ -101,7 +121,7 @@ export function JlptButton({ label, onPress, disabled, solid, tone = 'accent', s
   const textColor = tone === 'amber' ? ON_AMBER : t.onAccent;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: solid ? color : 'transparent', borderColor: color }, disabled && { opacity: 0.4 }, pressed && { opacity: 0.75 }, style]}>
+      style={({ pressed }) => [styles.button, web && styles.webButton, { backgroundColor: solid ? color : 'transparent', borderColor: color }, disabled && { opacity: 0.4 }, pressed && { opacity: 0.75 }, style]}>
       <Txt size={15} weight="700" style={{ color: solid ? textColor : color }} numberOfLines={1}>{label}</Txt>
     </Pressable>
   );
@@ -166,5 +186,13 @@ const styles = StyleSheet.create({
   sheetTitle: { marginBottom: 14 },
   sheetBody: { gap: 14, paddingBottom: 8 },
   state: { gap: 12, paddingVertical: 24 },
+  webScreen: { width: '100%', maxWidth: 760, alignSelf: 'center' },
+  webScroll: { paddingHorizontal: 0, paddingTop: 0 },
+  webBar: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingBottom: 4 },
+  webBarRight: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  webKicker: { letterSpacing: 0 },
+  webRow: { flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, paddingVertical: 16, paddingHorizontal: 4 },
+  webIndex: { width: 20, fontVariant: ['tabular-nums'] },
+  webButton: { minHeight: 40, borderRadius: 8, borderWidth: 1 },
   stateButton: { alignSelf: 'flex-start' },
 });

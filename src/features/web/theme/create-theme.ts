@@ -82,8 +82,26 @@ const paletteTokens: Record<PaletteMode, ModeTokens> = {
   },
 };
 
-const getDesignTokens = (mode: PaletteMode) => {
-  const tokens = paletteTokens[mode];
+type Accent = ModeTokens["primary"];
+
+/** Warm rose accent used inside the learner shell; the landing page keeps the default blue. */
+export const roseAccent: Record<PaletteMode, Accent> = {
+  light: { main: "#B4585C", hover: "#8E3B40" },
+  dark: { main: "#D98589", hover: "#EAA7AA" },
+};
+
+const getDesignTokens = (mode: PaletteMode, accent?: Accent) => {
+  const base = paletteTokens[mode];
+  // The rose shell is warm, so its light neutrals drop the default blue tint.
+  const warm =
+    accent && mode === "light"
+      ? {
+          background: { ...base.background, default: "#FAF8F7", surface: "#F1EDEB" },
+          divider: "#EBE4E2",
+          input: { ...base.input, border: "#E2D9D6" },
+        }
+      : {};
+  const tokens: ModeTokens = accent ? { ...base, ...warm, primary: accent } : base;
 
   return {
     palette: {
@@ -288,4 +306,4 @@ const getDesignTokens = (mode: PaletteMode) => {
   };
 };
 
-export const createAppTheme = (mode: PaletteMode) => createTheme(getDesignTokens(mode));
+export const createAppTheme = (mode: PaletteMode, accent?: Accent) => createTheme(getDesignTokens(mode, accent));

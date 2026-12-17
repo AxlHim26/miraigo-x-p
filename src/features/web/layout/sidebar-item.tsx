@@ -19,14 +19,14 @@ function SidebarItem({ item, active, onClick, forceBold }: SidebarItemProps) {
     onClick?.(item.id);
   }, [item.id, onClick]);
   const className = cn(
-    "flex w-full appearance-none items-center justify-between rounded-xl border-0 bg-transparent px-3 py-2 text-sm font-medium transition",
+    "flex w-full appearance-none items-center justify-between rounded-xl border-0 bg-transparent px-4 py-2.5 text-[15px] font-medium transition",
     isDashed
-      ? "border border-dashed border-slate-200 bg-transparent text-slate-500 hover:border-blue-200 hover:text-blue-600 dark:border-[var(--app-border)] dark:text-[var(--app-muted)] dark:hover:border-[var(--app-active-border)] dark:hover:text-[var(--app-active-fg)]"
+      ? "border border-dashed border-[var(--app-border)] bg-transparent text-slate-500 hover:border-[var(--brand-border,#bfdbfe)] hover:text-[var(--brand-deep,#2563eb)] dark:text-[var(--app-muted)]"
       : active
-        ? "border border-slate-200 bg-white text-blue-600 shadow-none dark:border-[var(--app-active-border)] dark:bg-[var(--app-active-bg)] dark:text-[var(--app-active-fg)]"
+        ? "bg-[var(--brand-soft,#eef4ff)] text-slate-900 shadow-none dark:text-[var(--app-fg)]"
         : isPlain
-          ? "rounded-lg px-3 py-2 text-[var(--app-muted)] hover:bg-transparent hover:text-[var(--app-fg)]"
-          : "text-slate-600 hover:text-slate-900 dark:text-[var(--app-muted)] dark:hover:text-[var(--app-fg)]",
+          ? "rounded-lg text-[var(--app-muted)] hover:bg-transparent hover:text-[var(--app-fg)]"
+          : "text-slate-800 hover:bg-black/[0.03] hover:text-slate-950 dark:text-[var(--app-muted)] dark:hover:bg-white/[0.04] dark:hover:text-[var(--app-fg)]",
     item.disabled && "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-inherit",
   );
 
@@ -37,7 +37,7 @@ function SidebarItem({ item, active, onClick, forceBold }: SidebarItemProps) {
         isDashed ? "justify-center" : "justify-between",
       )}
     >
-      <span className={cn("flex items-center gap-2", isDashed && "justify-center")}>
+      <span className={cn("flex items-center gap-3", isDashed && "justify-center")}>
         {item.icon}
         <span className={cn("flex items-center gap-1", forceBold && "font-semibold")}>
           {item.label}

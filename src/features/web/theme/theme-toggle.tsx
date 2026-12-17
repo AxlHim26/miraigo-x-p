@@ -34,12 +34,13 @@ export default function ThemeToggle() {
       size="small"
       className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] shadow-sm backdrop-blur"
       sx={{
+        "& .MuiToggleButton-root": { border: 0, px: 1.25 },
         "& .MuiToggleButton-root.Mui-selected": {
-          color: "#60A5FA",
-          backgroundColor: "rgba(96,165,250,0.14)",
+          color: "var(--brand-deep, #60A5FA)",
+          backgroundColor: "var(--brand-soft, rgba(96,165,250,0.14))",
         },
         "& .MuiToggleButton-root.Mui-selected:hover": {
-          backgroundColor: "rgba(96,165,250,0.2)",
+          backgroundColor: "var(--brand-soft, rgba(96,165,250,0.2))",
         },
       }}
     >

@@ -1,15 +1,6 @@
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import LinearProgress from "@mui/material/LinearProgress";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 import { useCallback, useRef, useState } from "react";
+
+import { cn } from "@/features/web/styles/cn";
 
 import VoiceRecorderButton from "./voice-recorder-button";
 import { pronunciationSentences } from "./pronunciation-data";
@@ -17,6 +8,13 @@ import { useVoiceRecorder } from "./use-voice-recorder";
 import { predictAudio } from "./voice-ai.service";
 import type { PronunciationResult } from "./voice-ai.types";
 import { LANGUAGE_MAP } from "./voice-ai.types";
+
+const jp = "font-['Noto_Sans_JP',sans-serif]";
+const OK = "#2E7D4F";
+const BAD = "#B23A3A";
+const WARN = "#B7791F";
+const textButton =
+  "rounded-lg px-3 py-2.5 text-[14px] font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white";
 
 function computeScore(
   expected: string,
@@ -106,211 +104,113 @@ export default function PracticePronunciationView() {
 
   if (!sentence) return null;
 
+  const scoreColor = result ? (result.score >= 70 ? OK : result.score >= 40 ? WARN : BAD) : undefined;
+  const status = isRecording ? "Đang thu âm · bấm để dừng" : isAnalyzing ? "Đang chấm…" : audioBlob ? "Đã thu xong" : "Bấm micro rồi đọc to câu trên";
+
   return (
-    <Stack spacing={3} className="mx-auto max-w-2xl">
-      <Typography variant="h4" fontWeight={700}>
-        Luyện Phát Âm
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        Đọc câu tiếng Nhật bên dưới, hệ thống AI sẽ nhận diện ngôn ngữ và chấm điểm phát âm của bạn.
-      </Typography>
+    <div className="mg-reset mx-auto flex w-full max-w-[680px] flex-col pb-12">
+      <div className="border-b border-[var(--app-border)] pb-5">
+        <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Luyện phát âm</h1>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Đọc to câu tiếng Nhật, AI nghe lại và chấm điểm.</p>
+      </div>
 
-      {recordingError && <Typography role="alert" color="error">{recordingError}</Typography>}
+      <div className="mt-6 flex items-center justify-between text-[13px] text-slate-500 dark:text-neutral-400">
+        <span>
+          <span className="font-semibold text-[var(--brand-deep)]">{sentence.level}</span> · Câu {currentIdx + 1} / {pronunciationSentences.length}
+        </span>
+      </div>
+      <div className="mt-2 h-px bg-[var(--app-border)]">
+        <div className="h-px bg-[var(--brand)] transition-[width] duration-300" style={{ width: `${((currentIdx + 1) / pronunciationSentences.length) * 100}%` }} />
+      </div>
 
-      {/* ===== SENTENCE CARD ===== */}
-      <Box className="app-card rounded-2xl p-6" sx={{ textAlign: "center" }}>
-        <Chip
-          label={sentence.level}
-          size="small"
-          sx={{
-            mb: 1.5,
-            fontWeight: 700,
-            fontSize: "0.75rem",
-          }}
-        />
-        <Typography
-          variant="h5"
-          fontWeight={600}
-          sx={{ mb: 1, fontFamily: "'Noto Sans JP', sans-serif", lineHeight: 1.7 }}
-        >
+      <div className="mt-12 text-center">
+        <p lang="ja" className={`${jp} text-[30px] font-medium leading-[1.6] text-slate-950 dark:text-white`}>
           {sentence.japanese}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-          {sentence.romaji}
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {sentence.meaning}
-        </Typography>
+        </p>
+        <p className="mt-2 text-[16px] text-slate-500 dark:text-neutral-400">{sentence.romaji}</p>
+        <p className="mt-1 text-[15px] text-slate-600 dark:text-neutral-300">{sentence.meaning}</p>
+      </div>
 
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>
-          Câu {currentIdx + 1} / {pronunciationSentences.length}
-        </Typography>
-      </Box>
+      <div className="mt-12 flex flex-col items-center">
+        <VoiceRecorderButton isRecording={isRecording} onStart={startRecording} onStop={stopRecording} disabled={isAnalyzing} />
+        <p className="mt-3 text-[13px] text-slate-400" aria-live="polite">
+          {status}
+        </p>
+      </div>
 
-      {/* ===== RECORDER ===== */}
-      <Stack alignItems="center" spacing={2}>
-        <VoiceRecorderButton
-          isRecording={isRecording}
-          onStart={startRecording}
-          onStop={stopRecording}
-          disabled={isAnalyzing}
-        />
-        <Typography variant="caption" color="text.secondary">
-          {isRecording
-            ? "🔴 Đang thu âm... Nhấn để dừng"
-            : audioBlob
-              ? "✅ Đã thu âm xong"
-              : "Nhấn micro để bắt đầu"}
-        </Typography>
-      </Stack>
+      {recordingError || error ? (
+        <p role="alert" className="mt-6 text-center text-[14px]" style={{ color: BAD }}>
+          {recordingError ?? error}
+        </p>
+      ) : null}
 
-      {/* ===== ACTION BUTTONS ===== */}
-      {audioBlob && !result && (
-        <Stack direction="row" spacing={1.5} justifyContent="center">
-          <Button
-            variant="contained"
-            onClick={handleAnalyze}
-            disabled={isAnalyzing}
-            startIcon={isAnalyzing ? <CircularProgress size={16} /> : undefined}
-            sx={{
-              borderRadius: 3,
-              textTransform: "none",
-              fontWeight: 600,
-            }}
-          >
-            {isAnalyzing ? "Đang phân tích..." : "🧠 Phân tích"}
-          </Button>
-          <Button
-            variant="outlined"
-            onClick={handlePlayback}
-            startIcon={<PlayArrowIcon />}
-            sx={{ borderRadius: 3, textTransform: "none" }}
-          >
-            Nghe lại
-          </Button>
-        </Stack>
-      )}
+      {result ? (
+        <div className="mt-10 border-t border-[var(--app-border)] pt-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">Kết quả</h2>
+            <p className="text-[28px] font-bold tabular-nums" style={{ color: scoreColor }}>
+              {result.score}
+              <span className="text-[15px] font-semibold">%</span>
+            </p>
+          </div>
+          <dl className="mt-3 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)] text-[15px]">
+            <div className="flex gap-6 py-3">
+              <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">Ngôn ngữ</dt>
+              <dd style={{ color: result.isCorrectLanguage ? OK : BAD }} className="font-medium">
+                {result.isCorrectLanguage ? "Tiếng Nhật" : (langInfo?.label ?? result.language.toUpperCase())}
+                <span className="ml-2 text-[13px] font-normal text-slate-400">{(result.confidence * 100).toFixed(0)}% tin cậy</span>
+              </dd>
+            </div>
+            <div className="flex gap-6 py-3">
+              <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">AI nghe được</dt>
+              <dd lang="ja" className={`${jp} text-slate-950 dark:text-white`}>
+                {result.transcript || "(không nghe rõ)"}
+              </dd>
+            </div>
+            {result.unmatchedWords.length ? (
+              <div className="flex gap-6 py-3">
+                <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">Chưa khớp</dt>
+                <dd lang="ja" className={jp} style={{ color: BAD }}>
+                  {result.unmatchedWords.join("　")}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      ) : null}
 
-      {/* ===== ERROR ===== */}
-      {error && (
-        <Box className="state-error">
-          <Typography variant="body2">{error}</Typography>
-        </Box>
-      )}
-
-      {/* ===== RESULT ===== */}
-      {result && (
-        <Box className="app-card rounded-2xl p-5">
-          <Stack spacing={2.5}>
-            {/* Language detection */}
-            <Stack direction="row" alignItems="center" spacing={1.5}>
-              {result.isCorrectLanguage ? (
-                <CheckCircleIcon sx={{ color: "var(--app-success)" }} />
-              ) : (
-                <ErrorIcon sx={{ color: "var(--app-danger)" }} />
+      <div className="mt-8 flex items-center gap-1">
+        {audioBlob ? (
+          <button type="button" onClick={handlePlayback} className={textButton}>
+            Nghe lại bản ghi
+          </button>
+        ) : null}
+        <div className="ml-auto flex items-center gap-1">
+          {audioBlob && !result ? (
+            <button
+              type="button"
+              onClick={() => void handleAnalyze()}
+              disabled={isAnalyzing}
+              className="h-10 min-w-[112px] rounded-lg bg-[var(--brand)] px-4 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-40"
+            >
+              {isAnalyzing ? "Đang chấm…" : "Chấm điểm"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleNext}
+              className={cn(
+                "h-10 min-w-[112px] rounded-lg px-4 text-[14px] font-semibold transition",
+                result ? "bg-[var(--brand)] text-white hover:bg-[var(--brand-deep)]" : "text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white",
               )}
-              <Typography variant="body1" fontWeight={600}>
-                {result.isCorrectLanguage
-                  ? "Ngôn ngữ đúng: Tiếng Nhật"
-                  : `Ngôn ngữ phát hiện: ${langInfo?.flag ?? ""} ${langInfo?.label ?? result.language.toUpperCase()}`}
-              </Typography>
-              <Chip
-                label={`${(result.confidence * 100).toFixed(1)}%`}
-                size="small"
-                sx={{
-                  fontWeight: 700,
-                  bgcolor: langInfo?.color ?? "var(--app-primary)",
-                  color: "#fff",
-                  fontSize: "0.7rem",
-                }}
-              />
-            </Stack>
+            >
+              {result ? "Câu tiếp →" : "Bỏ qua →"}
+            </button>
+          )}
+        </div>
+      </div>
 
-            {/* Score */}
-            <Box>
-              <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                <Typography variant="body2" fontWeight={600}>
-                  Điểm phát âm
-                </Typography>
-                <Typography
-                  variant="body2"
-                  fontWeight={700}
-                  sx={{
-                    color:
-                      result.score >= 70
-                        ? "var(--app-success)"
-                        : result.score >= 40
-                          ? "var(--app-warning)"
-                          : "var(--app-danger)",
-                  }}
-                >
-                  {result.score}%
-                </Typography>
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={result.score}
-                sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  bgcolor: "var(--app-surface-2)",
-                  "& .MuiLinearProgress-bar": {
-                    borderRadius: 4,
-                    background:
-                      result.score >= 70
-                        ? "var(--app-success)"
-                        : result.score >= 40
-                          ? "var(--app-warning)"
-                          : "var(--app-danger)",
-                  },
-                }}
-              />
-            </Box>
-
-            {/* Transcript */}
-            <Box>
-              <Typography variant="body2" fontWeight={600} sx={{ mb: 0.5 }}>
-                AI nghe được:
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{
-                  p: 1.5,
-                  borderRadius: 2,
-                  bgcolor: "var(--app-surface-2)",
-                  fontFamily: "'Noto Sans JP', sans-serif",
-                  lineHeight: 1.8,
-                }}
-              >
-                {result.transcript || "(Không nghe được nội dung)"}
-              </Typography>
-            </Box>
-
-            {/* Actions */}
-            <Stack direction="row" spacing={1.5} justifyContent="center">
-              <Button
-                variant="contained"
-                endIcon={<NavigateNextIcon />}
-                onClick={handleNext}
-                sx={{ borderRadius: 3, textTransform: "none", fontWeight: 600 }}
-              >
-                Câu tiếp theo
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={handlePlayback}
-                startIcon={<PlayArrowIcon />}
-                sx={{ borderRadius: 3, textTransform: "none" }}
-              >
-                Nghe lại
-              </Button>
-            </Stack>
-          </Stack>
-        </Box>
-      )}
-
-      {/* Hidden audio element */}
       <audio ref={audioRef} hidden />
-    </Stack>
+    </div>
   );
 }

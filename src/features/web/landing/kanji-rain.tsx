@@ -169,7 +169,7 @@ const KanjiRainMemo = memo(function KanjiRainBase() {
       {drops.map((drop) => (
         <div
           key={drop.id}
-          className="absolute -top-[10%] animate-kanji-drop select-none font-bold text-slate-400 dark:text-slate-600"
+          className="absolute -top-[10%] animate-kanji-drop select-none font-bold text-stone-400 dark:text-stone-600"
           style={{
             left: `${drop.x}%`,
             fontSize: `${drop.fontSize}px`,
@@ -182,7 +182,7 @@ const KanjiRainMemo = memo(function KanjiRainBase() {
           {drop.char}
         </div>
       ))}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-slate-50 to-transparent dark:from-slate-950" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-stone-50 to-transparent dark:from-stone-950" />
     </div>
   );
 });

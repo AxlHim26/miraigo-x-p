@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { getMediaUrl, VOICE_CREDIT } from '@/components/ui/learner-detail';
 import { JlptAudio } from '@/features/practice/components/jlpt-audio';
@@ -34,7 +34,8 @@ export function JlptLevelScreen() {
   const level = parseLevel(params.level);
   return (
     <JlptScreen>
-      <ScreenBar onBack={() => router.replace('/practice')} backLabel="Luyện tập" />
+      <ScreenBar onBack={() => router.replace(Platform.OS === 'web' ? '/practice/jlpt' : '/practice')}
+        backLabel={Platform.OS === 'web' ? 'Luyện thi JLPT' : 'Luyện tập'} />
       <JlptScroll>
         {level ? (
           <>

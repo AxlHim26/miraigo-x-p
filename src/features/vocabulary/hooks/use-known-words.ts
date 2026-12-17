@@ -1,63 +1,53 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { File, Paths } from 'expo-file-system';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
 import { env } from '@/core/config/env';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
+import { api } from '@/integrations/api/api-client';
+import type { ApiEnvelope } from '@/shared/types/api';
+import { deviceStorage } from '@/shared/utils/device-storage';
 
 const server = env.apiBaseUrl.replace(/[^A-Za-z0-9]+/g, '-');
 const schema = z.record(z.string(), z.array(z.string()));
 type Known = z.infer<typeof schema>;
-let writing: Promise<unknown> = Promise.resolve();
+type Mark = { set_id: string; word_id: string };
+const writes = new Map<string, Promise<unknown>>();
 
-const parse = (raw: string): Known => {
-  try {
-    const parsed = schema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : {};
-  } catch {
-    return {};
-  }
-};
-
-/**
- * Words marked as memorised in word sets. The backend only schedules reviews for course words, so for sets
- * the marks are kept on this device.
- */
+/** Set words use their real composite key. Course-word SRS keeps its existing API. */
 export function useKnownWords() {
   const user = useCurrentUser();
   const name = `known-words-v1-${server}-${user.data?.id ?? 'guest'}.json`;
   const queryClient = useQueryClient();
+  const queryKey = ['vocabulary', 'known-words', name];
   const query = useQuery({
-    queryKey: ['vocabulary', 'known-words', name],
-    enabled: !user.isPending,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
-    queryFn: async () => {
-      const file = new File(Paths.document, name);
-      return file.exists ? parse(await file.text()) : {};
+    queryKey, enabled: user.isSuccess, staleTime: 30_000, retry: false,
+    queryFn: async (): Promise<Known> => {
+      if (env.demoMode) {
+        const raw = await deviceStorage.get(name);
+        return raw ? schema.parse(JSON.parse(raw)) : {};
+      }
+      const response = await api.get<ApiEnvelope<Mark[]>>('/api/v1/me/word-marks');
+      const marks: Known = {};
+      response.data.forEach(mark => (marks[mark.set_id] ??= []).push(mark.word_id));
+      return marks;
     },
   });
   const ready = query.isSuccess;
-
   const toggle = useCallback((setId: string, wordId: string) => {
-    // Writing before the stored marks have been read would erase them.
     if (!ready) return;
-    const next = queryClient.setQueryData<Known>(['vocabulary', 'known-words', name], (old = {}) => {
-      const words = old[setId] ?? [];
-      return { ...old, [setId]: words.includes(wordId) ? words.filter((id) => id !== wordId) : [...words, wordId] };
+    const key = ['vocabulary', 'known-words', name];
+    const before = queryClient.getQueryData<Known>(key) ?? {};
+    const known = !(before[setId] ?? []).includes(wordId);
+    const next = { ...before, [setId]: known ? [...(before[setId] ?? []), wordId] : before[setId].filter(id => id !== wordId) };
+    queryClient.setQueryData(key, next);
+    const pending = writes.get(name) ?? Promise.resolve();
+    const write = pending.catch(() => {}).then(async () => {
+      if (env.demoMode) await deviceStorage.set(name, JSON.stringify(next));
+      else await api.put('/api/v1/me/word-marks/' + encodeURIComponent(setId) + '/' + encodeURIComponent(wordId), { known });
     });
-    writing = writing
-      .then(async () => {
-        const file = new File(Paths.document, name);
-        if (!file.exists) file.create();
-        await file.write(JSON.stringify(next));
-      })
-      .catch((error: unknown) => {
-        if (__DEV__) console.warn('[vocabulary] could not save known words:', error);
-      });
+    writes.set(name, write);
+    void write.catch(() => queryClient.invalidateQueries({ queryKey: key }));
   }, [name, ready, queryClient]);
-
   return { of: (setId: string): readonly string[] => query.data?.[setId] ?? [], ready, toggle };
 }

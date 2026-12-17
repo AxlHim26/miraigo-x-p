@@ -1,6 +1,5 @@
 "use client";
 
-import Paper from "@mui/material/Paper";
 import { useTheme } from "@mui/material/styles";
 import * as React from "react";
 
@@ -10,40 +9,16 @@ import {
   kanjiRoadmapLevels,
 } from "@/features/web/kanji/kanji-roadmap";
 import { buildConnectorPath, buildOrbitArcPath, buildRoadmapNodes, getOrbitOffset } from "@/features/web/kanji/kanji-roadmap-geometry";
+import { darkTones, type LevelTone, lightTones, withAlpha } from "@/features/web/kanji/kanji-tones";
+import { useRouter } from "@/features/web/components/web-router";
 import { cn } from "@/features/web/styles/cn";
 
 type DayState = "complete" | "current" | "upcoming";
 type KanjiRoadmapViewProps = {
   levels?: [KanjiRoadmapLevel, ...KanjiRoadmapLevel[]];
+  initialLevelId?: string;
 };
 
-const hexToRgb = (hex: string) => {
-  const normalized = hex.replace("#", "");
-  const expanded =
-    normalized.length === 3
-      ? normalized
-          .split("")
-          .map((char) => `${char}${char}`)
-          .join("")
-      : normalized;
-
-  const value = Number.parseInt(expanded, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-
-  return `${r}, ${g}, ${b}`;
-};
-
-const withAlpha = (hex: string, alpha: number) => `rgba(${hexToRgb(hex)}, ${alpha})`;
-
-const softDarkPalette: Record<string, { solid: string; line: string }> = {
-  N5: { solid: "#5B8DEF", line: "#8AB4F8" },
-  N4: { solid: "#46A893", line: "#7CC5B4" },
-  N3: { solid: "#C4994F", line: "#D9BC86" },
-  N2: { solid: "#CC7A68", line: "#DDA596" },
-  N1: { solid: "#9885CC", line: "#B8AADD" },
-};
 
 const getDayState = (day: number, currentDay: number): DayState => {
   if (day < currentDay) return "complete";
@@ -51,81 +26,58 @@ const getDayState = (day: number, currentDay: number): DayState => {
   return "upcoming";
 };
 
-const getNodeStyles = (
-  state: DayState,
-  level: KanjiRoadmapLevel,
-  isHovered: boolean,
-  isDark: boolean,
-) => {
-  if (state === "complete") {
+const getNodeStyle = (state: DayState, tone: LevelTone, isHovered: boolean, isDark: boolean): React.CSSProperties => {
+  // Hover always lights the node up in the level tone, whatever its state.
+  if (isHovered || state === "complete") {
     return {
-      background: `linear-gradient(135deg, ${level.palette.solid}, ${withAlpha(level.palette.solid, 0.78)})`,
-      borderColor: withAlpha(level.palette.solid, 0.24),
+      background: `linear-gradient(140deg, ${tone.solid}, ${withAlpha(tone.solid, 0.82)})`,
+      borderColor: "transparent",
       color: "#ffffff",
       boxShadow: isHovered
-        ? `0 28px 60px -30px ${withAlpha(level.palette.solid, 0.72)}`
-        : `0 22px 46px -34px ${withAlpha(level.palette.solid, 0.6)}`,
+        ? `0 26px 48px -14px ${withAlpha(tone.solid, 0.62)}, 0 0 0 6px ${withAlpha(tone.solid, 0.12)}`
+        : `0 16px 30px -18px ${withAlpha(tone.solid, 0.75)}`,
     };
   }
 
   if (state === "current") {
     return {
-      background: isDark
-        ? `linear-gradient(135deg, ${withAlpha(level.palette.solid, 0.18)}, ${withAlpha(level.palette.solid, 0.12)})`
-        : `linear-gradient(135deg, #ffffff, ${level.palette.soft})`,
-      borderColor: withAlpha(level.palette.solid, isDark ? 0.32 : 0.22),
-      color: level.palette.solid,
-      boxShadow: isHovered
-        ? `0 30px 70px -34px ${withAlpha(level.palette.solid, 0.72)}`
-        : `0 24px 60px -36px ${withAlpha(level.palette.solid, 0.56)}`,
+      background: isDark ? tone.soft : `linear-gradient(140deg, #ffffff, ${tone.soft})`,
+      borderColor: tone.solid,
+      color: isDark ? "#f2f2f2" : "#1f2430",
+      boxShadow: `0 18px 36px -20px ${withAlpha(tone.solid, 0.6)}`,
     };
   }
 
   return {
-    background: isDark ? "#303338" : "rgba(255,255,255,0.92)",
-    borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(148,163,184,0.28)",
-    color: isDark ? "#94a3b8" : "#64748b",
-    boxShadow: isHovered
-      ? `0 20px 50px -36px ${withAlpha(level.palette.solid, 0.45)}`
-      : isDark
-        ? "0 20px 44px -38px rgba(0,0,0,0.8)"
-        : "0 20px 44px -38px rgba(15,23,42,0.6)",
+    background: isDark ? "#303030" : "#ffffff",
+    borderColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.06)",
+    color: isDark ? "#e5e5e5" : "#1f2430",
+    boxShadow: isDark ? "0 14px 30px -20px rgba(0,0,0,0.9)" : "0 14px 30px -20px rgba(15,23,42,0.35)",
   };
 };
 
-export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLevels }: KanjiRoadmapViewProps) {
-  const [activeLevelId, setActiveLevelId] = React.useState(defaultKanjiRoadmapLevelId);
+const GRID_COLUMNS = [6, 19, 32, 45, 58, 71, 84, 97];
+
+export default function KanjiRoadmapView({ levels = kanjiRoadmapLevels, initialLevelId }: KanjiRoadmapViewProps) {
+  const router = useRouter();
+  const [activeLevelId, setActiveLevelId] = React.useState(
+    initialLevelId && levels.some((level) => level.id === initialLevelId) ? initialLevelId : defaultKanjiRoadmapLevelId,
+  );
   const [hoveredDayId, setHoveredDayId] = React.useState<string | null>(null);
   const isDark = useTheme().palette.mode === "dark";
-  // Dark mode keeps one hue per level, softened so it doesn't glare.
-  const levels = React.useMemo(
-    () => isDark
-      ? sourceLevels.map((level) => ({ ...level, palette: { ...level.palette, ...(softDarkPalette[level.level] ?? {}) } }))
-      : sourceLevels,
-    [isDark, sourceLevels],
-  );
+  const tones = isDark ? darkTones : lightTones;
+  const toneOf = (level: KanjiRoadmapLevel): LevelTone => tones[level.level] ?? lightTones.N5!;
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
-  const fallbackLevel = levels[0];
 
-  const activeLevel = React.useMemo(
-    () => levels.find((level) => level.id === activeLevelId) ?? fallbackLevel,
-    [activeLevelId, fallbackLevel, levels],
-  );
+  const activeLevel = levels.find((level) => level.id === activeLevelId) ?? levels[0];
+  const activeTone = toneOf(activeLevel);
 
-  const { canvasHeight, nodes } = React.useMemo(
-    () => buildRoadmapNodes(activeLevel),
-    [activeLevel],
-  );
+  const { canvasHeight, nodes } = React.useMemo(() => buildRoadmapNodes(activeLevel), [activeLevel]);
 
   const connectorSegments = React.useMemo(
     () =>
       nodes.flatMap((node, index) => {
-        if (index === 0) {
-          return [];
-        }
-
-        const previousNode = nodes[index - 1];
-
+        const previousNode = index > 0 ? nodes[index - 1] : undefined;
         return previousNode ? [{ previousNode, node, index: index - 1 }] : [];
       }),
     [nodes],
@@ -133,27 +85,24 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
 
   React.useEffect(() => {
     const viewport = viewportRef.current;
-
-    if (!viewport) {
-      return;
-    }
-
+    if (!viewport) return;
     const frame = requestAnimationFrame(() => {
       viewport.scrollTo({ top: viewport.scrollHeight, behavior: "auto" });
     });
-
     return () => cancelAnimationFrame(frame);
   }, [activeLevelId, canvasHeight]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <Paper
-        elevation={0}
-        className="rounded-[32px] border border-[var(--app-border)] bg-[linear-gradient(180deg,rgba(250,252,255,0.96),rgba(243,247,255,0.98))] p-5 shadow-[0_26px_60px_-42px_rgba(15,23,42,0.5)] dark:bg-[linear-gradient(180deg,#262626,#262626)] sm:p-6"
+    <div className="grid gap-5 lg:grid-cols-[minmax(340px,452px)_minmax(0,1fr)]">
+      <section
+        aria-label="Chọn cấp độ"
+        className="rounded-[32px] border border-black/[0.05] bg-white/70 p-4 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.45)] dark:border-white/[0.07] dark:bg-[#262626] sm:p-5"
       >
         <div className="space-y-3">
           {levels.map((level) => {
             const isActive = level.id === activeLevel.id;
+            const tone = toneOf(level);
+            const learned = Math.round((level.kanjiCount * level.progress) / 100);
 
             return (
               <button
@@ -165,111 +114,90 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
                   setHoveredDayId(null);
                 }}
                 className={cn(
-                  "w-full rounded-[28px] border p-4 text-left transition duration-300 sm:p-5",
-                  isActive
-                    ? "translate-x-1"
-                    : "hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white/90 dark:hover:border-white/20 dark:hover:bg-[#303338]",
+                  "flex w-full items-center gap-5 rounded-[26px] border p-4 text-left transition duration-300 focus-visible:outline-none focus-visible:ring-2 sm:p-5",
+                  !isActive && "hover:-translate-y-0.5",
                 )}
                 style={{
-                  borderColor: isActive
-                    ? withAlpha(level.palette.solid, isDark ? 0.28 : 0.18)
-                    : isDark
-                      ? "rgba(255,255,255,0.09)"
-                      : "rgba(148,163,184,0.18)",
+                  borderColor: isActive ? withAlpha(tone.solid, 0.28) : isDark ? "rgba(255,255,255,0.07)" : "rgba(15,23,42,0.06)",
                   background: isActive
                     ? isDark
-                      ? `linear-gradient(135deg, ${withAlpha(level.palette.solid, 0.15)}, ${withAlpha(level.palette.solid, 0.08)})`
-                      : `linear-gradient(135deg, rgba(255,255,255,0.98), ${level.palette.soft})`
+                      ? withAlpha(tone.solid, 0.14)
+                      : `linear-gradient(135deg, ${withAlpha(tone.soft, 0.9)}, ${tone.soft})`
                     : isDark
-                      ? "#2a2a2a"
-                      : "rgba(255,255,255,0.72)",
+                      ? "#2b2b2b"
+                      : "#ffffff",
                   boxShadow: isActive
-                    ? `0 26px 55px -38px ${withAlpha(level.palette.solid, 0.62)}`
+                    ? `0 22px 44px -32px ${withAlpha(tone.solid, 0.7)}`
                     : isDark
-                      ? "0 18px 42px -38px rgba(0,0,0,0.6)"
-                      : "0 18px 42px -38px rgba(15,23,42,0.48)",
+                      ? "0 14px 30px -26px rgba(0,0,0,0.8)"
+                      : "0 14px 30px -26px rgba(15,23,42,0.4)",
                 }}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-3">
-                    <div className="text-lg font-bold text-slate-900 dark:text-slate-50">
-                      Hán Tự {level.level}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: level.palette.solid }}
-                      />
-                      <span
-                        className="h-1.5 w-12 rounded-full"
-                        style={{ backgroundColor: withAlpha(level.palette.solid, 0.3) }}
-                      />
-                      <span className="h-1.5 w-7 rounded-full bg-slate-200/90 dark:bg-white/10" />
-                    </div>
-                  </div>
+                <span
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] text-[26px] font-bold"
+                  style={{
+                    color: tone.deep,
+                    backgroundColor: isActive ? withAlpha(tone.solid, 0.12) : isDark ? "#333333" : "#F4EFEC",
+                  }}
+                >
+                  {level.level}
+                </span>
 
-                  <div
-                    className="rounded-[24px] px-4 py-3 text-right"
-                    style={{
-                      backgroundColor: withAlpha(level.palette.solid, isActive ? 0.12 : 0.08),
-                    }}
-                  >
-                    <div
-                      className="text-2xl font-black"
+                <span className="min-w-0 flex-1 space-y-3">
+                  <span className="block text-[17px] text-slate-800 tabular-nums dark:text-neutral-200">
+                    {learned} / {level.kanjiCount} chữ
+                  </span>
+                  <span className="block h-2.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                    <span
+                      className="block h-full rounded-full"
                       style={{
-                        color: isActive ? level.palette.solid : isDark ? "#94a3b8" : "#334155",
+                        width: `${Math.max(level.progress, level.progress > 0 ? 4 : 0)}%`,
+                        background: `linear-gradient(90deg, ${tone.deep}, ${tone.solid})`,
                       }}
-                    >
-                      {level.progress}%
-                    </div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                      Done
-                    </div>
-                  </div>
-                </div>
+                    />
+                  </span>
+                </span>
 
-                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${level.progress}%`,
-                      background: `linear-gradient(90deg, ${level.palette.solid}, ${withAlpha(level.palette.solid, 0.72)})`,
-                    }}
-                  />
-                </div>
+                <span
+                  className="flex w-[84px] shrink-0 flex-col items-center rounded-[18px] px-2 py-2.5"
+                  style={{ backgroundColor: isActive ? withAlpha(tone.solid, 0.1) : isDark ? "#333333" : "#F3F3F4" }}
+                >
+                  <span
+                    className="text-[26px] font-bold leading-none tabular-nums"
+                    style={{ color: isActive ? tone.deep : isDark ? "#f2f2f2" : "#1f2430" }}
+                  >
+                    {level.progress}%
+                  </span>
+                  <span className="mt-1.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500 dark:text-neutral-400">
+                    Done
+                  </span>
+                </span>
               </button>
             );
           })}
         </div>
-      </Paper>
+      </section>
 
-      <Paper
-        elevation={0}
-        className="overflow-hidden rounded-[36px] border border-[var(--app-border)] bg-white shadow-[0_30px_70px_-44px_rgba(15,23,42,0.55)] dark:bg-[#262626]"
-        style={{
-          background: `linear-gradient(180deg, ${
-            isDark ? "#262626" : "rgba(255,255,255,0.98)"
-          }, ${isDark ? "#232323" : activeLevel.palette.shell})`,
-        }}
+      <section
+        aria-label={`Lộ trình Hán tự ${activeLevel.level}`}
+        className="overflow-hidden rounded-[32px] border border-black/[0.05] bg-white/60 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.45)] dark:border-white/[0.07] dark:bg-[#242424]"
       >
         <div
           ref={viewportRef}
-          className="relative h-[620px] overflow-y-auto px-4 py-6 sm:h-[700px] sm:px-6 sm:py-8 lg:h-[760px] lg:px-8"
+          className="relative h-[620px] overflow-y-auto px-4 py-6 sm:h-[680px] sm:px-8 lg:h-[700px] [&::-webkit-scrollbar]:hidden"
+          style={{ scrollbarWidth: "none" }}
           onMouseLeave={() => setHoveredDayId(null)}
         >
           <div className="relative" style={{ height: canvasHeight }}>
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: `
-                  radial-gradient(circle at 14% 18%, ${withAlpha(activeLevel.palette.solid, 0.12)}, transparent 28%),
-                  radial-gradient(circle at 84% 14%, ${isDark ? "rgba(58,58,58,0.6)" : "rgba(255,255,255,0.98)"}, transparent 25%),
-                  radial-gradient(circle at 68% 78%, ${withAlpha(activeLevel.palette.solid, 0.08)}, transparent 34%)
-                `,
-              }}
-            />
-
-            <div className="bg-white/34 pointer-events-none absolute inset-[22px] rounded-[32px] border border-white/70 backdrop-blur-[2px] dark:border-white/10 dark:bg-transparent" />
+            <div className="pointer-events-none absolute inset-[22px]" aria-hidden="true">
+              {GRID_COLUMNS.map((left) => (
+                <span
+                  key={left}
+                  className="absolute inset-y-0 border-l border-dashed border-slate-200/80 dark:border-white/[0.06]"
+                  style={{ left: `${left}%` }}
+                />
+              ))}
+            </div>
 
             <div className="absolute inset-[22px]">
               <svg
@@ -278,68 +206,71 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                {connectorSegments.map(({ previousNode, node, index }) => {
-                  const segmentState =
-                    node.day < activeLevel.currentDay
-                      ? "complete"
-                      : node.day === activeLevel.currentDay
-                        ? "current"
-                        : "upcoming";
-
-                  return (
-                    <path
-                      key={`${previousNode.id}-${node.id}`}
-                      d={buildConnectorPath(previousNode, node, index)}
-                      fill="none"
-                      stroke={
-                        segmentState === "complete"
-                          ? withAlpha(activeLevel.palette.solid, 0.72)
-                          : segmentState === "current"
-                            ? withAlpha(activeLevel.palette.solid, 0.54)
-                            : isDark
-                              ? "rgba(161,161,170,0.35)"
-                              : "rgba(148,163,184,0.4)"
-                      }
-                      strokeWidth={1.3}
-                      strokeDasharray={segmentState === "upcoming" ? "5 9" : "6 7"}
-                      strokeLinecap="round"
-                    />
-                  );
-                })}
+                {connectorSegments.map(({ previousNode, node, index }) => (
+                  <path
+                    key={`${previousNode.id}-${node.id}`}
+                    d={buildConnectorPath(previousNode, node, index)}
+                    fill="none"
+                    stroke={isDark ? "rgba(161,161,170,0.45)" : "rgba(100,116,139,0.55)"}
+                    strokeWidth={1.2}
+                    strokeDasharray="7 7"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               </svg>
 
               {nodes.map((node) => {
                 const state = getDayState(node.day, activeLevel.currentDay);
                 const isHovered = hoveredDayId === node.id;
-                const nodeStyle = getNodeStyles(state, activeLevel, isHovered, isDark);
+                const isDimmed = hoveredDayId !== null && !isHovered;
 
                 return (
                   <div
                     key={node.id}
-                    className="absolute z-10"
-                    style={{
-                      left: `${node.x}%`,
-                      top: `${node.y}px`,
-                      transform: "translate(-50%, -50%)",
-                    }}
+                    className={cn(
+                      "absolute transition-opacity duration-300",
+                      isHovered ? "z-30" : "z-10",
+                      isDimmed && "opacity-25",
+                    )}
+                    style={{ left: `${node.x}%`, top: `${node.y}px`, transform: "translate(-50%, -50%)" }}
                   >
                     <div
                       className={cn(
-                        "pointer-events-none absolute left-1/2 top-1/2 hidden h-[260px] w-[280px] -translate-x-1/2 -translate-y-1/2 sm:block",
+                        "pointer-events-none absolute left-1/2 top-1/2 hidden h-[260px] w-[280px] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 sm:block",
                         isHovered ? "opacity-100" : "opacity-0",
                       )}
                     >
-                      <svg
-                        className="absolute inset-0 h-full w-full"
-                        viewBox="0 0 280 260"
+                      <span
                         aria-hidden="true"
+                        className="absolute left-1/2 top-1/2 h-[272px] w-[272px] -translate-x-1/2 -translate-y-1/2 rounded-full backdrop-blur-[3px]"
+                        style={{
+                          background: isDark
+                            ? "radial-gradient(circle, rgba(36,36,36,0.96) 62%, rgba(36,36,36,0) 72%)"
+                            : `radial-gradient(circle, rgba(255,255,255,0.97) 55%, ${withAlpha(activeTone.soft, 0.9)} 66%, rgba(255,255,255,0) 72%)`,
+                        }}
+                      />
+                      <span
+                        className={cn(
+                          "absolute left-1/2 top-[-58px] z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-2 text-base font-bold transition duration-300",
+                          isHovered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+                        )}
+                        style={{
+                          color: activeTone.deep,
+                          backgroundColor: activeTone.soft,
+                          boxShadow: `0 10px 24px -14px ${withAlpha(activeTone.solid, 0.6)}`,
+                        }}
                       >
+                        {node.focus}
+                      </span>
+
+                      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 280 260" aria-hidden="true">
                         <path
                           d={buildOrbitArcPath(node.orbitPlacement)}
                           fill="none"
-                          stroke={withAlpha(activeLevel.palette.line, 0.76)}
-                          strokeWidth={2.2}
-                          strokeDasharray="7 10"
+                          stroke={withAlpha(activeTone.solid, 0.55)}
+                          strokeWidth={2.5}
+                          strokeDasharray="9 9"
                           strokeLinecap="round"
                         />
                       </svg>
@@ -351,18 +282,18 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
                           <div
                             key={`${node.id}-${kanji}-${index}`}
                             className={cn(
-                              "absolute flex h-10 w-10 items-center justify-center rounded-full border text-base font-semibold text-slate-900 shadow-[0_20px_35px_-28px_rgba(15,23,42,0.9)] transition duration-300 dark:text-slate-100 sm:h-11 sm:w-11 sm:text-lg",
-                              isHovered ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                              "absolute flex h-11 w-11 items-center justify-center rounded-full text-lg font-medium text-slate-900 transition duration-300 dark:text-neutral-100 sm:h-12 sm:w-12 sm:text-xl",
+                              isHovered ? "scale-100 opacity-100" : "scale-50 opacity-0",
                             )}
                             style={{
                               left: "50%",
                               top: "50%",
                               transform: `translate(calc(-50% + ${orbit.x}px), calc(-50% + ${orbit.y}px))`,
-                              transitionDelay: isHovered ? `${index * 18}ms` : "0ms",
-                              backgroundColor: isDark
-                                ? "#303338"
-                                : "rgba(255,255,255,0.96)",
-                              borderColor: withAlpha(activeLevel.palette.solid, 0.15),
+                              transitionDelay: isHovered ? `${index * 22}ms` : "0ms",
+                              backgroundColor: isDark ? "#333333" : "#ffffff",
+                              boxShadow: isDark
+                                ? "0 12px 24px -12px rgba(0,0,0,0.9)"
+                                : `0 12px 26px -12px ${withAlpha(activeTone.solid, 0.45)}, 0 0 0 1px rgba(15,23,42,0.04)`,
                             }}
                           >
                             {kanji}
@@ -371,41 +302,22 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
                       })}
                     </div>
 
-                    {state === "current" ? (
-                      <div
-                        className="pointer-events-none absolute inset-0 rounded-[28px]"
-                        style={{
-                          transform: "scale(1.28)",
-                          backgroundColor: withAlpha(activeLevel.palette.solid, 0.12),
-                          boxShadow: `0 0 0 14px ${withAlpha(activeLevel.palette.solid, 0.07)}`,
-                        }}
-                      />
-                    ) : null}
-
                     <button
                       type="button"
-                      aria-label={`Ngày ${node.day} - ${node.focus}`}
+                      aria-label={`Ngày ${node.day}: ${node.focus}`}
                       onMouseEnter={() => setHoveredDayId(node.id)}
-                      onMouseLeave={() =>
-                        setHoveredDayId((current) => (current === node.id ? null : current))
-                      }
+                      onMouseLeave={() => setHoveredDayId((current) => (current === node.id ? null : current))}
                       onFocus={() => setHoveredDayId(node.id)}
-                      onBlur={() =>
-                        setHoveredDayId((current) => (current === node.id ? null : current))
-                      }
-                      onClick={() =>
-                        setHoveredDayId((current) => (current === node.id ? null : node.id))
-                      }
+                      onBlur={() => setHoveredDayId((current) => (current === node.id ? null : current))}
+                      onClick={() => router.push(`/kanji-map/stage?level=${activeLevel.id}&stage=${node.day}`)}
                       className={cn(
-                        "relative flex h-[64px] w-[64px] items-center justify-center rounded-[24px] border text-lg font-black transition duration-300 sm:h-[72px] sm:w-[72px] sm:text-xl",
-                        isHovered || state === "current" ? "scale-110" : "scale-100",
+                        "relative flex h-16 w-16 items-center justify-center rounded-[20px] border-2 text-[22px] font-bold tabular-nums transition-all duration-300 ease-out focus-visible:outline-none sm:h-[68px] sm:w-[68px]",
+                        isHovered ? "scale-[1.28]" : "scale-100",
                       )}
-                      style={nodeStyle}
+                      style={getNodeStyle(state, activeTone, isHovered, isDark)}
                     >
                       <span>{node.day}</span>
-                      {state !== "upcoming" ? (
-                        <span className="absolute bottom-2 h-1.5 w-1.5 rounded-full bg-white/90" />
-                      ) : null}
+                      {isHovered ? <span className="absolute bottom-2 h-1.5 w-1.5 rounded-full bg-white/90" /> : null}
                     </button>
                   </div>
                 );
@@ -413,28 +325,7 @@ export default function KanjiRoadmapView({ levels: sourceLevels = kanjiRoadmapLe
             </div>
           </div>
         </div>
-
-        <div className="flex flex-wrap gap-2 px-4 pb-4 pt-3 sm:px-6 sm:pb-6 lg:px-8">
-          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: activeLevel.palette.solid }}
-            />
-            Đã đi qua
-          </div>
-          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
-            <span
-              className="h-2.5 w-2.5 rounded-full border-2"
-              style={{ borderColor: activeLevel.palette.solid }}
-            />
-            Đang học
-          </div>
-          <div className="bg-white/92 dark:bg-[#2a2a2a] inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_18px_36px_-30px_rgba(15,23,42,0.8)] dark:border-white/10 dark:text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-            Sắp tới
-          </div>
-        </div>
-      </Paper>
+      </section>
     </div>
   );
 }

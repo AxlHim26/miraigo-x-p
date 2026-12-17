@@ -1,9 +1,6 @@
 import { roadmapNodeLayout, type KanjiRoadmapLevel, type OrbitPlacement, type RoadmapNodeLayout } from "@/features/web/kanji/kanji-roadmap";
 
-const ORBIT_SPAN = 220;
-const ORBIT_RADIUS_X = 112;
-const ORBIT_RADIUS_Y = 90;
-const ROADMAP_BLOCK_HEIGHT = 620;
+const ROADMAP_BLOCK_HEIGHT = 652;
 const ROADMAP_TOP_PADDING = 0;
 const ROADMAP_BOTTOM_PADDING = 0;
 const ROADMAP_STAGE_INSET = 22;
@@ -11,12 +8,6 @@ const ROADMAP_STAGE_INSET = 22;
 
 type RoadmapNode = KanjiRoadmapLevel["days"][number] & RoadmapNodeLayout;
 
-const orbitAngleCenter: Record<OrbitPlacement, number> = {
-  top: 270,
-  right: 0,
-  bottom: 90,
-  left: 180,
-};
 
 
 export const buildConnectorPath = (
@@ -31,32 +22,25 @@ export const buildConnectorPath = (
   return `M ${start.x} ${start.y} Q ${controlX} ${controlY} ${end.x} ${end.y}`;
 };
 
-export const getOrbitOffset = (index: number, total: number, placement: OrbitPlacement) => {
-  const center = orbitAngleCenter[placement];
-  const startAngle = center - ORBIT_SPAN / 2;
-  const step = total > 1 ? ORBIT_SPAN / (total - 1) : 0;
-  const angle = ((startAngle + step * index) * Math.PI) / 180;
+// Hover ring: the day's kanji sit evenly on a full circle around the node, far enough
+// apart (and from the scaled node) that the bubbles never overlap.
+export const ORBIT_RING_RADIUS = 104;
+
+export const getOrbitOffset = (index: number, total: number, _placement?: OrbitPlacement) => {
+  const angle = ((-90 + (360 / Math.max(total, 1)) * index) * Math.PI) / 180;
 
   return {
-    x: Math.cos(angle) * ORBIT_RADIUS_X,
-    y: Math.sin(angle) * ORBIT_RADIUS_Y,
+    x: Math.cos(angle) * ORBIT_RING_RADIUS,
+    y: Math.sin(angle) * ORBIT_RING_RADIUS,
   };
 };
 
-export const buildOrbitArcPath = (placement: OrbitPlacement) => {
-  const center = orbitAngleCenter[placement];
-  const startAngle = ((center - ORBIT_SPAN / 2) * Math.PI) / 180;
-  const endAngle = ((center + ORBIT_SPAN / 2) * Math.PI) / 180;
+export const buildOrbitArcPath = (_placement?: OrbitPlacement) => {
   const cx = 140;
   const cy = 130;
-  const radiusX = ORBIT_RADIUS_X + 16;
-  const radiusY = ORBIT_RADIUS_Y + 16;
-  const startX = cx + Math.cos(startAngle) * radiusX;
-  const startY = cy + Math.sin(startAngle) * radiusY;
-  const endX = cx + Math.cos(endAngle) * radiusX;
-  const endY = cy + Math.sin(endAngle) * radiusY;
+  const r = ORBIT_RING_RADIUS;
 
-  return `M ${startX} ${startY} A ${radiusX} ${radiusY} 0 1 1 ${endX} ${endY}`;
+  return `M ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy}`;
 };
 
 

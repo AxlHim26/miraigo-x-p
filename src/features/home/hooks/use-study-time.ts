@@ -5,11 +5,36 @@ import { z } from 'zod';
 
 import { env } from '@/core/config/env';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
+import { api } from '@/integrations/api/api-client';
+import { randomId } from '@/integrations/api/learner-state';
+import type { ApiEnvelope } from '@/shared/types/api';
 import { deviceStorage } from '@/shared/utils/device-storage';
 
 const server = Array.from(env.apiBaseUrl.replace(/\/$/, ''), (character) => character.codePointAt(0)!.toString(16)).join('.');
 const recordedTime = z.record(z.iso.date(), z.number().nonnegative());
 const writes = new Map<string, Promise<void>>();
+const studyDaysSchema = z.array(z.object({ day: z.string(), skill: z.string(), seconds: z.coerce.number() }));
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh';
+
+type Skill = 'COURSE' | 'VOCABULARY' | 'GRAMMAR' | 'KANJI' | 'READING' | 'LISTENING' | 'SPEAKING' | 'AI';
+function skillOf(pathname: string): Skill {
+  if (pathname.startsWith('/courses')) return 'COURSE';
+  if (pathname.startsWith('/vocabulary')) return 'VOCABULARY';
+  if (pathname.startsWith('/grammar')) return 'GRAMMAR';
+  if (pathname.startsWith('/kan')) return 'KANJI';
+  if (/^\/practice\/(?:reading|jlpt)/.test(pathname)) return 'READING';
+  if (pathname.startsWith('/practice/listening')) return 'LISTENING';
+  if (/^\/practice\/(?:chat|ai-dialogue)/.test(pathname)) return 'AI';
+  return 'SPEAKING';
+}
+
+/** Seconds studied per local day, from the server's study sessions (all devices). */
+async function serverDays(): Promise<Record<string, number>> {
+  const response = await api.get<ApiEnvelope<unknown>>(`/api/v1/me/study-days?timeZone=${encodeURIComponent(timeZone())}`);
+  const days: Record<string, number> = {};
+  for (const row of studyDaysSchema.parse(response.data)) days[row.day] = (days[row.day] ?? 0) + row.seconds;
+  return days;
+}
 
 function dayKey(day: Date) {
   return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
@@ -24,6 +49,15 @@ export function useStudyTime() {
     staleTime: Infinity,
     queryFn: async () => {
       const raw = await deviceStorage.get(key);
+      if (!env.demoMode) {
+        try {
+          // Days this device recorded before sessions reached the server still count when the server has none for them.
+          const local = raw ? recordedTime.safeParse(JSON.parse(raw)) : null;
+          return { ...(local?.success ? local.data : {}), ...(await serverDays()) };
+        } catch {
+          // Server unreachable: show what this device recorded.
+        }
+      }
       if (!raw) return env.demoMode
         ? Object.fromEntries(Array.from({ length: 7 }, (_, index) => {
           const date = new Date();
@@ -50,6 +84,14 @@ export function useStudyTimeTracking(pathname: string) {
   useEffect(() => {
     if (!available || !tracking) return;
     let startedAt = AppState.currentState === 'active' ? Date.now() : null;
+    const session = { id: randomId(), startedAt: new Date().toISOString(), activeSeconds: 0, skill: skillOf(pathname) };
+    let sending = Promise.resolve();
+    function send(seconds: number) {
+      if (env.demoMode || seconds <= 0) return;
+      session.activeSeconds += seconds;
+      const body = { startedAt: session.startedAt, endedAt: new Date().toISOString(), activeSeconds: Math.floor(session.activeSeconds), skill: session.skill };
+      sending = sending.then(() => api.put(`/api/v1/me/study-sessions/${session.id}`, body)).then(() => undefined, () => undefined);
+    }
     function record() {
       if (startedAt === null) return;
       const stop = Date.now();
@@ -57,6 +99,7 @@ export function useStudyTimeTracking(pathname: string) {
       const start = new Date(Math.max(startedAt, stop - 20_000));
       startedAt = stop;
       if (stop <= start.getTime()) return;
+      send((stop - start.getTime()) / 1000);
       const day = dayKey(start);
       const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime();
       const cutoff = new Date(start);

@@ -62,14 +62,16 @@ const buildDays = (
   }));
 
 export const roadmapNodeLayout: RoadmapNodeLayout[] = [
-  { x: 84, y: 10, orbitPlacement: "left", labelPlacement: "left" },
-  { x: 63, y: 22, orbitPlacement: "left", labelPlacement: "right" },
-  { x: 77, y: 35, orbitPlacement: "left", labelPlacement: "left" },
-  { x: 47, y: 47, orbitPlacement: "right", labelPlacement: "right" },
-  { x: 69, y: 60, orbitPlacement: "left", labelPlacement: "left" },
-  { x: 85, y: 72, orbitPlacement: "left", labelPlacement: "left" },
-  { x: 57, y: 83, orbitPlacement: "top", labelPlacement: "right" },
-  { x: 29, y: 91, orbitPlacement: "top", labelPlacement: "right" },
+  // Top → bottom; day 1 sits at the last entry. Matches the 9-step zigzag of the reference design.
+  { x: 28, y: 17, orbitPlacement: "right", labelPlacement: "right" },
+  { x: 74, y: 27.3, orbitPlacement: "left", labelPlacement: "left" },
+  { x: 53.4, y: 36, orbitPlacement: "left", labelPlacement: "left" },
+  { x: 66.7, y: 45.5, orbitPlacement: "right", labelPlacement: "right" },
+  { x: 37.6, y: 52.6, orbitPlacement: "left", labelPlacement: "left" },
+  { x: 56.8, y: 62.4, orbitPlacement: "left", labelPlacement: "left" },
+  { x: 72.5, y: 73.9, orbitPlacement: "right", labelPlacement: "right" },
+  { x: 44, y: 82.1, orbitPlacement: "left", labelPlacement: "left" },
+  { x: 19.4, y: 87.4, orbitPlacement: "top", labelPlacement: "right" },
 ];
 
 export const defaultKanjiRoadmapLevelId = "n5";

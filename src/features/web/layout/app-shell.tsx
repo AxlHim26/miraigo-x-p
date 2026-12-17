@@ -5,6 +5,7 @@ import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
+import { ThemeProvider, useTheme } from "@mui/material/styles";
 import { usePathname } from "@/features/web/components/web-router";
 import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -13,6 +14,7 @@ import Sidebar from "@/features/web/layout/sidebar";
 import BrandLogo from "@/features/web/components/brand-logo";
 import { useLayoutStore } from "@/features/web/layout/layout-store";
 import { cn } from "@/features/web/styles/cn";
+import { createAppTheme, roseAccent } from "@/features/web/theme/create-theme";
 
 const getCurrentSection = (
   pathname: string,
@@ -37,6 +39,16 @@ type AppShellProps = {
 };
 
 export default function AppShell({ children }: AppShellProps) {
+  const mode = useTheme().palette.mode;
+  const roseTheme = React.useMemo(() => createAppTheme(mode, roseAccent[mode]), [mode]);
+  return (
+    <ThemeProvider theme={roseTheme}>
+      <AppShellLayout>{children}</AppShellLayout>
+    </ThemeProvider>
+  );
+}
+
+function AppShellLayout({ children }: AppShellProps) {
   const pathname = usePathname();
   const current = getCurrentSection(pathname);
   const mainRef = React.useRef<HTMLElement>(null);
@@ -55,7 +67,7 @@ export default function AppShell({ children }: AppShellProps) {
   }, [pathname]);
 
   return (
-    <Box className="flex h-dvh overflow-hidden bg-[var(--app-bg)] text-[var(--app-fg)]">
+    <Box className="app-theme-rose flex h-dvh overflow-hidden bg-[var(--app-bg)] text-[var(--app-fg)]">
       {!immersiveMode && (
         <Box className="app-sidebar hidden h-full w-[280px] shrink-0 lg:block">
           <Sidebar current={current} />
@@ -67,7 +79,7 @@ export default function AppShell({ children }: AppShellProps) {
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           PaperProps={{
-            className: "app-sidebar h-full w-[min(84vw,280px)]",
+            className: "app-theme-rose app-sidebar h-full w-[min(84vw,280px)]",
           }}
         >
           <Sidebar current={current} />

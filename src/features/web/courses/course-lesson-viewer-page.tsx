@@ -1,170 +1,132 @@
 "use client";
 
-import Alert from "@mui/material/Alert";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import { useRouter } from "@/features/web/components/web-router";
 import * as React from "react";
 
 import { useLogout } from "@/features/auth/hooks/use-logout";
-import {
-  CourseStateBlock,
-  HeaderWithBack,
-  SECTION_META,
-} from "@/features/web/courses/course-tree-ui";
-import { LessonListItem } from "@/features/web/courses/course-cards";
+import { useRememberLesson } from "@/features/courses/hooks/use-resume-lesson";
+import WebLink from "@/features/web/components/web-link";
+import { BackLink } from "@/features/web/components/back-link";
+import { flatLessons, type FlatLesson } from "@/features/web/courses/course-flow";
+import { findCourseById, getChapterPath, getLessonPath, parsePositiveInt } from "@/features/web/courses/course-tree-selectors";
+import { SECTION_META } from "@/features/web/courses/course-tree-ui";
 import { LessonPdf, LessonVideo } from "@/features/web/courses/lesson-content";
 import { useCourseTreeData } from "@/features/web/courses/use-course-tree-data";
-import { useRememberLesson } from "@/features/courses/hooks/use-resume-lesson";
-import {
-  findChapterById,
-  findCourseById,
-  findLessonById,
-  findSectionByType,
-  getLessonPath,
-  parsePositiveInt,
-  parseSectionType,
-} from "@/features/web/courses/course-tree-selectors";
 import { useLayoutStore } from "@/features/web/layout/layout-store";
+import { cn } from "@/features/web/styles/cn";
 
-type CourseLessonViewerPageProps = {
-  courseId: string;
-  chapterId: string;
-  sectionType: string;
-  lessonId: string;
-};
+type Props = { courseId: string; chapterId: string; sectionType: string; lessonId: string };
 
-export default function CourseLessonViewerPage({
-  courseId,
-  chapterId,
-  sectionType,
-  lessonId,
-}: CourseLessonViewerPageProps) {
-  const router = useRouter();
+const pathOf = (courseId: number, entry: FlatLesson) => getLessonPath(courseId, entry.chapter.id, entry.section.type, entry.lesson.id);
+
+export default function CourseLessonViewerPage({ courseId, lessonId }: Props) {
   const setImmersiveMode = useLayoutStore((state) => state.setImmersiveMode);
-
   React.useEffect(() => {
     setImmersiveMode(true);
     return () => setImmersiveMode(false);
   }, [setImmersiveMode]);
 
-  const parsedCourseId = React.useMemo(() => parsePositiveInt(courseId), [courseId]);
-  const parsedChapterId = React.useMemo(() => parsePositiveInt(chapterId), [chapterId]);
-  const parsedSectionType = React.useMemo(() => parseSectionType(sectionType), [sectionType]);
-  const parsedLessonId = React.useMemo(() => parsePositiveInt(lessonId), [lessonId]);
-
   const { courses, isLoading, isError, unauthorized } = useCourseTreeData();
+  const { handleLogout } = useLogout();
+  const course = findCourseById(courses, parsePositiveInt(courseId));
+  const lessons = course ? flatLessons(course) : [];
+  const position = lessons.findIndex((entry) => entry.lesson.id === parsePositiveInt(lessonId));
+  const current = position >= 0 ? lessons[position]! : null;
+  const prev = position > 0 ? lessons[position - 1]! : null;
+  const next = position >= 0 && position < lessons.length - 1 ? lessons[position + 1]! : null;
+  const [showPdf, setShowPdf] = React.useState(false);
 
-  const course = React.useMemo(
-    () => findCourseById(courses, parsedCourseId),
-    [courses, parsedCourseId],
-  );
-  const chapter = React.useMemo(
-    () => findChapterById(course, parsedChapterId),
-    [course, parsedChapterId],
-  );
-  const section = React.useMemo(
-    () => findSectionByType(chapter, parsedSectionType),
-    [chapter, parsedSectionType],
-  );
-  const lesson = React.useMemo(
-    () => findLessonById(section, parsedLessonId),
-    [section, parsedLessonId],
-  );
+  useRememberLesson(course?.id ?? null, current?.lesson.id, current?.lesson.title);
 
-  const { handleLogout: handleReauth } = useLogout();
 
-  const handleBack = React.useCallback(() => {
-    if (!parsedCourseId || !parsedChapterId || !parsedSectionType) {
-      router.push("/courses");
-      return;
-    }
-
-    router.push(
-      `/courses/${parsedCourseId}/chapters/${parsedChapterId}/sections/${parsedSectionType.toLowerCase()}`,
+  if (isLoading) return <p className="mg-reset px-8 py-10 text-[14px] text-slate-400">Đang tải bài học…</p>;
+  if (unauthorized || isError || !course || !current) {
+    return (
+      <div className="mg-reset px-8 py-10 text-[14px] text-slate-600 dark:text-neutral-300">
+        {unauthorized ? (
+          <>
+            Phiên đăng nhập đã hết hạn.{" "}
+            <button type="button" onClick={handleLogout} className="font-semibold text-[var(--brand-deep)] underline">
+              Đăng nhập lại
+            </button>
+          </>
+        ) : (
+          <>
+            {isError ? "Không tải được bài học." : "Không tìm thấy bài học này."}{" "}
+            <WebLink href={course ? `/courses/${course.id}` : "/courses"} className="font-semibold text-[var(--brand-deep)] underline">
+              {course ? "Về khóa học" : "Về danh sách khóa học"}
+            </WebLink>
+          </>
+        )}
+      </div>
     );
-  }, [parsedChapterId, parsedCourseId, parsedSectionType, router]);
+  }
 
-  const handleSelectLesson = React.useCallback(
-    (nextLessonId: number) => {
-      if (!parsedCourseId || !parsedChapterId || !parsedSectionType) {
-        return;
-      }
-
-      router.push(getLessonPath(parsedCourseId, parsedChapterId, parsedSectionType, nextLessonId));
-    },
-    [parsedChapterId, parsedCourseId, parsedSectionType, router],
-  );
-
-  useRememberLesson(parsedCourseId, lesson?.id, lesson?.title);
-
-  const sectionTitle = parsedSectionType ? SECTION_META[parsedSectionType].title : "Bài học";
+  const { chapter, section, lesson } = current;
 
   return (
-    <Stack spacing={3}>
-      <HeaderWithBack
-        onBack={handleBack}
-        backText="Quay lại danh sách bài học"
-        title={sectionTitle}
-      />
+    <div className="mg-reset mx-auto w-full max-w-[1320px] px-2 pb-16 pt-2">
+      <BackLink href={getChapterPath(course.id, chapter.id)} label={SECTION_META[section.type].title} />
 
-      <CourseStateBlock
-        isLoading={isLoading}
-        isError={isError}
-        unauthorized={unauthorized}
-        hasData={courses.length > 0}
-        onReauth={handleReauth}
-        emptyTitle="Chưa có khóa học"
-        emptyDescription="Hệ thống chưa có dữ liệu khóa học để hiển thị."
-      >
-        {!parsedCourseId ||
-        !parsedChapterId ||
-        !parsedSectionType ||
-        !parsedLessonId ||
-        !course ||
-        !chapter ||
-        !section ||
-        !lesson ? (
-          <Alert
-            severity="warning"
-            action={
-              <Button color="inherit" size="small" onClick={handleBack}>
-                Quay lại
-              </Button>
-            }
-          >
-            Không tìm thấy bài học theo đường dẫn hiện tại.
-          </Alert>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <Stack spacing={3}>
-              <LessonVideo lesson={lesson} />
-              <LessonPdf lesson={lesson} />
-            </Stack>
+      <div className="mt-5 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <main className="min-w-0">
+          <h1 className="mb-4 text-[22px] font-bold tracking-tight text-slate-950 dark:text-white">{lesson.title}</h1>
+          <LessonVideo lesson={lesson} />
 
-            <Paper
-              elevation={0}
-              className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 dark:border-[rgba(255,255,255,0.08)] dark:bg-[#242427]"
-            >
-              <Typography variant="subtitle2" fontWeight={700} className="px-2 pb-2 pt-1">
-                Danh sách bài học
-              </Typography>
-              <div className="flex gap-2 overflow-x-auto pb-2 lg:max-h-[740px] lg:flex-col lg:overflow-y-auto">
-                {section.lessons.map((item) => (
-                  <LessonListItem
-                    key={item.id}
-                    lesson={item}
-                    active={item.id === lesson.id}
-                    onSelect={handleSelectLesson}
-                  />
-                ))}
-              </div>
-            </Paper>
+          <div className="mt-4 flex items-center gap-2">
+            {prev ? (
+              <WebLink href={pathOf(course.id, prev)} className="rounded-lg px-3 py-2 text-[14px] font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white">
+                ← Bài trước
+              </WebLink>
+            ) : null}
+            {lesson.pdfUrl ? (
+              <button
+                type="button"
+                onClick={() => setShowPdf((value) => !value)}
+                aria-expanded={showPdf}
+                className="rounded-lg px-3 py-2 text-[14px] font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white"
+              >
+                {showPdf ? "Ẩn tài liệu" : "Tài liệu PDF"}
+              </button>
+            ) : null}
+            {next ? (
+              <WebLink href={pathOf(course.id, next)} className="ml-auto rounded-lg px-3 py-2 text-[14px] font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white">
+                Bài tiếp →
+              </WebLink>
+            ) : null}
           </div>
-        )}
-      </CourseStateBlock>
-    </Stack>
+
+          {showPdf ? (
+            <div className="mt-4">
+              <LessonPdf lesson={lesson} />
+            </div>
+          ) : null}
+        </main>
+
+        <aside className="min-w-0">
+          <h2 className="text-[14px] font-semibold text-slate-950 dark:text-white">Danh sách bài học</h2>
+          <ol className="mt-2">
+            {section.lessons.map((entry) => {
+              const active = entry.id === lesson.id;
+              return (
+                <li key={entry.id}>
+                  <WebLink
+                    href={getLessonPath(course.id, chapter.id, section.type, entry.id)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "block truncate rounded-md px-3 py-2 text-[14px] transition",
+                      active
+                        ? "bg-[var(--app-surface-2)] font-semibold text-slate-950 dark:text-white"
+                        : "text-slate-600 hover:text-slate-950 dark:text-neutral-300 dark:hover:text-white",
+                    )}
+                  >
+                    {entry.title}
+                  </WebLink>
+                </li>
+              );
+            })}
+          </ol>
+        </aside>
+      </div>
+    </div>
   );
 }

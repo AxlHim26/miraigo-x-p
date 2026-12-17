@@ -19,7 +19,7 @@ import { useRouter } from "@/features/web/components/web-router";
 import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { createAppTheme } from "@/features/web/theme/create-theme";
+import { createAppTheme, roseAccent } from "@/features/web/theme/create-theme";
 import { registerAccount } from "@/features/web/auth/auth-api";
 import { savePendingVerification } from "@/features/web/auth/pending-verification";
 import { createAuthRoute, createAuthRouteWithParams } from "@/features/web/auth/redirect";
@@ -55,35 +55,35 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
     : prefersDarkMode;
 
   const authTheme = React.useMemo(
-    () => createAppTheme(isDarkMode ? "dark" : "light"),
+    () => createAppTheme(isDarkMode ? "dark" : "light", roseAccent[isDarkMode ? "dark" : "light"]),
     [isDarkMode],
   );
 
-  const accentColor = isDarkMode ? "#6B8BFF" : "#4F83FF";
-  const accentHover = isDarkMode ? "#88A7FF" : "#3D73F3";
+  const accentColor = isDarkMode ? "#D98589" : "#B4585C";
+  const accentHover = isDarkMode ? "#EAA7AA" : "#8E3B40";
   const desktopHeroBackground = isDarkMode
-    ? `linear-gradient(160deg, ${authTheme.palette.background.paper} 0%, ${authTheme.palette.background.default} 54%, ${alpha("#60A5FA", 0.16)} 100%)`
-    : "linear-gradient(135deg, #EAF1FF 0%, #F8FAFC 58%, #DDE6F3 100%)";
+    ? `linear-gradient(160deg, ${authTheme.palette.background.paper} 0%, ${authTheme.palette.background.default} 54%, ${alpha("#D98589", 0.16)} 100%)`
+    : "linear-gradient(135deg, #F7E9E8 0%, #FBF7F6 58%, #EFDCDA 100%)";
   const artColors = isDarkMode
     ? {
-        softStroke: alpha("#94A3B8", 0.42),
-        accentStroke: alpha("#60A5FA", 0.42),
+        softStroke: alpha("#B9A6A3", 0.42),
+        accentStroke: alpha("#D98589", 0.42),
         dotBase: "#334155",
-        dotAccent: "#60A5FA",
-        lineOne: alpha("#60A5FA", 0.46),
-        lineTwo: alpha("#94A3B8", 0.42),
-        lineThree: alpha("#64748B", 0.36),
-        lineFour: alpha("#60A5FA", 0.38),
+        dotAccent: "#D98589",
+        lineOne: alpha("#D98589", 0.46),
+        lineTwo: alpha("#B9A6A3", 0.42),
+        lineThree: alpha("#8C7672", 0.36),
+        lineFour: alpha("#D98589", 0.38),
       }
     : {
-        softStroke: "#94A3B8",
-        accentStroke: "#4F83FF",
-        dotBase: "#CBD5E1",
-        dotAccent: "#93C5FD",
-        lineOne: "#4F83FF",
-        lineTwo: "#94A3B8",
-        lineThree: "#64748B",
-        lineFour: "#4F83FF",
+        softStroke: "#B9A6A3",
+        accentStroke: "#B4585C",
+        dotBase: "#E5D6D3",
+        dotAccent: "#E3B5B4",
+        lineOne: "#B4585C",
+        lineTwo: "#B9A6A3",
+        lineThree: "#8C7672",
+        lineFour: "#B4585C",
       };
 
   const loginHref = createAuthRoute("/login", redirectParam);
@@ -129,11 +129,11 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
       <Container
         disableGutters
         maxWidth={false}
-        className="flex h-[100dvh] items-start justify-center overflow-y-auto px-3 py-3 sm:h-auto sm:min-h-[100dvh] sm:items-center sm:overflow-visible sm:px-6 sm:py-8 lg:px-8"
+        className="app-theme-rose flex h-[100dvh] items-start justify-center overflow-y-auto px-3 py-3 sm:h-auto sm:min-h-[100dvh] sm:items-center sm:overflow-visible sm:px-6 sm:py-8 lg:px-8"
         sx={{
           backgroundColor: "background.default",
           backgroundImage: isDarkMode
-            ? `radial-gradient(circle at top, ${alpha("#60A5FA", 0.12)}, transparent 34%)`
+            ? `radial-gradient(circle at top, ${alpha("#D98589", 0.12)}, transparent 34%)`
             : "none",
           WebkitOverflowScrolling: "touch",
         }}
@@ -163,8 +163,8 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
                 }
                 accentTextClassName={
                   isDarkMode
-                    ? "text-[#60A5FA] dark:text-[#60A5FA]"
-                    : "text-[#3D73F3] dark:text-[#3D73F3]"
+                    ? "text-[#D98589] dark:text-[#D98589]"
+                    : "text-[#8E3B40] dark:text-[#8E3B40]"
                 }
                 subtitleClassName={
                   isDarkMode
@@ -318,7 +318,7 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
                 <Link
                   href={loginHref}
                   style={{
-                    color: isDarkMode ? "#BFDBFE" : "#2563EB",
+                    color: isDarkMode ? "#F1C4C5" : "#8E3B40",
                     fontWeight: 700,
                     textDecoration: "none",
                   }}
@@ -332,7 +332,7 @@ export default function RegisterForm({ redirectParam = null }: RegisterFormProps
               className="relative hidden overflow-hidden border-l lg:block"
               style={{
                 borderLeftColor: authTheme.palette.divider,
-                backgroundColor: isDarkMode ? authTheme.palette.background.paper : "#EAF1FF",
+                backgroundColor: isDarkMode ? authTheme.palette.background.paper : "#F7E9E8",
               }}
             >
               <div className="absolute inset-0" style={{ background: desktopHeroBackground }} />

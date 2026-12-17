@@ -8,7 +8,7 @@ import { alpha, ThemeProvider, useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import * as React from "react";
 
-import { createAppTheme } from "@/features/web/theme/create-theme";
+import { createAppTheme, roseAccent } from "@/features/web/theme/create-theme";
 import BrandLogo from "@/features/web/components/brand-logo";
 
 type AuthStatusShellProps = {
@@ -32,7 +32,7 @@ export default function AuthStatusShell({
 }: AuthStatusShellProps) {
   const isDarkMode = useTheme().palette.mode === "dark";
   const authTheme = React.useMemo(
-    () => createAppTheme(isDarkMode ? "dark" : "light"),
+    () => createAppTheme(isDarkMode ? "dark" : "light", roseAccent[isDarkMode ? "dark" : "light"]),
     [isDarkMode],
   );
 
@@ -41,12 +41,12 @@ export default function AuthStatusShell({
       <Container
         disableGutters
         maxWidth={false}
-        className="flex min-h-[100dvh] items-center justify-center px-3 py-3 sm:px-6 sm:py-8 lg:px-8"
+        className="app-theme-rose flex min-h-[100dvh] items-center justify-center px-3 py-3 sm:px-6 sm:py-8 lg:px-8"
         sx={{
           backgroundColor: "background.default",
           backgroundImage: isDarkMode
-            ? `radial-gradient(circle at top, ${alpha("#60A5FA", 0.12)}, transparent 34%)`
-            : "radial-gradient(circle at top, rgba(79, 131, 255, 0.08), transparent 36%)",
+            ? `radial-gradient(circle at top, ${alpha("#D98589", 0.12)}, transparent 34%)`
+            : "radial-gradient(circle at top, rgba(180, 88, 92, 0.08), transparent 36%)",
         }}
       >
         <Paper
@@ -72,8 +72,8 @@ export default function AuthStatusShell({
                 }
                 accentTextClassName={
                   isDarkMode
-                    ? "text-[#60A5FA] dark:text-[#60A5FA]"
-                    : "text-[#3D73F3] dark:text-[#3D73F3]"
+                    ? "text-[#D98589] dark:text-[#D98589]"
+                    : "text-[#8E3B40] dark:text-[#8E3B40]"
                 }
                 subtitleClassName={
                   isDarkMode
@@ -92,10 +92,10 @@ export default function AuthStatusShell({
                     justifyContent: "center",
                     borderRadius: "22px",
                     background: isDarkMode
-                      ? `linear-gradient(160deg, ${alpha("#60A5FA", 0.24)} 0%, ${alpha("#1E293B", 0.8)} 100%)`
-                      : "linear-gradient(160deg, rgba(79, 131, 255, 0.16) 0%, rgba(234, 241, 255, 0.92) 100%)",
-                    color: isDarkMode ? "#BFDBFE" : "#2563EB",
-                    border: `1px solid ${alpha(isDarkMode ? "#60A5FA" : "#4F83FF", 0.2)}`,
+                      ? `linear-gradient(160deg, ${alpha("#D98589", 0.24)} 0%, ${alpha("#1E293B", 0.8)} 100%)`
+                      : "linear-gradient(160deg, rgba(180, 88, 92, 0.16) 0%, rgba(247, 233, 232, 0.92) 100%)",
+                    color: isDarkMode ? "#F1C4C5" : "#8E3B40",
+                    border: `1px solid ${alpha(isDarkMode ? "#D98589" : "#B4585C", 0.2)}`,
                   }}
                 >
                   {icon}
@@ -105,7 +105,7 @@ export default function AuthStatusShell({
                   <Typography
                     variant="overline"
                     sx={{
-                      color: isDarkMode ? "#BFDBFE" : "#2563EB",
+                      color: isDarkMode ? "#F1C4C5" : "#8E3B40",
                       fontWeight: 700,
                       letterSpacing: "0.16em",
                     }}
@@ -141,8 +141,8 @@ export default function AuthStatusShell({
               sx={{
                 borderLeftColor: "divider",
                 background: isDarkMode
-                  ? `linear-gradient(160deg, ${authTheme.palette.background.paper} 0%, ${authTheme.palette.background.default} 54%, ${alpha("#60A5FA", 0.18)} 100%)`
-                  : "linear-gradient(160deg, #EAF1FF 0%, #F8FAFC 54%, #DDE6F3 100%)",
+                  ? `linear-gradient(160deg, ${authTheme.palette.background.paper} 0%, ${authTheme.palette.background.default} 54%, ${alpha("#D98589", 0.18)} 100%)`
+                  : "linear-gradient(160deg, #F7E9E8 0%, #FBF7F6 54%, #EFDCDA 100%)",
               }}
             >
               <Box
@@ -150,15 +150,15 @@ export default function AuthStatusShell({
                   position: "absolute",
                   inset: 0,
                   backgroundImage: isDarkMode
-                    ? `radial-gradient(circle at 18% 20%, ${alpha("#60A5FA", 0.16)} 0, transparent 26%), radial-gradient(circle at 76% 74%, ${alpha("#38BDF8", 0.1)} 0, transparent 28%)`
-                    : "radial-gradient(circle at 18% 20%, rgba(79, 131, 255, 0.16) 0, transparent 28%), radial-gradient(circle at 76% 74%, rgba(96, 165, 250, 0.12) 0, transparent 30%)",
+                    ? `radial-gradient(circle at 18% 20%, ${alpha("#D98589", 0.16)} 0, transparent 26%), radial-gradient(circle at 76% 74%, ${alpha("#C9787C", 0.1)} 0, transparent 28%)`
+                    : "radial-gradient(circle at 18% 20%, rgba(180, 88, 92, 0.16) 0, transparent 28%), radial-gradient(circle at 76% 74%, rgba(217, 133, 137, 0.12) 0, transparent 30%)",
                 }}
               />
               <Stack spacing={3} className="relative px-10 py-12">
                 <Typography
                   variant="overline"
                   sx={{
-                    color: isDarkMode ? "#BFDBFE" : "#2563EB",
+                    color: isDarkMode ? "#F1C4C5" : "#8E3B40",
                     fontWeight: 700,
                     letterSpacing: "0.18em",
                   }}
@@ -185,7 +185,7 @@ export default function AuthStatusShell({
                         alignItems: "center",
                         gap: 2,
                         borderRadius: "18px",
-                        border: `1px solid ${alpha(isDarkMode ? "#94A3B8" : "#94A3B8", 0.18)}`,
+                        border: `1px solid ${alpha(isDarkMode ? "#B9A6A3" : "#B9A6A3", 0.18)}`,
                         backgroundColor: alpha(
                           isDarkMode ? "#0F172A" : "#FFFFFF",
                           isDarkMode ? 0.44 : 0.72,
@@ -202,8 +202,8 @@ export default function AuthStatusShell({
                           display: "inline-flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          backgroundColor: alpha(isDarkMode ? "#60A5FA" : "#4F83FF", 0.16),
-                          color: isDarkMode ? "#BFDBFE" : "#2563EB",
+                          backgroundColor: alpha(isDarkMode ? "#D98589" : "#B4585C", 0.16),
+                          color: isDarkMode ? "#F1C4C5" : "#8E3B40",
                           fontWeight: 700,
                         }}
                       >
