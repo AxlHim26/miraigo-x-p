@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import {
@@ -16,18 +16,32 @@ import {
   confirmEmailVerification,
   resendEmailVerification,
 } from '@/features/auth/services/auth-service';
+import {
+  clearPendingVerification,
+  readPendingVerification,
+} from '@/features/auth/services/pending-verification';
 import { env } from '@/core/config/env';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { ApiError } from '@/shared/utils/api-error';
 
 export function VerifyEmailScreen() {
   const params = useLocalSearchParams<{ email?: string; expires?: string }>();
-  const email = typeof params.email === 'string' ? params.email : '';
+  const paramEmail = typeof params.email === 'string' ? params.email : '';
+  const [storedEmail, setStoredEmail] = useState('');
+  const [typedEmail, setTypedEmail] = useState('');
+  useEffect(() => {
+    if (paramEmail) return;
+    readPendingVerification().then((pending) => {
+      if (pending) setStoredEmail(pending.email);
+    });
+  }, [paramEmail]);
+  const email = paramEmail || storedEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail.trim()) ? typedEmail.trim() : '');
   const [token, setToken] = useState(env.demoMode ? 'MIRAIGO' : '');
   const verifyMutation = useMutation({
     mutationFn: () => confirmEmailVerification(token.trim()),
     onSuccess: async ({ token: accessToken }) => {
       if (!env.demoMode) await authStorage.setAccessToken(accessToken);
+      await clearPendingVerification();
       router.replace('/');
     },
   });
@@ -51,6 +65,17 @@ export function VerifyEmailScreen() {
         />
       ) : null}
       {verifyMutation.isSuccess ? <AuthMessage message="Email đã được xác minh." tone="success" /> : null}
+      {!paramEmail && !storedEmail ? (
+        <AuthField
+          label="Email đã đăng ký"
+          placeholder="Nhập email để gửi lại thư xác minh"
+          value={typedEmail}
+          onChangeText={setTypedEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+        />
+      ) : null}
       <AuthField
         label="Mã xác minh"
         placeholder="Dán mã từ email"

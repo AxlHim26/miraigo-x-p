@@ -127,7 +127,7 @@ export function AuthLink({
 }: {
   prompt: string;
   label: string;
-  href: '/login' | '/register';
+  href: '/login' | '/register' | '/verify-email';
 }) {
   return (
     <View style={styles.linkRow}>
