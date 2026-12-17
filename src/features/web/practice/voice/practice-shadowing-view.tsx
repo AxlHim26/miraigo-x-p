@@ -1,27 +1,21 @@
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import ReplayIcon from "@mui/icons-material/Replay";
-import SkipNextIcon from "@mui/icons-material/SkipNext";
-import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
-import VolumeUpIcon from "@mui/icons-material/VolumeUp";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+
+import { cn } from "@/features/web/styles/cn";
 
 import VoiceRecorderButton from "./voice-recorder-button";
 import { shadowingSentences } from "./shadowing-data";
 import { useVoiceRecorder } from "./use-voice-recorder";
 import { predictAudio } from "./voice-ai.service";
 import { LANGUAGE_MAP } from "./voice-ai.types";
+
+const jp = "font-['Noto_Sans_JP',sans-serif]";
+const OK = "#2E7D4F";
+const BAD = "#B23A3A";
+const WARN = "#B7791F";
+const textButton =
+  "rounded-lg px-3 py-2.5 text-[14px] font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white";
+const primaryButton =
+  "h-10 min-w-[112px] rounded-lg bg-[var(--brand)] px-4 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-30";
 
 /* ------------------------------------------------------------------ */
 /*  Character-level diff for Japanese text comparison                  */
@@ -198,382 +192,162 @@ export default function PracticeShadowingView() {
   }, [audioUrl]);
 
   const langInfo = language ? LANGUAGE_MAP[language] : null;
-  const isCorrectLang = language === "ja";
-
-  const stepLabel = useMemo(() => {
-    switch (step) {
-      case "listen":
-        return "Bước 1: Nghe mẫu";
-      case "record":
-        return "Bước 2: Lặp lại";
-      case "result":
-        return "Kết quả";
-    }
-  }, [step]);
 
   if (!sentence) return null;
 
+  const steps: { id: ShadowStep; label: string }[] = [
+    { id: "listen", label: "Nghe mẫu" },
+    { id: "record", label: "Nói theo" },
+    { id: "result", label: "Kết quả" },
+  ];
+  const stepIdx = steps.findIndex((item) => item.id === step);
+  const accuracyColor = accuracy >= 80 ? OK : accuracy >= 50 ? WARN : BAD;
+
   return (
-    <Stack spacing={3} className="mx-auto max-w-2xl">
-      <Typography variant="h4" fontWeight={700}>
-        Shadowing
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        Nghe câu mẫu → Lặp lại → AI chấm điểm độ chính xác từng ký tự.
-      </Typography>
+    <div className="mg-reset mx-auto flex w-full max-w-[680px] flex-col pb-12">
+      <div className="border-b border-[var(--app-border)] pb-5">
+        <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Shadowing</h1>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Nghe câu mẫu, nói lại theo, AI so từng ký tự.</p>
+      </div>
 
-      {/* ===== STEP INDICATOR ===== */}
-      <Stack direction="row" alignItems="center" spacing={1}>
-        {(["listen", "record", "result"] as ShadowStep[]).map((s, idx) => (
-          <Box key={s} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <Box
-              sx={{
-                width: 28,
-                height: 28,
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                bgcolor:
-                  step === s
-                    ? "var(--app-primary)"
-                    : idx < ["listen", "record", "result"].indexOf(step)
-                      ? "var(--app-success)"
-                      : "var(--app-surface-2)",
-                color:
-                  step === s || idx < ["listen", "record", "result"].indexOf(step)
-                    ? "#fff"
-                    : "var(--app-muted)",
-                transition: "all 200ms",
-              }}
+      <div className="mt-6 flex items-center justify-between text-[13px] text-slate-500 dark:text-neutral-400">
+        <span>
+          <span className="font-semibold text-[var(--brand-deep)]">{sentence.level}</span> · Câu {currentIdx + 1} / {shadowingSentences.length}
+        </span>
+        <ol className="flex gap-4" aria-label="Các bước">
+          {steps.map((item, idx) => (
+            <li
+              key={item.id}
+              aria-current={idx === stepIdx ? "step" : undefined}
+              className={cn(idx === stepIdx ? "font-semibold text-slate-950 dark:text-white" : idx < stepIdx ? "text-slate-500" : "text-slate-300 dark:text-neutral-600")}
             >
-              {idx + 1}
-            </Box>
-            {idx < 2 && (
-              <Box
-                sx={{
-                  width: 40,
-                  height: 2,
-                  bgcolor:
-                    idx < ["listen", "record", "result"].indexOf(step)
-                      ? "var(--app-success)"
-                      : "var(--app-border)",
-                  borderRadius: 1,
-                }}
-              />
-            )}
-          </Box>
-        ))}
-        <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-          {stepLabel}
-        </Typography>
-      </Stack>
+              {idx + 1}. {item.label}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="mt-2 h-px bg-[var(--app-border)]">
+        <div className="h-px bg-[var(--brand)] transition-[width] duration-300" style={{ width: `${((currentIdx + 1) / shadowingSentences.length) * 100}%` }} />
+      </div>
 
-      {/* ===== SENTENCE CARD ===== */}
-      <Box className="app-card rounded-2xl p-6" sx={{ textAlign: "center" }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-          <Chip label={sentence.level} size="small" sx={{ fontWeight: 700, fontSize: "0.75rem" }} />
-          <Typography variant="caption" color="text.secondary">
-            {currentIdx + 1} / {shadowingSentences.length}
-          </Typography>
-        </Stack>
-
-        <Typography
-          variant="h5"
-          fontWeight={600}
-          sx={{ mb: 1, fontFamily: "'Noto Sans JP', sans-serif", lineHeight: 1.7 }}
-        >
+      <div className="mt-12 text-center">
+        <p lang="ja" className={`${jp} text-[30px] font-medium leading-[1.6] text-slate-950 dark:text-white`}>
           {sentence.japanese}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-          {sentence.romaji}
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {sentence.meaning}
-        </Typography>
-
-        {/* Speak button */}
-        <Box sx={{ mt: 2 }}>
-          <Tooltip title="Nghe phát âm mẫu">
-            <IconButton
-              onClick={handleSpeak}
-              disabled={isSpeaking}
-              sx={{
-                bgcolor: "var(--app-primary-soft)",
-                color: "var(--app-primary)",
-                "&:hover": { bgcolor: "var(--app-primary)", color: "#fff" },
-              }}
-            >
-              <VolumeUpIcon />
-            </IconButton>
-          </Tooltip>
-          {isSpeaking && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-              🔊 Đang phát...
-            </Typography>
+        </p>
+        <p className="mt-2 text-[16px] text-slate-500 dark:text-neutral-400">{sentence.romaji}</p>
+        <p className="mt-1 text-[15px] text-slate-600 dark:text-neutral-300">{sentence.meaning}</p>
+        <button
+          type="button"
+          onClick={handleSpeak}
+          className={cn(
+            "mt-5 rounded-lg border border-[var(--app-border)] px-3 py-1.5 text-[14px] font-medium text-[var(--brand-deep)] transition hover:border-[var(--brand-border)]",
+            isSpeaking && "border-[var(--brand)]",
           )}
-        </Box>
-      </Box>
+        >
+          {isSpeaking ? "Đang phát…" : "Nghe mẫu"}
+        </button>
+      </div>
 
-      {/* ===== STEP: LISTEN ===== */}
-      {step === "listen" && (
-        <Stack alignItems="center" spacing={2}>
-          <Typography variant="body2" color="text.secondary" textAlign="center">
-            Nhấn 🔊 để nghe câu mẫu, sau đó nhấn nút bên dưới khi sẵn sàng lặp lại.
-          </Typography>
-          <Button
-            variant="contained"
-            endIcon={<NavigateNextIcon />}
-            onClick={handleReadyToRecord}
-            sx={{ borderRadius: 3, textTransform: "none", fontWeight: 600, px: 4 }}
-          >
-            Sẵn sàng lặp lại
-          </Button>
-        </Stack>
-      )}
+      {step === "record" ? (
+        <div className="mt-10 flex flex-col items-center">
+          <VoiceRecorderButton isRecording={isRecording} onStart={startRecording} onStop={stopRecording} disabled={isAnalyzing} />
+          <p className="mt-3 text-[13px] text-slate-400" aria-live="polite">
+            {isRecording ? "Đang thu âm · bấm để dừng" : isAnalyzing ? "Đang chấm…" : audioBlob ? "Đã thu xong" : "Bấm micro rồi nói theo câu mẫu"}
+          </p>
+        </div>
+      ) : null}
 
-      {/* ===== STEP: RECORD ===== */}
-      {step === "record" && (
-        <Stack alignItems="center" spacing={2}>
-          {recordingError && <Typography role="alert" color="error">{recordingError}</Typography>}
-          <VoiceRecorderButton
-            isRecording={isRecording}
-            onStart={startRecording}
-            onStop={stopRecording}
-            disabled={isAnalyzing}
-          />
-          <Typography variant="caption" color="text.secondary">
-            {isRecording
-              ? "🔴 Đang thu âm... Nhấn để dừng"
-              : audioBlob
-                ? "✅ Đã thu âm xong"
-                : "Nhấn micro và lặp lại câu mẫu"}
-          </Typography>
+      {recordingError || error ? (
+        <p role="alert" className="mt-6 text-center text-[14px]" style={{ color: BAD }}>
+          {recordingError ?? error}
+        </p>
+      ) : null}
 
-          {audioBlob && !isAnalyzing && (
-            <Stack direction="row" spacing={1.5}>
-              <Button
-                variant="contained"
-                onClick={handleAnalyze}
-                startIcon={isAnalyzing ? <CircularProgress size={16} /> : undefined}
-                sx={{ borderRadius: 3, textTransform: "none", fontWeight: 600 }}
+      {step === "result" ? (
+        <div className="mt-10 border-t border-[var(--app-border)] pt-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">Kết quả</h2>
+            <p className="text-[28px] font-bold tabular-nums" style={{ color: accuracyColor }}>
+              {accuracy}
+              <span className="text-[15px] font-semibold">%</span>
+            </p>
+          </div>
+          <p lang="ja" className={`${jp} mt-2 text-[22px] leading-[1.9] tracking-wide`}>
+            {charDiffs.map((d, idx) => (
+              <span
+                key={idx}
+                style={{
+                  color: d.status === "match" ? undefined : d.status === "miss" ? BAD : WARN,
+                  textDecoration: d.status === "miss" ? "line-through" : d.status === "extra" ? "underline" : "none",
+                }}
+                className={d.status === "match" ? "text-slate-950 dark:text-white" : "font-semibold"}
               >
-                🧠 So sánh
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={handlePlayback}
-                startIcon={<PlayArrowIcon />}
-                sx={{ borderRadius: 3, textTransform: "none" }}
-              >
-                Nghe lại
-              </Button>
-            </Stack>
+                {d.char}
+              </span>
+            ))}
+          </p>
+          <p className="mt-1 text-[12px] text-slate-400">
+            <span style={{ color: BAD }}>Gạch ngang</span> là chữ thiếu · <span style={{ color: WARN }}>gạch dưới</span> là chữ thừa
+          </p>
+          <dl className="mt-4 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)] text-[15px]">
+            <div className="flex gap-6 py-3">
+              <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">AI nghe được</dt>
+              <dd lang="ja" className={`${jp} text-slate-950 dark:text-white`}>
+                {transcript || "(không nghe rõ)"}
+              </dd>
+            </div>
+            <div className="flex gap-6 py-3">
+              <dt className="w-28 shrink-0 text-slate-500 dark:text-neutral-400">Ngôn ngữ</dt>
+              <dd className="font-medium" style={{ color: language === "ja" ? OK : BAD }}>
+                {language === "ja" ? "Tiếng Nhật" : (langInfo?.label ?? language.toUpperCase())}
+                <span className="ml-2 text-[13px] font-normal text-slate-400">{(confidence * 100).toFixed(0)}% tin cậy</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : null}
+
+      <div className="mt-8 flex items-center gap-1">
+        <button type="button" onClick={handlePrev} className={textButton}>
+          ← Câu trước
+        </button>
+        {step === "result" ? (
+          <>
+            <button type="button" onClick={handlePlayback} className={textButton}>
+              Nghe bản ghi
+            </button>
+            <button type="button" onClick={handleRetry} className={textButton}>
+              Làm lại
+            </button>
+          </>
+        ) : step === "record" && audioBlob ? (
+          <button type="button" onClick={handlePlayback} className={textButton}>
+            Nghe bản ghi
+          </button>
+        ) : null}
+        <div className="ml-auto flex items-center gap-1">
+          {step === "listen" ? (
+            <>
+              <button type="button" onClick={handleNext} className={textButton}>
+                Bỏ qua
+              </button>
+              <button type="button" onClick={handleReadyToRecord} className={primaryButton}>
+                Nói theo →
+              </button>
+            </>
+          ) : step === "record" ? (
+            <button type="button" onClick={() => void handleAnalyze()} disabled={!audioBlob || isAnalyzing} className={primaryButton}>
+              {isAnalyzing ? "Đang chấm…" : "Chấm điểm"}
+            </button>
+          ) : (
+            <button type="button" onClick={handleNext} className={primaryButton}>
+              Câu tiếp →
+            </button>
           )}
+        </div>
+      </div>
 
-          {isAnalyzing && (
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <CircularProgress size={18} />
-              <Typography variant="body2" color="text.secondary">
-                Đang phân tích...
-              </Typography>
-            </Stack>
-          )}
-        </Stack>
-      )}
-
-      {/* ===== ERROR ===== */}
-      {error && (
-        <Box className="state-error">
-          <Typography variant="body2">{error}</Typography>
-        </Box>
-      )}
-
-      {/* ===== STEP: RESULT ===== */}
-      {step === "result" && (
-        <Box className="app-card rounded-2xl p-5">
-          <Stack spacing={2.5}>
-            {/* Language check */}
-            <Stack direction="row" alignItems="center" spacing={1.5}>
-              {isCorrectLang ? (
-                <CheckCircleIcon sx={{ color: "var(--app-success)" }} />
-              ) : (
-                <ErrorIcon sx={{ color: "var(--app-danger)" }} />
-              )}
-              <Typography variant="body1" fontWeight={600}>
-                {isCorrectLang
-                  ? "✅ Ngôn ngữ đúng: Tiếng Nhật"
-                  : `❌ Phát hiện: ${langInfo?.flag ?? ""} ${langInfo?.label ?? language.toUpperCase()}`}
-              </Typography>
-              <Chip
-                label={`${(confidence * 100).toFixed(1)}%`}
-                size="small"
-                sx={{
-                  fontWeight: 700,
-                  fontSize: "0.7rem",
-                  bgcolor: langInfo?.color ?? "var(--app-primary)",
-                  color: "#fff",
-                }}
-              />
-            </Stack>
-
-            {/* Accuracy score */}
-            <Box>
-              <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                <Typography variant="body2" fontWeight={600}>
-                  Độ chính xác Shadowing
-                </Typography>
-                <Typography
-                  variant="body2"
-                  fontWeight={700}
-                  sx={{
-                    color:
-                      accuracy >= 80
-                        ? "var(--app-success)"
-                        : accuracy >= 50
-                          ? "var(--app-warning)"
-                          : "var(--app-danger)",
-                  }}
-                >
-                  {accuracy}%
-                </Typography>
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={accuracy}
-                sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  bgcolor: "var(--app-surface-2)",
-                  "& .MuiLinearProgress-bar": {
-                    borderRadius: 4,
-                    background:
-                      accuracy >= 80
-                        ? "var(--app-success)"
-                        : accuracy >= 50
-                          ? "var(--app-warning)"
-                          : "var(--app-danger)",
-                  },
-                }}
-              />
-            </Box>
-
-            {/* Character diff */}
-            <Box>
-              <Typography variant="body2" fontWeight={600} sx={{ mb: 1 }}>
-                So sánh ký tự:
-              </Typography>
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  bgcolor: "var(--app-surface-2)",
-                  fontFamily: "'Noto Sans JP', sans-serif",
-                  fontSize: "1.2rem",
-                  lineHeight: 2,
-                  letterSpacing: "0.05em",
-                }}
-              >
-                {charDiffs.map((d, idx) => (
-                  <span
-                    key={idx}
-                    style={{
-                      color:
-                        d.status === "match"
-                          ? "var(--app-success)"
-                          : d.status === "miss"
-                            ? "var(--app-danger)"
-                            : "var(--app-warning)",
-                      textDecoration:
-                        d.status === "miss"
-                          ? "line-through"
-                          : d.status === "extra"
-                            ? "underline"
-                            : "none",
-                      fontWeight: d.status === "match" ? 400 : 700,
-                    }}
-                  >
-                    {d.char}
-                  </span>
-                ))}
-              </Box>
-              <Stack direction="row" spacing={2} sx={{ mt: 1 }}>
-                <Typography variant="caption" sx={{ color: "var(--app-success)" }}>
-                  ● Đúng
-                </Typography>
-                <Typography variant="caption" sx={{ color: "var(--app-danger)" }}>
-                  ● Thiếu
-                </Typography>
-                <Typography variant="caption" sx={{ color: "var(--app-warning)" }}>
-                  ● Thừa
-                </Typography>
-              </Stack>
-            </Box>
-
-            {/* AI transcript */}
-            <Box>
-              <Typography variant="body2" fontWeight={600} sx={{ mb: 0.5 }}>
-                🎤 AI nghe được:
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{
-                  p: 1.5,
-                  borderRadius: 2,
-                  bgcolor: "var(--app-surface-2)",
-                  fontFamily: "'Noto Sans JP', sans-serif",
-                  lineHeight: 1.8,
-                }}
-              >
-                {transcript || "(Không nghe rõ)"}
-              </Typography>
-            </Box>
-
-            {/* Actions */}
-            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap" useFlexGap>
-              <Button
-                variant="outlined"
-                startIcon={<ReplayIcon />}
-                onClick={handleRetry}
-                sx={{ borderRadius: 3, textTransform: "none" }}
-              >
-                Thử lại
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={handlePlayback}
-                startIcon={<PlayArrowIcon />}
-                sx={{ borderRadius: 3, textTransform: "none" }}
-              >
-                Nghe lại
-              </Button>
-              <Button
-                variant="contained"
-                endIcon={<NavigateNextIcon />}
-                onClick={handleNext}
-                sx={{ borderRadius: 3, textTransform: "none", fontWeight: 600 }}
-              >
-                Câu tiếp
-              </Button>
-            </Stack>
-          </Stack>
-        </Box>
-      )}
-
-      {/* ===== NAV ARROWS ===== */}
-      <Stack direction="row" justifyContent="center" spacing={1}>
-        <IconButton onClick={handlePrev} size="small" aria-label="Câu trước">
-          <SkipPreviousIcon />
-        </IconButton>
-        <IconButton onClick={handleNext} size="small" aria-label="Câu sau">
-          <SkipNextIcon />
-        </IconButton>
-      </Stack>
-
-      {/* Hidden audio */}
       <audio ref={audioRef} hidden />
-    </Stack>
+    </div>
   );
 }

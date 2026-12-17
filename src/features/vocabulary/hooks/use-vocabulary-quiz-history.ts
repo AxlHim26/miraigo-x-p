@@ -6,7 +6,7 @@ import { env } from '@/core/config/env';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { vocabularyDay, vocabularyDays } from '@/features/vocabulary/data/vocabulary-study';
 import { demoVocabularyHistory } from '@/integrations/demo/demo-progress';
-import { deviceStorage } from '@/shared/utils/device-storage';
+import { learnerStateStorage } from '@/integrations/api/learner-state';
 
 const server = Array.from(env.apiBaseUrl.replace(/\/$/, ''), (character) => character.codePointAt(0)!.toString(16)).join('.');
 const scores = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
@@ -14,6 +14,7 @@ const history = z.object({ archived: scores, daily: z.record(z.iso.date(), score
 type QuizHistory = z.infer<typeof history>;
 const empty: QuizHistory = { archived: [0, 0], daily: {} };
 const saves = new Map<string, Promise<void>>();
+const storage = learnerStateStorage('vocabulary-quiz-history');
 
 export function vocabularyAccuracy(data: QuizHistory, range: 7 | 30 | 'all', now = new Date()) {
   const entries = range === 'all' ? Object.values(data.daily)
@@ -33,7 +34,7 @@ export function useVocabularyQuizHistory() {
     queryKey,
     staleTime: Infinity,
     queryFn: async () => {
-      const raw = await deviceStorage.get(key);
+      const raw = await storage.get(key);
       if (!raw) return env.demoMode ? history.parse({ archived: [0, 0], daily: demoVocabularyHistory() }) : empty;
       try {
         const parsed = history.safeParse(JSON.parse(raw));
@@ -64,7 +65,7 @@ export function useVocabularyQuizHistory() {
       return { daily, archived };
     });
     const write = (saves.get(key) ?? Promise.resolve()).catch(() => undefined)
-      .then(() => deviceStorage.set(key, JSON.stringify(next)));
+      .then(() => storage.set(key, JSON.stringify(next)));
     saves.set(key, write);
     void write.then(() => setError(false), () => setError(true)).finally(() => {
       if (saves.get(key) === write) saves.delete(key);

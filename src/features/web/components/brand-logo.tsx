@@ -50,7 +50,7 @@ export default function BrandLogo({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-flex items-center justify-center border border-blue-200/60 bg-gradient-to-br from-[#79A8FF] to-[#3D73F3] shadow-[0_10px_24px_-14px_rgba(37,99,235,0.9)]",
+          "inline-flex items-center justify-center border border-white/40 bg-gradient-to-br from-[var(--brand-from,#79A8FF)] to-[var(--brand-to,#3D73F3)] shadow-[0_10px_24px_-14px_var(--brand-glow,rgba(37,99,235,0.9))]",
           config.icon,
           iconClassName,
         )}
@@ -98,7 +98,7 @@ export default function BrandLogo({
             <span className={cn("text-slate-900 dark:text-white", primaryTextClassName)}>
               Mirai
             </span>
-            <span className={cn("text-[#3D73F3] dark:text-[#60A5FA]", accentTextClassName)}>
+            <span className={cn("text-[var(--brand,#3D73F3)] dark:text-[var(--brand,#60A5FA)]", accentTextClassName)}>
               Go
             </span>
           </span>

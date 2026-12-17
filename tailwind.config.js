@@ -42,6 +42,20 @@ module.exports = {
           800: "#1e40af",
           900: "#1e3a8a",
         },
+        // Muted rose used by the learner shell (brand #B4585C); the landing page uses it too.
+        mirai: {
+          50: "#FBF3F2",
+          100: "#F6E5E4",
+          200: "#EDCBC9",
+          300: "#DFA6A4",
+          400: "#CC7F81",
+          500: "#B4585C",
+          600: "#9E4A4E",
+          700: "#8E3B40",
+          800: "#6E2E32",
+          900: "#4A2022",
+          950: "#2E1415",
+        },
         app: {
           bg: "var(--app-bg)",
           fg: "var(--app-fg)",

@@ -58,6 +58,81 @@
   color-scheme: dark;
 }
 
+/* Learner shell accent: warm rose ("chàm") brand, scoped so the landing page keeps its own look. */
+.app-theme-rose {
+  --brand: #b4585c;
+  --brand-deep: #8e3b40;
+  --brand-soft: #f5e3e2;
+  --brand-border: rgba(180, 88, 92, 0.42);
+  --brand-from: #d07c80;
+  --brand-to: #ad5258;
+  --brand-glow: rgba(173, 82, 88, 0.55);
+  --app-bg: #faf8f7;
+  --app-sidebar-bg: #f6f3f2;
+  --app-surface-2: #f1edeb;
+  --app-border: #ebe4e2;
+  --app-primary: #b4585c;
+  --app-primary-hover: #8e3b40;
+  --app-primary-soft: #f5e3e2;
+  --app-active-bg: #f5e3e2;
+  --app-active-fg: #8e3b40;
+  --app-active-border: rgba(180, 88, 92, 0.3);
+  --app-chat-user-bg: #b4585c;
+}
+
+.dark .app-theme-rose {
+  --brand: #d98589;
+  --brand-deep: #eaa7aa;
+  --brand-soft: rgba(201, 104, 108, 0.16);
+  --brand-border: rgba(217, 133, 137, 0.4);
+  --brand-from: #cf777b;
+  --brand-to: #a54d53;
+  --brand-glow: rgba(0, 0, 0, 0.5);
+  --app-bg: #212121;
+  --app-sidebar-bg: #171717;
+  --app-surface-2: #2e2e2e;
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-primary: #d98589;
+  --app-primary-hover: #eaa7aa;
+  --app-primary-soft: rgba(201, 104, 108, 0.16);
+  --app-chat-user-bg: #8e3b40;
+}
+
+/* Tailwind preflight is off for the web app; screens that rely on it opt in with this scoped reset. */
+:where(.mg-reset) *,
+:where(.mg-reset) *::before,
+:where(.mg-reset) *::after {
+  border-width: 0;
+  border-style: solid;
+  border-color: var(--app-border);
+}
+
+:where(.mg-reset) :where(h1, h2, h3, h4, p, dl, dd, ol, ul, hr, figure) {
+  margin: 0;
+}
+
+:where(.mg-reset) :where(ol, ul) {
+  list-style: none;
+  padding: 0;
+}
+
+:where(.mg-reset) :where(hr) {
+  border-top-width: 1px;
+  height: 0;
+}
+
+:where(.mg-reset) :where(button, input) {
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+}
+
+:where(.mg-reset) :where(a) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
 *,
 *::before,
 *::after {
@@ -319,7 +394,8 @@ video::-webkit-media-controls-overlay-play-button {
   width: 2px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(79, 131, 255, 0.45);
+  background: var(--brand, rgba(79, 131, 255, 0.45));
+  opacity: 0.5;
   transform-origin: 50% 100%;
   transform: rotate(calc(var(--i) * (360deg / var(--count)))) translateY(-92px);
 }

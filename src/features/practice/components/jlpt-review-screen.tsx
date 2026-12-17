@@ -40,7 +40,7 @@ export function JlptReviewScreen() {
 
   return (
     <JlptScreen>
-      <ScreenBar onBack={() => router.back()} backLabel="Kết quả" title={result.data?.examTitle}
+      <ScreenBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/practice/jlpt'))} backLabel="Kết quả" title={result.data?.examTitle}
         right={shown.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Danh sách câu" onPress={() => setGrid(true)} hitSlop={8}><Txt size={14} weight="700" color="white">☰ {at + 1}/{shown.length}</Txt></Pressable> : undefined} />
       <View style={styles.tabs}>
         <Tab label={`Tất cả ${all.length}`} active={filter === 'all'} onPress={() => choose('all')} />

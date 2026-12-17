@@ -1,5 +1,5 @@
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { BackLink } from "@/features/web/components/back-link";
 import {
   Alert,
   Box,
@@ -8,6 +8,7 @@ import {
   Container,
   FormControl,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Paper,
   Select,
@@ -18,9 +19,12 @@ import {
   Typography,
 } from "@mui/material";
 import { useRouter } from "@/features/web/components/web-router";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { importCommunityExam } from "@/features/practice/services/jlpt-service";
+import { getExamGeneration, importCommunityExam, startExamGeneration } from "@/features/practice/services/jlpt-service";
+import WebLink from "@/features/web/components/web-link";
+import { ApiError } from "@/shared/utils/api-error";
 
 const steps = [
   "Chọn Cấp độ",
@@ -112,7 +116,7 @@ Cấu trúc JSON BẮT BUỘC:
         {
           "number": "36",
           "prompt": "あしたは雨が _____ _____  __*__  _____ から、傘を持っていきます。",
-          "passageText": "Đoạn văn đọc hiểu (nếu là câu ngữ pháp đơn thuần thì không cần trường này).",
+          "passage": "Đoạn văn đọc hiểu (nếu là câu ngữ pháp đơn thuần thì không cần trường này).",
           "options": [
             {"key": "A", "text": "降る"},
             {"key": "B", "text": "そう"},
@@ -136,6 +140,30 @@ export default function JlptCommunityExamStudio() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const job = useQuery({
+    queryKey: ["jlpt", "ai-exam", jobId],
+    enabled: jobId !== null,
+    queryFn: ({ signal }) => getExamGeneration(jobId!, signal),
+    refetchInterval: (query) => (query.state.data?.state === "RUNNING" || !query.state.data ? 3000 : false),
+  });
+
+  const handleGenerate = async () => {
+    setError(null);
+    setStarting(true);
+    try {
+      setJobId((await startExamGeneration(level)).id);
+    } catch (err: unknown) {
+      setError(
+        err instanceof ApiError && err.status === 403
+          ? "Chỉ admin hoặc giảng viên tạo được đề bằng AI."
+          : err instanceof Error ? err.message : "Chưa bắt đầu tạo đề được.",
+      );
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const handleNext = () => {
     setError(null);
@@ -198,19 +226,13 @@ export default function JlptCommunityExamStudio() {
 
   return (
     <Container maxWidth="md" className="animate-fade-in min-h-[calc(100vh-64px)] py-8">
-      <Button
-        startIcon={<ArrowBackRoundedIcon />}
-        onClick={() => router.push("/practice/jlpt")}
-        className="mb-6 text-slate-500"
-      >
-        Trở lại
-      </Button>
+      <BackLink href="/practice/jlpt" label="Luyện thi JLPT" className="mb-6" />
 
       <Typography variant="h4" fontWeight={800} className="mb-2 dark:text-white">
         Tạo đề JLPT cộng đồng
       </Typography>
       <Typography variant="body1" className="mb-8 text-slate-500">
-        Nhập JSON cho hai phần Từ vựng và Ngữ pháp – Đọc hiểu để tạo đề thi.
+        Chọn cấp độ rồi để AI soạn đề, hoặc tự dán JSON cho hai phần Từ vựng và Ngữ pháp – Đọc hiểu.
       </Typography>
 
       <Stepper activeStep={activeStep} className="mb-10" alternativeLabel>
@@ -242,14 +264,22 @@ export default function JlptCommunityExamStudio() {
                 <MenuItem value="N1">N1</MenuItem>
               </Select>
             </FormControl>
-            <Button
-              variant="contained"
-              size="large"
-              onClick={handleNext}
-              className="rounded-xl bg-indigo-600 px-8 font-bold"
-            >
-              Tiếp tục
-            </Button>
+            <AiExamPanel
+              job={job.data}
+              polling={jobId !== null}
+              starting={starting}
+              error={error}
+              onGenerate={handleGenerate}
+              onReset={() => {
+                setJobId(null);
+                setError(null);
+              }}
+            />
+            {jobId === null ? (
+              <Button variant="text" onClick={handleNext} className="mt-4 rounded-xl font-semibold">
+                Hoặc tự dán JSON từ AI khác →
+              </Button>
+            ) : null}
           </Box>
         )}
 
@@ -409,5 +439,82 @@ export default function JlptCommunityExamStudio() {
         )}
       </Paper>
     </Container>
+  );
+}
+
+function AiExamPanel({
+  job,
+  polling,
+  starting,
+  error,
+  onGenerate,
+  onReset,
+}: {
+  job: Awaited<ReturnType<typeof getExamGeneration>> | undefined;
+  polling: boolean;
+  starting: boolean;
+  error: string | null;
+  onGenerate: () => void;
+  onReset: () => void;
+}) {
+  if (!polling) {
+    return (
+      <Box className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+        {error ? <Alert severity="error" className="w-full rounded-xl text-left">{error}</Alert> : null}
+        <Button
+          variant="contained"
+          size="large"
+          onClick={onGenerate}
+          disabled={starting}
+          className="rounded-xl px-8 font-bold"
+          sx={{ backgroundColor: "var(--brand)", "&:hover": { backgroundColor: "var(--brand-deep)" } }}
+        >
+          {starting ? "Đang bắt đầu…" : "Tạo đề bằng AI"}
+        </Button>
+        <Typography variant="body2" className="text-slate-500">
+          Groq soạn phần Từ vựng và Ngữ pháp・Đọc hiểu, từng 問題 một. Mất khoảng 2–4 phút.
+        </Typography>
+      </Box>
+    );
+  }
+  if (!job || job.state === "RUNNING") {
+    const value = job && job.total ? (job.done / job.total) * 100 : 0;
+    return (
+      <Box className="w-full max-w-md text-center">
+        <LinearProgress variant={job ? "determinate" : "indeterminate"} value={value} className="mb-3 rounded-full" />
+        <Typography variant="body2" className="text-slate-600">
+          {job ? `${job.step} · ${job.done}/${job.total}` : "Đang bắt đầu…"}
+        </Typography>
+        <Typography variant="caption" className="text-slate-400">
+          Có thể rời trang này: đề vẫn được tạo tiếp trên máy chủ.
+        </Typography>
+      </Box>
+    );
+  }
+  if (job.state === "FAILED") {
+    return (
+      <Box className="flex w-full max-w-md flex-col items-center gap-3">
+        <Alert severity="error" className="w-full rounded-xl">{job.error ?? "Không tạo được đề."}</Alert>
+        <Button variant="outlined" onClick={onReset} className="rounded-xl">Thử lại</Button>
+      </Box>
+    );
+  }
+  return (
+    <Box className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+      <Alert severity="success" className="w-full rounded-xl text-left">
+        Đã tạo đề {job.level} gồm {job.questions} câu. Đề đang chờ giảng viên duyệt trước khi học viên thấy.
+      </Alert>
+      <Box className="flex gap-3">
+        {job.examId ? (
+          <WebLink
+            href={`/account/review/${job.examId}`}
+            className="rounded-xl bg-[var(--brand)] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[var(--brand-deep)]"
+          >
+            Xem và duyệt đề
+          </WebLink>
+        ) : null}
+        <Button variant="outlined" onClick={onReset} className="rounded-xl">Tạo đề khác</Button>
+      </Box>
+    </Box>
   );
 }

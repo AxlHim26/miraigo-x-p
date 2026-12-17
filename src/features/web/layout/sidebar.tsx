@@ -61,6 +61,11 @@ const isItemMatch = (pathname: string, item: { id: string; href?: string }) => {
     return normalizePath(pathname) === normalizePath(item.href);
   }
 
+  // AI role-play scenarios are part of AI chat on web.
+  if (item.id === "chat" && isPathMatch(pathname, "/practice/ai-dialogue")) {
+    return true;
+  }
+
   return isPathMatch(pathname, item.href);
 };
 

@@ -24,13 +24,6 @@ export default function VocabularyLibrary() {
     queryFn: ({ signal }) => listVocabularySets(false, signal),
   });
 
-  // Ready-made sets everyone can study; they are read-only community sets.
-  const { data: community } = useQuery({
-    queryKey: [...setsKey, "list", true],
-    queryFn: ({ signal }) => listVocabularySets(true, signal),
-  });
-  const samples = community?.filter((set) => set.id.startsWith("vocab-")) ?? [];
-
   const handleAddSet = () => {
     setBuilderOpen(true);
   };
@@ -84,15 +77,6 @@ export default function VocabularyLibrary() {
         />
       ) : (
         <SetGrid sets={data} />
-      )}
-
-      {samples.length > 0 && (
-        <>
-          <Typography variant="h6" fontWeight={600}>
-            Bộ từ mẫu
-          </Typography>
-          <SetGrid sets={samples} />
-        </>
       )}
 
       {(builderOpen || createSetOpen) && <VocabularySetBuilder open onClose={() => { setBuilderOpen(false); setCreateSetOpen(false); }} />}

@@ -110,7 +110,7 @@ const ConversationRow = React.memo(function ConversationRow({
       className={cn(
         "flex items-center justify-between gap-2 rounded-xl px-2 py-2 text-sm transition",
         active
-          ? "bg-blue-50 text-blue-700 dark:bg-[var(--app-active-bg)] dark:text-[var(--app-active-fg)]"
+          ? "bg-[var(--brand-soft)] text-[var(--brand-deep)] dark:bg-[var(--app-active-bg)] dark:text-[var(--app-active-fg)]"
           : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-[var(--app-muted)] dark:hover:bg-[var(--app-surface-2)] dark:hover:text-[var(--app-fg)]",
       )}
     >

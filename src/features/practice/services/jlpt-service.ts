@@ -74,3 +74,27 @@ export async function importCommunityExam(data: { level: string; title: string; 
   const response = await api.post<ApiEnvelope<{ examId: number }>>('/api/v1/jlpt/community-exams/import', data);
   return response.data;
 }
+
+const examJobSchema = z.object({
+  id: z.string(),
+  level: z.string(),
+  state: z.enum(['RUNNING', 'DONE', 'FAILED']),
+  done: z.number(),
+  total: z.number(),
+  step: z.string(),
+  examId: z.number().nullish(),
+  questions: z.number(),
+  error: z.string().nullish(),
+});
+export type JlptExamJob = z.infer<typeof examJobSchema>;
+
+/** Starts writing a mock exam with AI (admins and lecturers). The exam then waits for lecturer review. */
+export async function startExamGeneration(level: string) {
+  const response = await api.post<ApiEnvelope<unknown>>('/api/v1/jlpt/community-exams/generate', { level });
+  return examJobSchema.parse(response.data);
+}
+
+export async function getExamGeneration(jobId: string, signal?: AbortSignal) {
+  const response = await api.get<ApiEnvelope<unknown>>(`/api/v1/jlpt/community-exams/generate/${encodeURIComponent(jobId)}`, { signal });
+  return examJobSchema.parse(response.data);
+}

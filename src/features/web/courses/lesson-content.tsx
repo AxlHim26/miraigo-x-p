@@ -1,10 +1,6 @@
 "use client";
 
-import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
 import PlayCircleRoundedIcon from "@mui/icons-material/PlayCircleRounded";
-import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 import { Asset } from "expo-asset";
 import * as React from "react";
 
@@ -127,9 +123,10 @@ const getVideoPlaybackUrl = (rawValue: string) => {
 
 type LessonVideoProps = {
   lesson: CourseLesson;
+  onEnded?: () => void;
 };
 
-export const LessonVideo = React.memo(function LessonVideo({ lesson }: LessonVideoProps) {
+export const LessonVideo = React.memo(function LessonVideo({ lesson, onEnded }: LessonVideoProps) {
   const playbackUrl = React.useMemo(
     () => (lesson.videoUrl ? getVideoPlaybackUrl(lesson.videoUrl) : null),
     [lesson.videoUrl],
@@ -150,21 +147,15 @@ export const LessonVideo = React.memo(function LessonVideo({ lesson }: LessonVid
   const videoSrc = iframeSrc ? null : playbackUrl;
 
   return (
-    <Paper
-      elevation={0}
-      className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] p-4"
-    >
-      <Stack spacing={2}>
-        <Typography variant="subtitle1" fontWeight={700}>
-          {lesson.title}
-        </Typography>
-        <div>
+    <div className="overflow-hidden rounded-xl bg-black">
           {iframeSrc ? (
             <LessonEmbed key={lesson.id + ":" + iframeSrc} src={iframeSrc} title={lesson.title} />
           ) : videoSrc ? (
             <video
+              key={lesson.id}
               controls
               src={videoSrc}
+              onEnded={onEnded}
               poster={coverUrl}
               className="aspect-video w-full bg-black"
               disablePictureInPicture
@@ -173,13 +164,11 @@ export const LessonVideo = React.memo(function LessonVideo({ lesson }: LessonVid
               playsInline
             />
           ) : (
-            <div className="flex aspect-video items-center justify-center bg-slate-100 text-slate-500 dark:bg-[#1A2231]">
-              Video chưa được cập nhật
+            <div className="flex aspect-video items-center justify-center bg-[var(--app-surface-2)] text-[14px] text-slate-500">
+              Bài này chưa có video
             </div>
           )}
-        </div>
-      </Stack>
-    </Paper>
+    </div>
   );
 });
 
@@ -214,35 +203,14 @@ export const LessonPdf = React.memo(function LessonPdf({ lesson }: LessonPdfProp
     [lesson.pdfUrl],
   );
 
+  if (!embedUrl) return null;
   return (
-    <Paper
-      elevation={0}
-      className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] p-4"
-    >
-      <Stack spacing={2}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <PictureAsPdfRoundedIcon fontSize="small" />
-          <Typography variant="subtitle1" fontWeight={700}>
-            Tài liệu PDF
-          </Typography>
-        </Stack>
-        <div className="overflow-hidden rounded-2xl border border-[var(--app-border)]">
-          {embedUrl ? (
-            <iframe
-              key={`pdf-viewer-${lesson.id}-${embedUrl}`}
-              title={`pdf-${lesson.id}`}
-              src={embedUrl}
-              className="block h-[420px] w-full bg-white sm:h-[520px] lg:h-[660px]"
-              style={{ width: "100%", border: 0 }}
-              sandbox="allow-same-origin allow-scripts"
-            />
-          ) : (
-            <div className="flex h-[220px] items-center justify-center bg-slate-100 text-slate-500 dark:bg-[#1A2231]">
-              Chưa có tài liệu PDF cho bài học này
-            </div>
-          )}
-        </div>
-      </Stack>
-    </Paper>
+    <iframe
+      key={`pdf-viewer-${lesson.id}-${embedUrl}`}
+      title={`Tài liệu ${lesson.title}`}
+      src={embedUrl}
+      className="block h-[520px] w-full rounded-xl border border-[var(--app-border)] bg-white lg:h-[680px]"
+      sandbox="allow-same-origin allow-scripts"
+    />
   );
 });

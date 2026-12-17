@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import CourseSectionsPage from '@/features/web/courses/course-sections-page';
+import CourseOutlinePage from '@/features/web/courses/course-outline-page';
 
-export default function WebCourseSectionsPage() {
+/** A chapter opens the course syllabus at that chapter. */
+export default function WebCourseChapter() {
   const { courseId, chapterId } = useLocalSearchParams<{ courseId: string; chapterId: string }>();
-  return <CourseSectionsPage courseId={courseId} chapterId={chapterId} />;
+  return <CourseOutlinePage courseId={courseId} chapterId={chapterId} />;
 }

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { env } from '@/core/config/env';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import { dailyExercises, type DailyExercise } from '@/features/home/data/home-study';
-import { deviceStorage } from '@/shared/utils/device-storage';
+import { learnerStateStorage } from '@/integrations/api/learner-state';
 
 const studySchema = z.object({
   day: z.iso.date(),
@@ -15,6 +15,7 @@ const studySchema = z.object({
 });
 type StudyRecord = z.infer<typeof studySchema>;
 
+const storage = learnerStateStorage('daily-checklist');
 const backendScope = Array.from(env.apiBaseUrl.replace(/\/$/, ''), (character) => character.codePointAt(0)!.toString(16)).join('.');
 
 function localDate(date: Date) {
@@ -51,7 +52,7 @@ export function useDailyStudy() {
     staleTime: Infinity,
     retry: false,
     queryFn: async () => {
-      const stored = await deviceStorage.get(key);
+      const stored = await storage.get(key);
       if (!stored) return demoRecord;
       try {
         const parsed = studySchema.safeParse(JSON.parse(stored));
@@ -68,7 +69,7 @@ export function useDailyStudy() {
         ? current.completed.filter((item) => item !== exercise)
         : [...current.completed, exercise];
       const next = { ...current, completed };
-      await deviceStorage.set(key, JSON.stringify(next));
+      await storage.set(key, JSON.stringify(next));
       return { key, record: next };
     },
     onSuccess: (next) => queryClient.setQueryData(['home', 'daily-study', next.key], next.record),

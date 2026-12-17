@@ -14,7 +14,7 @@ export default function ChatEmptyState({ prompts = [], onPrompt }: ChatEmptyStat
       alignItems="center"
       className="flex flex-1 items-center justify-center py-12 text-center"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-[var(--app-surface-2)] dark:text-[var(--app-fg-muted)]">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-deep)] dark:bg-[var(--app-surface-2)] dark:text-[var(--app-fg-muted)]">
         <AutoAwesomeIcon />
       </div>
       <Typography variant="h6" fontWeight={600}>

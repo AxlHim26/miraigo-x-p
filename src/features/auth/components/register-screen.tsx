@@ -11,7 +11,7 @@ import {
   AuthScreen,
 } from '@/features/auth/components/auth-screen';
 import { registerAccount } from '@/features/auth/services/auth-service';
-import { savePendingVerification } from '@/features/auth/services/pending-verification';
+import { authStorage } from '@/integrations/auth/auth-storage';
 import { ApiError } from '@/shared/utils/api-error';
 
 export function RegisterScreen() {
@@ -23,12 +23,9 @@ export function RegisterScreen() {
 
   const mutation = useMutation({
     mutationFn: () => registerAccount({ username: username.trim(), email: email.trim(), password }),
-    onSuccess: async ({ email: registeredEmail, expiresInMinutes }) => {
-      await savePendingVerification({ email: registeredEmail, expires: String(expiresInMinutes) });
-      router.replace({
-        pathname: '/verify-email',
-        params: { email: registeredEmail, expires: String(expiresInMinutes) },
-      });
+    onSuccess: async ({ token }) => {
+      await authStorage.setAccessToken(token);
+      router.replace('/');
     },
   });
 

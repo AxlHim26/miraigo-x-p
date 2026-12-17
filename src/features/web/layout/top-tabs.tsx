@@ -19,7 +19,6 @@ export default function TopTabs({ tabs }: TopTabsProps) {
     dragging: false,
     clickBlocked: false,
   });
-  const [isHovering, setIsHovering] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
   const [scrollState, setScrollState] = React.useState({
     canScrollLeft: false,
@@ -123,11 +122,7 @@ export default function TopTabs({ tabs }: TopTabsProps) {
   };
 
   return (
-    <div
-      className="group relative rounded-2xl bg-[var(--app-surface-2)] p-1 shadow-inner"
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
-    >
+    <div className="group relative rounded-2xl p-1">
       <div
         ref={scrollRef}
         className={cn(
@@ -154,7 +149,7 @@ export default function TopTabs({ tabs }: TopTabsProps) {
               className={cn(
                 "flex shrink-0 select-none items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition [-webkit-user-drag:none]",
                 active
-                  ? "bg-white text-blue-600 shadow-sm dark:border dark:border-[var(--app-active-border)] dark:bg-[var(--app-active-bg)] dark:text-[var(--app-active-fg)]"
+                  ? "border border-[var(--brand-border,#bfdbfe)] bg-white text-[var(--brand-deep,#2563eb)] shadow-sm dark:bg-[var(--brand-soft,var(--app-active-bg))] dark:text-[var(--brand-deep,var(--app-active-fg))]"
                   : "text-[var(--app-muted)] hover:text-[var(--app-fg)]",
               )}
             >
@@ -165,12 +160,7 @@ export default function TopTabs({ tabs }: TopTabsProps) {
         })}
       </div>
       {scrollState.canScrollLeft && (
-        <div
-          className={cn(
-            "via-[var(--app-surface-2)]/80 pointer-events-none absolute bottom-1 left-1 top-1 w-8 rounded-l-xl bg-gradient-to-r from-[var(--app-surface-2)] to-transparent transition-opacity",
-            isHovering || isDragging ? "opacity-100" : "opacity-0",
-          )}
-        >
+        <div className="via-[var(--app-surface-2)]/80 pointer-events-none absolute bottom-1 left-1 top-1 w-8 rounded-l-xl bg-gradient-to-r from-[var(--app-surface-2)] to-transparent">
           <svg
             aria-hidden="true"
             className="absolute left-1 top-1/2 h-7 w-4 -translate-y-1/2 text-cyan-500 drop-shadow-[0_0_5px_rgba(6,182,212,0.45)]"
@@ -187,12 +177,7 @@ export default function TopTabs({ tabs }: TopTabsProps) {
         </div>
       )}
       {scrollState.canScrollRight && (
-        <div
-          className={cn(
-            "via-[var(--app-surface-2)]/80 pointer-events-none absolute bottom-1 right-1 top-1 w-8 rounded-r-xl bg-gradient-to-l from-[var(--app-surface-2)] to-transparent transition-opacity",
-            isHovering || isDragging ? "opacity-100" : "opacity-0",
-          )}
-        >
+        <div className="via-[var(--app-surface-2)]/80 pointer-events-none absolute bottom-1 right-1 top-1 w-8 rounded-r-xl bg-gradient-to-l from-[var(--app-surface-2)] to-transparent">
           <svg
             aria-hidden="true"
             className="absolute right-1 top-1/2 h-7 w-4 -translate-y-1/2 text-cyan-500 drop-shadow-[0_0_5px_rgba(6,182,212,0.45)]"

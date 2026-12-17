@@ -158,7 +158,7 @@ export default function VerifyEmailView({ token, email = null }: VerifyEmailView
           <Typography variant="caption" sx={{ textAlign: "center", color: "text.secondary" }}>
             <Link
               href={createAuthRoute("/register", redirectParam)}
-              style={{ color: "#2563EB", fontWeight: 700, textDecoration: "none" }}
+              style={{ color: "#8E3B40", fontWeight: 700, textDecoration: "none" }}
             >
               Quay lại đăng ký
             </Link>
@@ -196,7 +196,7 @@ export default function VerifyEmailView({ token, email = null }: VerifyEmailView
         <Typography variant="caption" sx={{ textAlign: "center", color: "text.secondary" }}>
           <Link
             href={createAuthRoute("/register", redirectParam)}
-            style={{ color: "#2563EB", fontWeight: 700, textDecoration: "none" }}
+            style={{ color: "#8E3B40", fontWeight: 700, textDecoration: "none" }}
           >
             Tạo lại tài khoản
           </Link>

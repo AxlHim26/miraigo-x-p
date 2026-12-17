@@ -1,9 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, JlptButton, ListCard, Txt } from '@/features/practice/components/jlpt-ui';
 import { AMBER, NAVY, useJlptTheme } from '@/features/practice/theme/jlpt-theme';
 import type { JlptAttemptResult, JlptAttemptSectionResult } from '@/features/practice/types/jlpt-schema';
+
+const web = Platform.OS === 'web';
 
 const scoreGroupNames: Record<string, string> = {
   KNOWLEDGE: 'Kiến thức ngôn ngữ (từ vựng, ngữ pháp)',
@@ -35,25 +37,25 @@ export function ScoreHero({ result }: { result: JlptAttemptResult }) {
   const total = result.sections.reduce((sum, section) => sum + section.rawMaxScore, 0);
   return (
     <View style={styles.hero}>
-      <View style={styles.heroCard}>
+      <View style={web ? [styles.webHero, { borderColor: t.rule }] : styles.heroCard}>
         <View style={styles.heroTop}>
           <View accessible accessibilityLabel={`${totalScaledScore}${maxScaledScore ? ` trên ${maxScaledScore}` : ''} điểm, ${passed ? 'đạt' : 'chưa đạt'}`} style={styles.scoreRow}>
-            <Txt size={56} weight="800" color="white" style={styles.score}>{totalScaledScore}</Txt>
-            {maxScaledScore ? <Txt size={20} weight="600" color="mutedWhite">/{maxScaledScore}</Txt> : null}
+            <Txt size={56} weight={web ? '700' : '800'} color={web ? 'ink' : 'white'} style={[styles.score, web && { color: passed ? t.good : t.bad }]}>{totalScaledScore}</Txt>
+            {maxScaledScore ? <Txt size={20} weight="600" color={web ? 'soft' : 'mutedWhite'}>/{maxScaledScore}</Txt> : null}
           </View>
           <Badge label={passed ? 'Đạt' : 'Chưa đạt'} tone={passed ? 'good' : 'bad'} />
         </View>
-        {maxScaledScore ? <Scale score={totalScaledScore} max={maxScaledScore} mark={passMark} color={passed ? '#34D399' : '#F87171'} track="rgba(255,255,255,0.18)" /> : null}
+        {maxScaledScore ? <Scale score={totalScaledScore} max={maxScaledScore} mark={passMark} color={web ? (passed ? t.good : t.bad) : passed ? '#34D399' : '#F87171'} track={web ? t.rule : 'rgba(255,255,255,0.18)'} /> : null}
         <View style={styles.heroNote}>
-          {passMark !== undefined && <Txt size={13} color="mutedWhite">Điểm đậu {passMark}/{maxScaledScore ?? '—'}, và không mục nào dưới mức sàn.</Txt>}
-          <Txt size={13} color="mutedWhite">Đúng {correct}/{total} câu{total > 0 ? ` · ${Math.round((correct / total) * 100)}%` : ''}</Txt>
+          {passMark !== undefined && <Txt size={13} color={web ? 'soft' : 'mutedWhite'}>Điểm đậu {passMark}/{maxScaledScore ?? '—'}, và không mục nào dưới mức sàn.</Txt>}
+          <Txt size={13} color={web ? 'soft' : 'mutedWhite'}>Đúng {correct}/{total} câu{total > 0 ? ` · ${Math.round((correct / total) * 100)}%` : ''}</Txt>
         </View>
       </View>
       {!!scoreGroups?.length && (
         <View style={styles.groups}>
           <Txt size={12} weight="700" color="soft" style={styles.caps}>ĐIỂM THEO TỪNG MỤC</Txt>
           {scoreGroups.map((group) => (
-            <View key={group.code} style={[styles.group, { backgroundColor: t.surface, borderColor: t.rule }]}>
+            <View key={group.code} style={[web ? styles.webGroup : styles.group, { backgroundColor: t.surface, borderColor: t.rule }]}>
               <View style={styles.groupHead}>
                 <Txt size={15} weight="700" style={styles.groupName}>{scoreGroupNames[group.code] ?? group.code}</Txt>
                 <Txt size={15} weight="800" style={styles.numerals}>{group.score}/{group.maxScore}</Txt>
@@ -132,4 +134,6 @@ const styles = StyleSheet.create({
   retake: { flex: 1 },
   review: { flex: 2 },
   summary: { gap: 6, paddingVertical: 4 },
+  webHero: { gap: 14, paddingVertical: 20, borderTopWidth: 1, borderBottomWidth: 1 },
+  webGroup: { gap: 10, paddingVertical: 14, paddingHorizontal: 4, borderBottomWidth: 1 },
 });
