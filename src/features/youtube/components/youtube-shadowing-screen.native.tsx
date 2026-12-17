@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -16,9 +16,11 @@ import { SubtitlePanel } from '@/features/youtube/components/subtitle-panel';
 import { SubtitleStage } from '@/features/youtube/components/subtitle-stage';
 import { WordSheet } from '@/features/youtube/components/word-sheet';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/features/youtube/components/youtube-player.native';
+import { useCaptionOffset } from '@/features/youtube/hooks/use-caption-offset';
 import { useLineRecorder } from '@/features/youtube/hooks/use-line-recorder';
 import { useWatchSession } from '@/features/youtube/hooks/use-watch-session';
 import { useCaptions, useChannels, useChannelVideos } from '@/features/youtube/hooks/use-youtube';
+import { formatOffset, OFFSET_STEP, offsetForSpeechAt, shiftLines } from '@/features/youtube/utils/caption-offset';
 import { lineProgress } from '@/features/youtube/utils/highlight';
 import { nextLoop, type LookupWord, type Loop } from '@/features/youtube/utils/subtitles';
 import { activeLineIndex, isChannelId, isVideoId, videoHref } from '@/features/youtube/utils/youtube';
@@ -60,7 +62,12 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   const [subtitles, setSubtitles] = useState(true);
   const [loop, setLoop] = useState<Loop>(null);
   const [playerError, setPlayerError] = useState(false);
-  const lines = captions.data?.lines;
+  const sync = useCaptionOffset(videoId);
+  const [syncing, setSyncing] = useState(false);
+  const clock = useRef(0);
+  const rawLines = captions.data?.lines;
+  // Every part of the screen reads times from here, so shifting the lines once keeps them all in step.
+  const lines = useMemo(() => (rawLines ? shiftLines(rawLines, sync.offset) : undefined), [rawLines, sync.offset]);
   const translated = !!lines?.some((line) => line.translation);
   // The line shown large: the one being spoken, else the one last chosen, else the first.
   const current = active >= 0 ? active : Math.max(selected, 0);
@@ -85,6 +92,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   }, [stopRepeating, flush]));
 
   const onTime = useCallback((time: number, duration: number) => {
+    clock.current = time;
     track(time, duration);
     if (!lines) return;
     const index = activeLineIndex(lines, time);
@@ -115,6 +123,21 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
     setSelected(current);
     // Kept with the word: the line on screen may change behind the sheet.
     if (lines?.[current]) setLookup({ word: tapped, line: lines[current] });
+  };
+
+  const nudge = (seconds: number) => {
+    stopRepeating();
+    sync.set(sync.offset + seconds);
+  };
+
+  // For videos with an intro: the learner taps as the first caption's words begin to be heard.
+  const speechStartsHere = () => {
+    if (!rawLines?.length) return;
+    stopRepeating();
+    sync.set(offsetForSpeechAt(clock.current, rawLines[0].start));
+    setLoop(null);
+    setActive(-1);
+    setSelected(-1);
   };
 
   const toggleLoop = () => {
@@ -205,7 +228,22 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
         <Chip label="Hiện bản dịch" text="Bản dịch" selected={translation && translated} disabled={!translated} onPress={() => setTranslation((value) => !value)} />
         <Chip label="Hiện furigana" text="Furigana" selected={furigana} onPress={() => setFurigana((value) => !value)} />
         <Chip label="Hiện âm nhấn" text="Âm nhấn" selected={pitch} onPress={() => setPitch((value) => !value)} />
+        <Chip label="Chỉnh phụ đề lệch giờ" text={sync.offset ? `Lệch giờ ${formatOffset(sync.offset)}` : 'Lệch giờ'}
+          selected={syncing || sync.offset !== 0} disabled={!rawLines?.length} onPress={() => setSyncing((value) => !value)} />
       </View>
+      {syncing && rawLines && (
+        <View style={styles.sync}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Phụ đề hiện sớm hơn tiếng (video có đoạn mở đầu)? Bấm nút đầu tiên đúng lúc nghe thấy câu đầu tiên được đọc.
+          </ThemedText>
+          <View style={styles.toolbar}>
+            <Chip label="Lời thoại bắt đầu ở đây" text="Lời thoại bắt đầu ở đây" onPress={speechStartsHere} />
+            <Chip label="Cho phụ đề hiện sớm hơn 0,5 giây" text="−0,5 s" onPress={() => nudge(-OFFSET_STEP)} />
+            <Chip label="Cho phụ đề hiện trễ hơn 0,5 giây" text="+0,5 s" onPress={() => nudge(OFFSET_STEP)} />
+            <Chip label="Đặt lại độ lệch" text="Đặt lại" disabled={sync.offset === 0} onPress={() => sync.set(0)} />
+          </View>
+        </View>
+      )}
       {captions.isPending && <ActivityIndicator style={styles.notice} />}
       {captions.isError && (
         <View style={styles.notice}>
@@ -252,4 +290,5 @@ const styles = StyleSheet.create({
   // Centred, so the first button stays clear of the edge handles some Android phones draw over the screen.
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
   notice: { padding: 16, gap: 8 },
+  sync: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
 });
