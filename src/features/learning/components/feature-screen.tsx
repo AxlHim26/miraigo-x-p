@@ -71,9 +71,6 @@ export function FeatureScreen({ config, route }: FeatureScreenProps) {
               })} />
             ))}
           </View>
-          <LearnerControl label="Kiểm tra xếp lớp" tone="accent" onPress={() => router.push({
-            pathname: '/practice/jlpt/[level]/quiz', params: { level: 'placement' },
-          })} style={styles.action} />
           <LearnerControl label="Lịch sử làm bài" onPress={() => router.navigate('/practice/jlpt/history')} style={styles.action} />
         </LearnerPanel>
       )}

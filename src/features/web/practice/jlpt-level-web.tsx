@@ -2,6 +2,7 @@ import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 
+import { useCanCreateExams } from "@/features/auth/hooks/use-current-user";
 import { getJlptHistory, getPublishedExams, startJlptAttempt, type JlptExam } from "@/features/practice/services/jlpt-service";
 import WebLink from "@/features/web/components/web-link";
 import { useRouter } from "@/features/web/components/web-router";
@@ -63,6 +64,7 @@ function ExamRow({ exam, done, best, onStart, starting }: { exam: JlptExam; done
 }
 
 export default function JlptLevelWeb() {
+  const canCreate = useCanCreateExams();
   const params = useLocalSearchParams<{ level: string }>();
   const level = LEVELS.find((item) => item.toLowerCase() === params.level?.toLowerCase());
   const router = useRouter();
@@ -141,10 +143,15 @@ export default function JlptLevelWeb() {
           <p className="text-[14px] text-[#B23A3A]">Không tải được danh sách đề.</p>
         ) : levelExams.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--app-border)] px-5 py-6 text-center text-[14px] text-slate-500">
-            Chưa có đề {level}.{" "}
-            <WebLink href="/practice/jlpt/create-exam" className="font-semibold text-[var(--brand-deep)] hover:underline">
-              Tạo đề
-            </WebLink>
+            Chưa có đề {level}.
+            {canCreate ? (
+              <>
+                {" "}
+                <WebLink href="/practice/jlpt/create-exam" className="font-semibold text-[var(--brand-deep)] hover:underline">
+                  Tạo đề
+                </WebLink>
+              </>
+            ) : null}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">

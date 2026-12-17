@@ -14,3 +14,9 @@ export function useCurrentUser(enabled = true) {
     retry: (count, error) => count < 1 && !(error instanceof ApiError && [401, 403].includes(error.status)),
   });
 }
+
+/** Admins and lecturers write JLPT exams; learners only take them. */
+export function useCanCreateExams() {
+  const role = useCurrentUser().data?.role;
+  return role === 'ADMIN' || role === 'LECTURER';
+}
