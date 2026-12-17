@@ -6,15 +6,20 @@ import WebLink from "@/features/web/components/web-link";
 import { cn } from "@/features/web/styles/cn";
 
 /** Page frame for the pages under Cá nhân: back link, title, one column. */
-export function SubPage({ title, subtitle, back = { href: "/account", label: "Cá nhân" }, children }: {
-  title: string; subtitle?: React.ReactNode; back?: { href: string; label: string }; children: React.ReactNode;
+export function SubPage({ title, subtitle, back = { href: "/account", label: "Cá nhân" }, wide, action, children }: {
+  title: React.ReactNode; subtitle?: React.ReactNode; back?: { href: string; label: string };
+  /** Pages with two columns use the full content width. */
+  wide?: boolean; action?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
-    <div className="mg-reset mx-auto flex w-full max-w-[760px] flex-col gap-5 pb-12">
+    <div className={cn("mg-reset mx-auto flex w-full flex-col gap-5 pb-12", wide ? "max-w-[1120px]" : "max-w-[760px]")}>
       <BackLink href={back.href} label={back.label} />
-      <div>
-        <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">{title}</h1>
-        {subtitle ? <div className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">{subtitle}</div> : null}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">{title}</h1>
+          {subtitle ? <div className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">{subtitle}</div> : null}
+        </div>
+        {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
       </div>
       {children}
     </div>
@@ -97,5 +102,7 @@ export function Choices<T extends string>({ label, options, value, onChange }: {
 
 export const inputClass =
   "h-11 w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 text-[15px] text-slate-900 outline-none transition focus:border-[var(--brand)] dark:text-white";
+export const secondaryButton =
+  "inline-flex h-10 items-center justify-center rounded-lg border border-[var(--app-border)] px-4 text-[14px] font-semibold text-slate-700 transition hover:border-[var(--brand-border)] disabled:opacity-50 dark:text-neutral-200";
 export const primaryButton =
   "inline-flex h-10 items-center justify-center rounded-lg bg-[var(--brand)] px-4 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-60";
