@@ -80,7 +80,26 @@ export default function CourseListPage() {
             </button>
           ) : null}
         </p>
-      ) : isLoading ? null : (
+      ) : isLoading ? null : courses.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--app-border)] px-6 py-16 text-center">
+          <p className="text-[17px] font-semibold text-slate-900 dark:text-white">Chưa có khóa học nào</p>
+          <p className="max-w-[420px] text-[14px] leading-relaxed text-slate-500 dark:text-neutral-400">
+            Khóa học sẽ hiện ở đây khi được thêm trong trang quản trị. Trong lúc chờ, bạn có thể học ngữ pháp, từ vựng hoặc luyện thi JLPT.
+          </p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            {[
+              { href: "/grammar", label: "Ngữ pháp" },
+              { href: "/vocabulary", label: "Từ vựng" },
+              { href: "/practice/jlpt", label: "Luyện thi JLPT" },
+            ].map((link) => (
+              <WebLink key={link.href} href={link.href}
+                className="inline-flex h-10 items-center rounded-lg border border-[var(--app-border)] px-4 text-[14px] font-semibold text-slate-700 transition hover:border-[var(--brand-border)] hover:text-[var(--brand-deep)] dark:text-neutral-200">
+                {link.label}
+              </WebLink>
+            ))}
+          </div>
+        </div>
+      ) : (
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {courses.map((course) => (
             <CourseCard key={course.id} course={course} lessons={lessonCount.get(course.id) ?? 0} />
