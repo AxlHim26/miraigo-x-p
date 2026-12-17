@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import CourseChaptersPage from '@/features/web/courses/course-chapters-page';
+import CourseOutlinePage from '@/features/web/courses/course-outline-page';
 
-export default function WebCourseChapters() {
+export default function WebCourse() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
-  return <CourseChaptersPage courseId={courseId} />;
+  return <CourseOutlinePage courseId={courseId} />;
 }

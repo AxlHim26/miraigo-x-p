@@ -1,9 +1,4 @@
-import type {
-  CourseChapter,
-  CourseSection,
-  CourseTree,
-  SectionType,
-} from "@/features/web/courses/course-tree";
+import type { CourseTree, SectionType } from "@/features/web/courses/course-tree";
 
 const SECTION_TYPES: SectionType[] = ["VOCABULARY", "GRAMMAR", "KANJI", "READING", "LISTENING"];
 
@@ -13,11 +8,7 @@ export const findCourseById = (courses: CourseTree[], courseId: number | null) =
 export const findChapterById = (course: CourseTree | null, chapterId: number | null) =>
   course?.chapters.find((chapter) => chapter.id === chapterId) ?? null;
 
-export const findSectionByType = (chapter: CourseChapter | null, type: SectionType | null) =>
-  chapter?.sections.find((section) => section.type === type) ?? null;
 
-export const findLessonById = (section: CourseSection | null, lessonId: number | null) =>
-  section?.lessons.find((lesson) => lesson.id === lessonId) ?? null;
 
 export const parsePositiveInt = (value: string): number | null => {
   const parsed = Number(value);
@@ -48,13 +39,6 @@ export const getLessonCountByCourse = (courses: CourseTree[]) => {
   return map;
 };
 
-export const getSectionsByType = (chapter: CourseChapter | null) => {
-  const map: Partial<Record<SectionType, CourseSection>> = {};
-  chapter?.sections.forEach((section) => {
-    map[section.type] = section;
-  });
-  return map;
-};
 
 export const getCoursePath = (courseId: number) => `/courses/${courseId}`;
 
@@ -65,8 +49,6 @@ export function getResumePath(lesson: { courseId: number; lessonId: number } | n
 export const getChapterPath = (courseId: number, chapterId: number) =>
   `/courses/${courseId}/chapters/${chapterId}`;
 
-export const getSectionPath = (courseId: number, chapterId: number, sectionType: SectionType) =>
-  `/courses/${courseId}/chapters/${chapterId}/sections/${sectionType.toLowerCase()}`;
 
 export const getLessonPath = (
   courseId: number,
