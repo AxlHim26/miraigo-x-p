@@ -18,16 +18,19 @@ function SidebarSection({ section, activeId, onItemClick }: SidebarSectionProps)
       {section.title && (
         <div
           className={cn(
-            "flex items-center justify-between px-3",
+            "flex items-center gap-3 px-4 pt-1",
             titleStyle === "upper"
-              ? "text-xs font-semibold uppercase tracking-wide text-slate-400"
+              ? "text-[13px] font-medium text-slate-500 dark:text-[var(--app-muted)]"
               : "text-[12px] font-semibold text-slate-600",
           )}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2">
             {section.icon && <span className={iconTone}>{section.icon}</span>}
             <span>{section.title}</span>
           </span>
+          {titleStyle === "upper" && !section.meta ? (
+            <span aria-hidden="true" className="h-px flex-1 bg-[var(--app-border)]" />
+          ) : null}
           {section.meta && (
             <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:border-[#3A4658] dark:bg-[#1A2231] dark:text-[#A7B0BC]">
               {section.meta}

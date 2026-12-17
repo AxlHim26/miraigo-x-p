@@ -1,5 +1,4 @@
 import RecordVoiceOverIcon from "@mui/icons-material/RecordVoiceOver";
-import ForumIcon from "@mui/icons-material/Forum";
 import SubtitlesIcon from "@mui/icons-material/Subtitles";
 import MicIcon from "@mui/icons-material/Mic";
 import StyleIcon from "@mui/icons-material/Style";
@@ -93,7 +92,7 @@ export const vocabularySidebarSections: NavSection[] = [
   },
   {
     id: "recent",
-    title: "GẦN ĐÂY",
+    title: "Gần đây",
     items: [
       { id: "create-set", label: "Tạo bộ từ mới", icon: <LayersOutlinedIcon fontSize="small" />, variant: "dashed" },
     ],
@@ -101,27 +100,12 @@ export const vocabularySidebarSections: NavSection[] = [
   {
     id: "vocabulary-library",
     title: "Kho từ vựng",
-    items: [
-      { id: "vocab-n5-core", label: "Từ vựng N5", href: "/vocabulary/sets/vocab-n5-core", variant: "plain" },
-      { id: "vocab-n4-core", label: "Từ vựng N4", href: "/vocabulary/sets/vocab-n4-core", variant: "plain" },
-      { id: "vocab-n3-core", label: "Từ vựng N3", href: "/vocabulary/sets/vocab-n3-core", variant: "plain" },
-      { id: "vocab-n2-core", label: "Từ vựng N2", href: "/vocabulary/sets/vocab-n2-core", variant: "plain" },
-      { id: "vocab-n1-core", label: "Từ vựng N1", href: "/vocabulary/sets/vocab-n1-core", variant: "plain" },
-      { id: "vocab-poilerpale", label: "Poilerpale", href: "/vocabulary/sets/vocab-poilerpale", variant: "plain" },
-      { id: "vocab-daily-conversation", label: "Giao tiếp hằng ngày", href: "/vocabulary/sets/vocab-daily-conversation", variant: "plain" },
-      { id: "vocab-travel-transport", label: "Du lịch & di chuyển", href: "/vocabulary/sets/vocab-travel-transport", variant: "plain" },
-      { id: "vocab-work-office", label: "Công việc & văn phòng", href: "/vocabulary/sets/vocab-work-office", variant: "plain" },
-      { id: "vocab-food-restaurant", label: "Nhà hàng & đồ ăn", href: "/vocabulary/sets/vocab-food-restaurant", variant: "plain" },
-      { id: "vocab-health-medical", label: "Y tế & sức khỏe", href: "/vocabulary/sets/vocab-health-medical", variant: "plain" },
-      { id: "vocab-technology-it", label: "Công nghệ & IT", href: "/vocabulary/sets/vocab-technology-it", variant: "plain" },
-      { id: "vocab-business", label: "Kinh doanh", href: "/vocabulary/sets/vocab-business", variant: "plain" },
-      { id: "vocab-school-campus", label: "Trường học", href: "/vocabulary/sets/vocab-school-campus", variant: "plain" },
-      { id: "vocab-emotion-personality", label: "Cảm xúc & tính cách", href: "/vocabulary/sets/vocab-emotion-personality", variant: "plain" },
-      { id: "vocab-specialized", label: "Từ vựng chuyên ngành", href: "/vocabulary/sets/vocab-specialized", variant: "plain" },
-      { id: "sets", label: "Bộ từ của tôi", href: "/vocabulary/sets", variant: "plain" },
-      { id: "community", label: "Thư viện cộng đồng", href: "/vocabulary/community", variant: "plain" },
-      { id: "topics", label: "Từ vựng theo chủ đề", href: "/vocabulary/topics", variant: "plain" },
-    ],
+    items: (["n5", "n4", "n3", "n2", "n1"] as const).map((level) => ({
+      id: `vocab-${level}-core`,
+      label: `Từ vựng ${level.toUpperCase()}`,
+      href: `/vocabulary/sets/vocab-${level}-core`,
+      variant: "plain" as const,
+    })),
   },
 ];
 
@@ -143,7 +127,6 @@ export const practiceSidebarSections: NavSection[] = [
       { id: "chat", label: "Trò chuyện AI", href: "/practice/chat", icon: <AutoAwesomeIcon fontSize="small" /> },
       { id: "pronunciation", label: "Luyện phát âm", href: "/practice/voice/pronunciation", icon: <MicIcon fontSize="small" /> },
       { id: "transcribe", label: "Gỡ băng AI", href: "/practice/voice/transcribe", icon: <SubtitlesIcon fontSize="small" /> },
-      { id: "conversation", label: "Hội thoại Realtime", href: "/practice/ai-dialogue", icon: <ForumIcon fontSize="small" /> },
       { id: "ai-shadowing", label: "Shadowing AI", href: "/practice/voice/shadowing", icon: <RecordVoiceOverIcon fontSize="small" /> },
     ],
   },
@@ -185,12 +168,6 @@ export const kanjiSidebarSections: NavSection[] = [
         href: "/kanji-map",
         icon: <GridViewIcon fontSize="small" />,
       },
-      {
-        id: "kanji-lookup",
-        label: "Tra cứu",
-        href: "/kanji/lookup",
-        icon: <SearchIcon fontSize="small" />,
-      },
       { id: "kanji-map", label: "Kanji Map", href: "/kanji/map", icon: <MapIcon fontSize="small" /> },
       { id: "kanji-handwriting", label: "Tra chữ viết tay", href: "/kanji/handwriting", icon: <SearchIcon fontSize="small" /> },
       { id: "kanji-review", label: "Ôn tập Hán tự", href: "/kanji/review", icon: <HistoryRoundedIcon fontSize="small" /> },
@@ -198,7 +175,7 @@ export const kanjiSidebarSections: NavSection[] = [
   },
   {
     id: "kanji-library",
-    title: "Kho hán tự",
+    title: "Kho Hán tự",
     items: [
       {
         id: "kanji-n5",
