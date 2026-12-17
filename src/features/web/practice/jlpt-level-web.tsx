@@ -1,3 +1,4 @@
+import { env } from '@/core/config/env';
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -90,7 +91,7 @@ export default function JlptLevelWeb() {
   }
 
   // TEMPORARY: preview exams while the server has none published (see jlpt-mock.ts).
-  const isMock = !exams.isPending && !exams.isError && (exams.data?.length ?? 0) === 0;
+  const isMock = env.demoMode && !exams.isPending && !exams.isError && (exams.data?.length ?? 0) === 0;
   const levelExams = (isMock ? MOCK_EXAMS : (exams.data ?? [])).filter((exam) => exam.level.toUpperCase() === level);
   const attempts = (history.data ?? []).filter((attempt) => attempt.level === level);
   const doneIds = new Set(attempts.filter((attempt) => attempt.status === "SUBMITTED").map((attempt) => attempt.examId));
