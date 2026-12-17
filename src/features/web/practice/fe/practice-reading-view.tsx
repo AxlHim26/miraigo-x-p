@@ -1,22 +1,10 @@
-import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
-import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
-import VerticalAlignBottomRoundedIcon from "@mui/icons-material/VerticalAlignBottomRounded";
 import Alert from "@mui/material/Alert";
-import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
-import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Popover from "@mui/material/Popover";
-import Select from "@mui/material/Select";
-import Slider from "@mui/material/Slider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useMutation } from "@tanstack/react-query";
@@ -36,60 +24,11 @@ import type {
   ReadingQuestion,
   ReadingWordExplanation,
 } from "./reading";
-import EmptyState from "@/features/web/components/empty-state";
+import { cn } from "@/features/web/styles/cn";
 
 const japaneseWordPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ヶヵー]/u;
 
 const toWordKey = (word: string, context: string) => `${word}::${context}`;
-
-const getReadingToggleButtonSx = (active: boolean) => ({
-  minWidth: 88,
-  height: 34,
-  borderRadius: "999px",
-  border: "1px solid var(--app-border)",
-  px: 1.4,
-  textTransform: "none",
-  fontSize: "0.78rem",
-  fontWeight: 700,
-  color: active ? "var(--app-fg)" : "var(--app-fg-muted)",
-  backgroundColor: active ? "var(--app-active-bg)" : "transparent",
-  boxShadow: "none",
-  "& .MuiSvgIcon-root": {
-    fontSize: "0.95rem",
-  },
-  "&:hover": {
-    borderColor: "var(--app-active-border)",
-    backgroundColor: "var(--app-surface-2)",
-    boxShadow: "none",
-  },
-  "&.Mui-disabled": {
-    borderColor: "var(--app-border)",
-    color: "var(--app-muted)",
-    opacity: 0.62,
-  },
-});
-
-const startTestButtonSx = {
-  height: 44,
-  borderRadius: "0.85rem",
-  border: "1px solid var(--app-active-border)",
-  textTransform: "none",
-  fontWeight: 700,
-  letterSpacing: 0.1,
-  color: "var(--app-fg)",
-  backgroundColor: "var(--app-active-bg)",
-  boxShadow: "none",
-  "&:hover": {
-    backgroundColor: "var(--app-surface-2)",
-    boxShadow: "none",
-  },
-  "&.Mui-disabled": {
-    borderColor: "var(--app-border)",
-    backgroundColor: "var(--app-surface-2)",
-    color: "var(--app-muted)",
-    opacity: 0.75,
-  },
-} as const;
 
 const toScaledRem = (baseRem: number, scale: number) => `${(baseRem * scale).toFixed(3)}rem`;
 
@@ -256,13 +195,6 @@ export default function PracticeReadingView() {
     [updateAgentSettings],
   );
 
-  const handleFontScaleChange = React.useCallback((_event: Event, value: number | number[]) => {
-    const nextValue = Array.isArray(value) ? value[0] : value;
-    if (typeof nextValue === "number") {
-      setFontScale(nextValue);
-    }
-  }, []);
-
   const closeWordPopup = React.useCallback(() => {
     setWordPopup(defaultWordPopupState);
     if (typeof window !== "undefined") {
@@ -355,255 +287,162 @@ export default function PracticeReadingView() {
       ? explanationAnswer === explanationQuestion.correctOptionId
       : false;
 
+  const toggleClass = (active: boolean) =>
+    cn(
+      "rounded-md px-2.5 py-1.5 text-[13px] font-medium transition disabled:opacity-40",
+      active ? "bg-[var(--app-surface-2)] text-slate-950 dark:text-white" : "text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white",
+    );
+  const changeFont = (delta: number) =>
+    setFontScale((value) => Math.min(1.5, Math.max(0.85, Math.round((value + delta) * 100) / 100)));
+
   return (
-    <Stack spacing={3} className="pb-6">
-      <Typography variant="h4" fontWeight={700}>
-        Luyện đọc
-      </Typography>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Paper
-          elevation={0}
-          className="rounded-3xl border border-[var(--app-border)] bg-[var(--app-card)] p-4 sm:p-5"
-        >
-          {!exercise ? (
-            <EmptyState
-              icon={<AutoStoriesRoundedIcon />}
-              title="Sẵn sàng làm bài đọc"
-              description="Chọn trình độ ở hộp cài đặt và bấm bắt đầu để AI tạo đề đọc + 5 câu hỏi."
-            />
-          ) : (
-            <Stack spacing={3}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <Typography
-                    variant="h6"
-                    fontWeight={700}
-                    className="text-[var(--app-fg)]"
-                    sx={{ fontSize: toScaledRem(1.25, fontScale) }}
-                  >
-                    {exercise.title}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ fontSize: toScaledRem(0.875, fontScale) }}
-                  >
-                    Trình độ {exercise.level} · Đã làm {answeredCount}/{exercise.questions.length}{" "}
-                    câu
-                  </Typography>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="small"
-                    variant="contained"
-                    disableElevation
-                    startIcon={<VerticalAlignBottomRoundedIcon fontSize="small" />}
-                    onClick={() => void handleToggleRomaji()}
-                    disabled={annotateMutation.isPending}
-                    sx={{
-                      ...getReadingToggleButtonSx(showRomaji),
-                      fontSize: toScaledRem(0.78, fontScale),
-                    }}
-                  >
-                    Romaji
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="contained"
-                    disableElevation
-                    startIcon={<TranslateRoundedIcon fontSize="small" />}
-                    onClick={() => void handleToggleTranslation()}
-                    disabled={annotateMutation.isPending}
-                    sx={{
-                      ...getReadingToggleButtonSx(showTranslation),
-                      fontSize: toScaledRem(0.78, fontScale),
-                    }}
-                  >
-                    Dịch
-                  </Button>
-                </div>
-              </div>
-
-              <Paper
-                elevation={0}
-                className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4"
-              >
-                <Stack spacing={2.5}>
-                  {exercise.passageLines.map((line, index) => {
-                    const annotation = lineAnnotations[index];
-                    const romajiText = annotation?.romaji?.trim() ?? "";
-                    const translationText = annotation?.translation?.trim() ?? "";
-                    const hasRomaji = romajiText.length > 0 && romajiText !== line.trim();
-                    const hasTranslation =
-                      translationText.length > 0 && translationText !== line.trim();
-                    return (
-                      <div key={`${exercise.id}-line-${index}`}>
-                        <Typography
-                          variant="body1"
-                          className="leading-8 text-[var(--app-fg)]"
-                          sx={{ fontSize: toScaledRem(1, fontScale) }}
-                          onDoubleClick={(event) => void openWordPopup(event, line)}
-                        >
-                          {line}
-                        </Typography>
-                        {showRomaji && hasRomaji ? (
-                          <Typography
-                            variant="caption"
-                            className="mt-0.5 block leading-6 text-[var(--app-muted)]"
-                            sx={{ fontSize: toScaledRem(0.78, fontScale) }}
-                          >
-                            {romajiText}
-                          </Typography>
-                        ) : null}
-                        {showTranslation && hasTranslation ? (
-                          <Typography
-                            variant="body2"
-                            className="mt-1 border-l-2 border-slate-300/80 pl-2 italic text-[var(--app-muted)] dark:border-slate-600"
-                            sx={{ fontSize: toScaledRem(0.95, fontScale) }}
-                          >
-                            {translationText}
-                          </Typography>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-
-                  {annotateMutation.isPending ? (
-                    <div className="flex items-center gap-2 text-[var(--app-muted)]">
-                      <CircularProgress size={14} />
-                      <Typography variant="caption" sx={{ fontSize: toScaledRem(0.78, fontScale) }}>
-                        Đang xử lý romaji và bản dịch...
-                      </Typography>
-                    </div>
-                  ) : null}
-
-                  {!annotateMutation.isPending &&
-                  showRomaji &&
-                  lineAnnotations.length > 0 &&
-                  !hasVisibleRomaji ? (
-                    <Typography
-                      variant="caption"
-                      className="text-amber-500"
-                      sx={{ fontSize: toScaledRem(0.78, fontScale) }}
-                    >
-                      Chưa lấy được romaji từ AI cho bài này, bạn bấm tạo đề mới để thử lại.
-                    </Typography>
-                  ) : null}
-
-                  {!annotateMutation.isPending &&
-                  showTranslation &&
-                  lineAnnotations.length > 0 &&
-                  !hasVisibleTranslation ? (
-                    <Typography
-                      variant="caption"
-                      className="text-amber-500"
-                      sx={{ fontSize: toScaledRem(0.78, fontScale) }}
-                    >
-                      Chưa lấy được bản dịch từ AI cho bài này, bạn bấm tạo đề mới để thử lại.
-                    </Typography>
-                  ) : null}
-                </Stack>
-              </Paper>
-
-              <Divider />
-
-              <div className="grid gap-3">
-                {exercise.questions.map((question) => (
-                  <ReadingQuestionCard
-                    key={question.id}
-                    question={question}
-                    fontScale={fontScale}
-                    selectedOptionId={selectedAnswers[question.id]}
-                    onSelectOption={handleSelectOption}
-                    onOpenExplanation={openExplanationDialog}
-                  />
-                ))}
-              </div>
-
-              <Alert
-                icon={<CheckCircleRoundedIcon fontSize="inherit" />}
-                severity={correctCount === exercise.questions.length ? "success" : "info"}
-                sx={{ "& .MuiAlert-message": { fontSize: toScaledRem(0.9, fontScale) } }}
-              >
-                Kết quả hiện tại: <strong>{correctCount}</strong> / {exercise.questions.length} câu
-                đúng.
-              </Alert>
-            </Stack>
-          )}
-        </Paper>
-
-        <Paper
-          elevation={0}
-          className="h-fit rounded-3xl border border-[var(--app-border)] bg-[var(--app-card)] p-4 sm:p-5 xl:sticky xl:top-5"
-        >
-          <Stack spacing={2.5}>
-            <Typography variant="h6" fontWeight={700}>
-              Cài đặt bài đọc
-            </Typography>
-
-            <FormControl size="small" fullWidth>
-              <InputLabel id="reading-level-label">Trình độ</InputLabel>
-              <Select
-                labelId="reading-level-label"
-                value={proficiencyLevel}
-                label="Trình độ"
-                onChange={(event) => handleLevelChange(event.target.value)}
-              >
-                {proficiencyLevelOptions.map((option) => (
-                  <MenuItem key={option.value} value={option.value}>
-                    {option.label}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <Stack spacing={0.8}>
-              <div className="flex items-center justify-between">
-                <Typography variant="body2" color="text.secondary">
-                  Cỡ chữ
-                </Typography>
-                <Typography variant="caption" className="text-[var(--app-muted)]">
-                  {Math.round(fontScale * 100)}%
-                </Typography>
-              </div>
-              <Slider
-                size="small"
-                value={fontScale}
-                min={0.85}
-                max={1.5}
-                step={0.05}
-                onChange={handleFontScaleChange}
-                valueLabelDisplay="auto"
-                valueLabelFormat={(value) => `${Math.round(value * 100)}%`}
-              />
-            </Stack>
-
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={handleStartTest}
-              disabled={generateMutation.isPending}
-              sx={startTestButtonSx}
+    <div className="mg-reset mx-auto flex w-full max-w-[1000px] flex-col pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--app-border)] pb-5">
+        <div>
+          <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Luyện đọc</h1>
+          <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">AI tạo một bài đọc và 5 câu hỏi theo trình độ bạn chọn.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[14px]">
+          <label className="flex items-center gap-2 text-slate-500 dark:text-neutral-400">
+            Trình độ
+            <select
+              value={proficiencyLevel}
+              onChange={(event) => handleLevelChange(event.target.value)}
+              className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1.5 text-slate-900 dark:text-white"
             >
-              {generateMutation.isPending ? "Đang tạo đề..." : "Bắt đầu làm bài kiểm tra"}
-            </Button>
-
-            <Typography variant="body2" color="text.secondary">
-              Mẹo: đúp vào từ tiếng Nhật trong bài đọc để xem nghĩa tiếng Việt + ví dụ.
-            </Typography>
-
-            {generateMutation.isError ? (
-              <Alert severity="error">
-                {generateMutation.error instanceof Error
-                  ? generateMutation.error.message
-                  : "Không thể tạo đề đọc."}
-              </Alert>
-            ) : null}
-          </Stack>
-        </Paper>
+              {proficiencyLevelOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={handleStartTest}
+            disabled={generateMutation.isPending}
+            className="h-10 rounded-lg bg-[var(--brand)] px-4 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-50"
+          >
+            {generateMutation.isPending ? "Đang tạo bài…" : exercise ? "Tạo bài mới" : "Tạo bài đọc"}
+          </button>
+        </div>
       </div>
+
+      {generateMutation.isError ? (
+        <p className="mt-4 text-[14px] text-[#B23A3A]">
+          {generateMutation.error instanceof Error ? generateMutation.error.message : "Không thể tạo đề đọc."}
+        </p>
+      ) : null}
+
+      {!exercise ? (
+        <div className="py-24 text-center">
+          {generateMutation.isPending ? (
+            <p className="flex items-center justify-center gap-2 text-[15px] text-slate-500">
+              <CircularProgress size={14} /> AI đang soạn bài đọc…
+            </p>
+          ) : (
+            <>
+              <p className="text-[17px] font-semibold text-slate-900 dark:text-white">Chưa có bài đọc</p>
+              <p className="mx-auto mt-1 max-w-[420px] text-[15px] text-slate-500 dark:text-neutral-400">
+                Chọn trình độ rồi bấm “Tạo bài đọc”. Trong bài, nhấp đúp vào một từ tiếng Nhật để xem nghĩa.
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[13px] text-slate-400">
+                {exercise.level} · Đã làm {answeredCount}/{exercise.questions.length} câu
+              </p>
+              <h2 lang="ja" className="mt-1 font-['Noto_Sans_JP',sans-serif] text-[22px] font-bold text-slate-950 dark:text-white">
+                {exercise.title}
+              </h2>
+            </div>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => void handleToggleRomaji()} disabled={annotateMutation.isPending} aria-pressed={showRomaji} className={toggleClass(showRomaji)}>
+                Romaji
+              </button>
+              <button type="button" onClick={() => void handleToggleTranslation()} disabled={annotateMutation.isPending} aria-pressed={showTranslation} className={toggleClass(showTranslation)}>
+                Dịch
+              </button>
+              <span className="mx-2 h-4 w-px bg-[var(--app-border)]" aria-hidden="true" />
+              <button type="button" onClick={() => changeFont(-0.1)} aria-label="Giảm cỡ chữ" className={toggleClass(false)}>
+                A−
+              </button>
+              <span className="w-10 text-center text-[12px] tabular-nums text-slate-400">{Math.round(fontScale * 100)}%</span>
+              <button type="button" onClick={() => changeFont(0.1)} aria-label="Tăng cỡ chữ" className={toggleClass(false)}>
+                A+
+              </button>
+            </div>
+          </div>
+
+          <article className="mt-5 space-y-5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] px-6 py-6 sm:px-8">
+            {exercise.passageLines.map((line, index) => {
+              const annotation = lineAnnotations[index];
+              const romajiText = annotation?.romaji?.trim() ?? "";
+              const translationText = annotation?.translation?.trim() ?? "";
+              const hasRomaji = romajiText.length > 0 && romajiText !== line.trim();
+              const hasTranslation = translationText.length > 0 && translationText !== line.trim();
+              return (
+                <div key={`${exercise.id}-line-${index}`}>
+                  <p
+                    lang="ja"
+                    className="font-['Noto_Sans_JP',sans-serif] leading-[2] text-slate-950 dark:text-neutral-100"
+                    style={{ fontSize: toScaledRem(1.1, fontScale) }}
+                    onDoubleClick={(event) => void openWordPopup(event, line)}
+                  >
+                    {line}
+                  </p>
+                  {showRomaji && hasRomaji ? (
+                    <p className="leading-6 text-slate-400" style={{ fontSize: toScaledRem(0.8, fontScale) }}>
+                      {romajiText}
+                    </p>
+                  ) : null}
+                  {showTranslation && hasTranslation ? (
+                    <p className="mt-1 border-l-2 border-[var(--brand-border)] pl-3 text-slate-600 dark:text-neutral-400" style={{ fontSize: toScaledRem(0.95, fontScale) }}>
+                      {translationText}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+            {annotateMutation.isPending ? (
+              <p className="flex items-center gap-2 text-[13px] text-slate-400">
+                <CircularProgress size={12} /> Đang lấy romaji và bản dịch…
+              </p>
+            ) : null}
+            {!annotateMutation.isPending && showRomaji && lineAnnotations.length > 0 && !hasVisibleRomaji ? (
+              <p className="text-[13px] text-amber-600">Chưa lấy được romaji cho bài này, hãy tạo bài mới để thử lại.</p>
+            ) : null}
+            {!annotateMutation.isPending && showTranslation && lineAnnotations.length > 0 && !hasVisibleTranslation ? (
+              <p className="text-[13px] text-amber-600">Chưa lấy được bản dịch cho bài này, hãy tạo bài mới để thử lại.</p>
+            ) : null}
+          </article>
+          <p className="mt-2 text-[12px] text-slate-400">Nhấp đúp vào một từ tiếng Nhật để xem nghĩa và ví dụ.</p>
+
+          <div className="mt-10 flex items-baseline justify-between">
+            <h2 className="text-[18px] font-semibold text-slate-950 dark:text-white">Câu hỏi</h2>
+            <p className="text-[14px] tabular-nums text-slate-500 dark:text-neutral-400">
+              Đúng <span className="font-semibold text-slate-900 dark:text-white">{correctCount}</span> / {exercise.questions.length}
+            </p>
+          </div>
+          <ol className="mt-3 divide-y divide-[var(--app-border)] border-y border-[var(--app-border)]">
+            {exercise.questions.map((question, index) => (
+              <ReadingQuestionCard
+                key={question.id}
+                number={index + 1}
+                question={question}
+                fontScale={fontScale}
+                selectedOptionId={selectedAnswers[question.id]}
+                onSelectOption={handleSelectOption}
+                onOpenExplanation={openExplanationDialog}
+              />
+            ))}
+          </ol>
+        </>
+      )}
 
       <Popover
         open={Boolean(wordPopup.anchor)}
@@ -789,11 +628,12 @@ export default function PracticeReadingView() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </Stack>
+    </div>
   );
 }
 
 type ReadingQuestionCardProps = {
+  number: number;
   question: ReadingQuestion;
   fontScale: number;
   selectedOptionId: string | undefined;
@@ -801,86 +641,49 @@ type ReadingQuestionCardProps = {
   onOpenExplanation: (questionId: string) => void;
 };
 
-function ReadingQuestionCard({
-  question,
-  fontScale,
-  selectedOptionId,
-  onSelectOption,
-  onOpenExplanation,
-}: ReadingQuestionCardProps) {
+function ReadingQuestionCard({ number, question, fontScale, selectedOptionId, onSelectOption, onOpenExplanation }: ReadingQuestionCardProps) {
   const hasAnswered = typeof selectedOptionId === "string";
   const answeredCorrectly = selectedOptionId === question.correctOptionId;
 
   return (
-    <Paper
-      elevation={0}
-      className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3"
-    >
-      <Stack spacing={1.5}>
-        <Typography
-          variant="subtitle2"
-          fontWeight={700}
-          className="leading-6 text-[var(--app-fg)]"
-          sx={{ fontSize: toScaledRem(0.95, fontScale) }}
-        >
-          {question.question}
-        </Typography>
-
-        <div className="grid gap-2">
-          {question.options.map((option) => {
-            const isSelected = selectedOptionId === option.id;
-            const isCorrect = option.id === question.correctOptionId;
-
-            const stateClassName = isSelected
-              ? isCorrect
-                ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-200"
-                : "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200"
-              : hasAnswered && isCorrect
-                ? "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700/50 dark:bg-blue-950/30 dark:text-blue-200"
-                : "border-[var(--app-border)] bg-[var(--app-card)] text-[var(--app-fg)] hover:border-[var(--app-active-border)]";
-
-            return (
-              <button
-                key={`${question.id}-${option.id}`}
-                type="button"
-                onClick={() => onSelectOption(question.id, option.id)}
-                className={`rounded-xl border px-3 py-2 text-left transition ${stateClassName}`}
-                style={{ fontSize: toScaledRem(0.92, fontScale) }}
-              >
-                <span className="mr-2 font-semibold">{option.id}.</span>
-                {option.text}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {hasAnswered ? (
-            <Typography
-              variant="caption"
-              className={answeredCorrectly ? "text-emerald-600" : "text-rose-500"}
-              sx={{ fontSize: toScaledRem(0.78, fontScale) }}
+    <li className="py-5">
+      <p className="flex gap-3 font-semibold leading-7 text-slate-950 dark:text-white" style={{ fontSize: toScaledRem(1, fontScale) }}>
+        <span className="text-slate-400 tabular-nums">{number}.</span>
+        <span lang="ja" className="font-['Noto_Sans_JP',sans-serif]">{question.question}</span>
+      </p>
+      <div className="mt-3 grid gap-1 pl-6">
+        {question.options.map((option) => {
+          const isSelected = selectedOptionId === option.id;
+          const isCorrect = option.id === question.correctOptionId;
+          const color = isSelected ? (isCorrect ? "#2E7D4F" : "#B23A3A") : hasAnswered && isCorrect ? "#2E7D4F" : undefined;
+          return (
+            <button
+              key={`${question.id}-${option.id}`}
+              type="button"
+              onClick={() => onSelectOption(question.id, option.id)}
+              className={cn(
+                "flex items-baseline gap-3 rounded-lg border-l-2 px-3 py-2 text-left transition",
+                color ? "" : "border-transparent text-slate-800 hover:bg-[var(--app-surface-2)] dark:text-neutral-200",
+                (isSelected || (hasAnswered && isCorrect)) && "font-semibold",
+              )}
+              style={{ fontSize: toScaledRem(0.95, fontScale), color, borderLeftColor: color }}
             >
-              {answeredCorrectly
-                ? "Đúng rồi!"
-                : `Chưa đúng. Đáp án đúng là ${question.correctOptionId}.`}
-            </Typography>
-          ) : (
-            <div />
-          )}
-
-          <Button
-            size="small"
-            variant="text"
-            startIcon={<HelpOutlineRoundedIcon fontSize="small" />}
-            disabled={!hasAnswered}
-            onClick={() => onOpenExplanation(question.id)}
-            sx={{ fontSize: toScaledRem(0.82, fontScale), textTransform: "none" }}
-          >
-            Giải thích
-          </Button>
+              <span className="text-[13px] text-slate-400">{option.id}</span>
+              <span lang="ja" className="font-['Noto_Sans_JP',sans-serif]">{option.text}</span>
+            </button>
+          );
+        })}
+      </div>
+      {hasAnswered ? (
+        <div className="mt-2 flex items-center gap-4 pl-9 text-[13px]">
+          <span style={{ color: answeredCorrectly ? "#2E7D4F" : "#B23A3A" }}>
+            {answeredCorrectly ? "Chính xác." : `Chưa đúng, đáp án là ${question.correctOptionId}.`}
+          </span>
+          <button type="button" onClick={() => onOpenExplanation(question.id)} className="font-semibold text-[var(--brand-deep)] underline-offset-4 hover:underline">
+            Xem giải thích
+          </button>
         </div>
-      </Stack>
-    </Paper>
+      ) : null}
+    </li>
   );
 }

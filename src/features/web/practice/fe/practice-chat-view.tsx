@@ -17,11 +17,13 @@ import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { apiResponse } from "@/integrations/api/api-client";
+import { learnerStateStorage } from "@/integrations/api/learner-state";
 
 import AgentSettings from "./agent-settings";
 import ChatComposer from "./chat-composer";
 import ChatEmptyState from "./chat-empty-state";
 import ChatMessageList from "./chat-message-list";
+import ChatScenarioList from "./chat-scenario-list";
 import ConversationList from "./conversation-list";
 import { samplePrompts } from "./sample-prompts";
 import { useSpeechRecognition } from "./use-speech-recognition";
@@ -30,6 +32,21 @@ import type { AgentSettings as AgentSettingsType } from "./agent";
 import type { Conversation, ConversationMessage } from "./practice";
 import { detectEmotionTag } from "./emotion-tag";
 import { getPreferredJapaneseFemaleVoice } from "./voice-picker";
+
+// Conversations follow the learner across devices through /api/v1/me/state; the browser copy is the fallback.
+const chatState = learnerStateStorage("ai-chat-conversations");
+const SERVER_LIMIT = 180_000;
+/** Newest conversations that fit the server's document limit. */
+function forServer(conversations: Conversation[]) {
+  const kept: Conversation[] = [];
+  let size = 2;
+  for (const conversation of conversations.slice(0, 40)) {
+    size += JSON.stringify(conversation).length + 1;
+    if (size > SERVER_LIMIT) break;
+    kept.push(conversation);
+  }
+  return kept;
+}
 
 const createMessage = (
   content: string,
@@ -142,10 +159,36 @@ export default function PracticeChatView() {
   }, [activeConversationId, readStoredConversations, setActiveConversationId]);
 
   React.useEffect(() => {
+    let cancelled = false;
+    void chatState.get(storageKey).then((raw) => {
+      if (cancelled || !raw) return;
+      try {
+        const remote = (JSON.parse(raw) as Conversation[]).filter((conv) => conv && typeof conv.id === "string");
+        if (!remote.length) return;
+        setConversations((current) => {
+          // Keep conversations started here before the server answered.
+          const known = new Set(remote.map((conv) => conv.id));
+          return [...current.filter((conv) => !known.has(conv.id)), ...remote];
+        });
+      } catch {
+        // Unreadable server copy: keep the browser's.
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey]);
+
+  React.useEffect(() => {
     if (!hydratedRef.current) {
       return;
     }
     persistConversations(conversations);
+    // Streaming updates the list many times a second; send the server copy once it settles.
+    const timer = setTimeout(() => {
+      void chatState.set(storageKey, JSON.stringify(forServer(conversations))).catch(() => undefined);
+    }, 2000);
+    return () => clearTimeout(timer);
   }, [conversations, persistConversations]);
 
   React.useEffect(() => {
@@ -858,7 +901,7 @@ export default function PracticeChatView() {
                     </p>
                   </div>
                   <div className="relative flex h-36 w-36 items-center justify-center sm:h-44 sm:w-44">
-                    <div className="absolute h-full w-full rounded-full bg-blue-200/30 blur-lg dark:bg-white/10" />
+                    <div className="absolute h-full w-full rounded-full bg-[var(--brand-soft)] blur-lg dark:bg-white/10" />
                     <div
                       className="voice-ring"
                       style={{ "--wave-duration": `${waveDuration}s` } as React.CSSProperties}
@@ -877,7 +920,7 @@ export default function PracticeChatView() {
                         />
                       ))}
                     </div>
-                    <div className="relative z-10 flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-sky-200 via-blue-200 to-slate-200 shadow-inner dark:from-[#4B5563] dark:via-[#6B7280] dark:to-[#9CA3AF] sm:h-36 sm:w-36">
+                    <div className="relative z-10 flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-[#f3d6d4] via-[#e9b9b8] to-[#f6ecea] shadow-inner dark:from-[#4B5563] dark:via-[#6B7280] dark:to-[#9CA3AF] sm:h-36 sm:w-36">
                       <span className="h-10 w-10 rounded-full bg-white/70 dark:bg-white/30" />
                     </div>
                   </div>
@@ -938,7 +981,7 @@ export default function PracticeChatView() {
                   <button
                     type="button"
                     onClick={handleEndCall}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-sm text-white shadow-sm transition hover:bg-blue-700 dark:bg-slate-500 dark:hover:bg-slate-400"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-3 py-2 text-sm text-white transition hover:bg-[var(--brand-deep)] dark:text-[#1d1213]"
                   >
                     End call
                   </button>
@@ -970,13 +1013,16 @@ export default function PracticeChatView() {
           </Box>
           <Divider className="my-4" />
           <Box className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-0">
-            <ConversationList
-              conversations={conversations}
-              activeId={activeConversationId}
-              onSelect={handleSelectConversation}
-              onRename={handleRenameConversation}
-              onDelete={handleDeleteConversation}
-            />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <ConversationList
+                conversations={conversations}
+                activeId={activeConversationId}
+                onSelect={handleSelectConversation}
+                onRename={handleRenameConversation}
+                onDelete={handleDeleteConversation}
+              />
+            </div>
+            <ChatScenarioList />
           </Box>
         </Paper>
       </Box>
@@ -1009,13 +1055,16 @@ export default function PracticeChatView() {
           </Button>
         </Box>
         <Box className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3">
-          <ConversationList
-            conversations={conversations}
-            activeId={activeConversationId}
-            onSelect={handleSelectConversation}
-            onRename={handleRenameConversation}
-            onDelete={handleDeleteConversation}
-          />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <ConversationList
+              conversations={conversations}
+              activeId={activeConversationId}
+              onSelect={handleSelectConversation}
+              onRename={handleRenameConversation}
+              onDelete={handleDeleteConversation}
+            />
+          </div>
+          <ChatScenarioList onNavigate={() => setMobilePanelOpen(false)} />
         </Box>
       </Drawer>
       <Popover

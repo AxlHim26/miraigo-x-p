@@ -24,11 +24,11 @@ export default function VoiceRecorderButton({
       {/* Pulse ring khi recording */}
       {isRecording && (
         <span
-          className="absolute animate-ping rounded-full opacity-30"
+          className="absolute animate-ping rounded-full opacity-20"
           style={{
             width: px + 16,
             height: px + 16,
-            backgroundColor: "var(--app-danger)",
+            backgroundColor: "#B23A3A",
           }}
         />
       )}
@@ -40,12 +40,12 @@ export default function VoiceRecorderButton({
         sx={{
           width: px,
           height: px,
-          background: isRecording ? "var(--app-danger)" : "var(--app-primary)",
+          background: isRecording ? "#B23A3A" : "var(--brand, var(--app-primary))",
           color: "#fff",
-          transition: "all 200ms ease",
+          boxShadow: "none",
+          transition: "background-color 150ms ease",
           "&:hover": {
-            background: isRecording ? "var(--app-danger)" : "var(--app-primary-hover)",
-            transform: "scale(1.06)",
+            background: isRecording ? "#9A3030" : "var(--brand-deep, var(--app-primary-hover))",
           },
           "&.Mui-disabled": {
             background: "var(--app-border)",

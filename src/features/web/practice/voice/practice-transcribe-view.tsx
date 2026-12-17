@@ -1,12 +1,6 @@
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import LinearProgress from "@mui/material/LinearProgress";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 import { useCallback, useRef, useState } from "react";
+
+import { cn } from "@/features/web/styles/cn";
 
 import { predictAudioStream } from "./voice-ai.service";
 import type { VoiceStreamEvent } from "./voice-ai.types";
@@ -31,7 +25,7 @@ export default function PracticeTranscribeView() {
   const [copied, setCopied] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLOListElement>(null);
 
   const processFile = useCallback(async (file: File) => {
     setFileName(file.name);
@@ -41,7 +35,7 @@ export default function PracticeTranscribeView() {
     setChunks([]);
     setIsDone(false);
     setError(null);
-    setStatusMsg("🔄 Đang gửi file...");
+    setStatusMsg("Đang gửi file…");
 
     try {
       let chunkId = 0;
@@ -103,8 +97,8 @@ export default function PracticeTranscribeView() {
   );
 
   const handleCopy = useCallback(() => {
-    const fullText = chunks.map((c) => `[${c.language.toUpperCase()}] ${c.text}`).join("\n");
-    navigator.clipboard.writeText(fullText);
+    const fullText = chunks.map((c) => c.text).join("\n");
+    void navigator.clipboard.writeText(fullText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, [chunks]);
@@ -118,188 +112,103 @@ export default function PracticeTranscribeView() {
     {} as Record<string, number>,
   );
 
-  return (
-    <Stack spacing={3} className="mx-auto max-w-2xl">
-      <Typography variant="h4" fontWeight={700}>
-        Gỡ Băng AI
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        Upload file audio → AI tự động nhận diện ngôn ngữ từng đoạn và gỡ băng văn bản.
-      </Typography>
+  const busy = isProcessing;
+  const fullText = chunks.map((c) => c.text).join("\n");
 
-      {/* ===== DROP ZONE ===== */}
-      <Box
-        onClick={() => inputRef.current?.click()}
+  return (
+    <div className="mg-reset mx-auto flex w-full max-w-[760px] flex-col pb-12">
+      <div className="border-b border-[var(--app-border)] pb-5">
+        <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Gỡ băng AI</h1>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Tải lên file âm thanh, AI chép lại thành văn bản và nhận diện ngôn ngữ từng đoạn.</p>
+      </div>
+
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => !busy && inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !busy) {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setIsDragOver(true);
         }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
-        className="app-card cursor-pointer rounded-2xl p-8 text-center transition-all"
-        sx={{
-          borderStyle: "dashed",
-          borderWidth: 2,
-          borderColor: isDragOver ? "var(--app-primary)" : "var(--app-border)",
-          bgcolor: isDragOver ? "var(--app-primary-soft)" : undefined,
-          "&:hover": {
-            borderColor: "var(--app-primary)",
-            bgcolor: "var(--app-primary-soft)",
-          },
-        }}
+        className={cn(
+          "mt-8 flex cursor-pointer items-center gap-5 rounded-xl border border-dashed px-6 py-6 transition",
+          isDragOver ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[var(--app-border)] hover:border-[var(--brand-border)]",
+          busy && "cursor-default opacity-60",
+        )}
       >
-        <CloudUploadIcon sx={{ fontSize: 40, color: "var(--app-muted)", mb: 1 }} />
-        <Typography variant="body1" fontWeight={500}>
-          Kéo thả file audio vào đây hoặc{" "}
-          <span style={{ color: "var(--app-primary)", textDecoration: "underline" }}>
-            chọn file
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[16px] font-semibold text-slate-950 dark:text-white">
+            {fileName ?? "Kéo thả file âm thanh vào đây"}
           </span>
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          .wav, .mp3, .webm, .ogg, .m4a
-        </Typography>
+          <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-neutral-400">
+            {fileName ? `${(fileSize / 1024 / 1024).toFixed(2)} MB` : "wav, mp3, webm, ogg, m4a"}
+          </span>
+        </span>
+        <span className="shrink-0 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-[14px] font-semibold text-white">
+          {fileName ? "Chọn file khác" : "Chọn file"}
+        </span>
         <input ref={inputRef} type="file" accept="audio/*" hidden onChange={handleFileInput} />
-      </Box>
+      </div>
 
-      {/* ===== FILE INFO ===== */}
-      {fileName && (
-        <Box
-          sx={{
-            px: 2,
-            py: 1,
-            borderRadius: 2,
-            bgcolor: "var(--app-primary-soft)",
-            fontSize: "0.85rem",
-          }}
-        >
-          📁 {fileName} ({(fileSize / 1024).toFixed(1)} KB)
-        </Box>
-      )}
+      {busy || statusMsg ? (
+        <div className="mt-6">
+          <div className="flex justify-between text-[13px] text-slate-500 dark:text-neutral-400">
+            <span aria-live="polite">{isDone ? "Hoàn tất" : statusMsg.replace(/^\S*\s/, "") || statusMsg}</span>
+            <span className="tabular-nums">{progress}%</span>
+          </div>
+          <div className="mt-2 h-px bg-[var(--app-border)]">
+            <div className="h-px bg-[var(--brand)] transition-[width] duration-300" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      ) : null}
 
-      {/* ===== PROGRESS ===== */}
-      {isProcessing && (
-        <Box>
-          <LinearProgress
-            variant="determinate"
-            value={progress}
-            sx={{
-              height: 8,
-              borderRadius: 4,
-              bgcolor: "var(--app-surface-2)",
-              "& .MuiLinearProgress-bar": {
-                borderRadius: 4,
-                background: "linear-gradient(90deg, var(--app-primary), var(--app-primary-hover))",
-              },
-            }}
-          />
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ mt: 0.5, display: "block", textAlign: "right" }}
-          >
-            {progress}%
-          </Typography>
-        </Box>
-      )}
+      {error ? (
+        <p role="alert" className="mt-4 text-[14px] text-[#B23A3A]">
+          {error}
+        </p>
+      ) : null}
 
-      {/* ===== STATUS ===== */}
-      {statusMsg && (
-        <Typography variant="body2" color="text.secondary" textAlign="center">
-          {statusMsg}
-        </Typography>
-      )}
-
-      {/* ===== ERROR ===== */}
-      {error && (
-        <Box className="state-error">
-          <Typography variant="body2">{error}</Typography>
-        </Box>
-      )}
-
-      {/* ===== TRANSCRIPT ===== */}
-      {chunks.length > 0 && (
-        <Box className="app-card rounded-2xl p-4">
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-            <Typography variant="body1" fontWeight={600}>
-              Transcript
-            </Typography>
-            <Button
-              size="small"
-              startIcon={<ContentCopyIcon />}
+      {chunks.length > 0 ? (
+        <section className="mt-10" aria-labelledby="transcript-title">
+          <div className="flex items-baseline justify-between">
+            <h2 id="transcript-title" className="text-[13px] font-semibold text-slate-500 dark:text-neutral-400">
+              Văn bản · {chunks.length} đoạn
+              {isDone
+                ? Object.entries(langStats)
+                    .map(([lang, count]) => ` · ${LANGUAGE_MAP[lang]?.label ?? lang.toUpperCase()} ${Math.round((count / chunks.length) * 100)}%`)
+                    .join("")
+                : ""}
+            </h2>
+            <button
+              type="button"
               onClick={handleCopy}
-              sx={{ textTransform: "none", fontSize: "0.8rem" }}
+              disabled={!fullText}
+              className="text-[13px] font-semibold text-[var(--brand-deep)] hover:underline"
             >
-              {copied ? "Đã copy ✓" : "Copy"}
-            </Button>
-          </Stack>
-
-          <Box
-            ref={scrollRef}
-            sx={{
-              maxHeight: 400,
-              overflowY: "auto",
-              p: 2,
-              borderRadius: 2,
-              bgcolor: "var(--app-surface-2)",
-            }}
-            className="no-scrollbar"
-          >
-            <Stack spacing={1.5}>
-              {chunks.map((chunk) => {
-                const lang = LANGUAGE_MAP[chunk.language];
-                return (
-                  <Box key={chunk.id} sx={{ lineHeight: 1.7 }}>
-                    <Chip
-                      label={chunk.language.toUpperCase()}
-                      size="small"
-                      sx={{
-                        mr: 1,
-                        height: 20,
-                        fontSize: "0.65rem",
-                        fontWeight: 700,
-                        bgcolor: lang?.color ?? "var(--app-muted)",
-                        color: "#fff",
-                      }}
-                    />
-                    <Typography
-                      component="span"
-                      variant="body2"
-                      sx={{ fontFamily: "'Noto Sans JP', sans-serif" }}
-                    >
-                      {chunk.text}
-                    </Typography>
-                  </Box>
-                );
-              })}
-            </Stack>
-          </Box>
-
-          {/* ===== STATS ===== */}
-          {isDone && (
-            <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
-              {Object.entries(langStats).map(([lang, count]) => {
-                const info = LANGUAGE_MAP[lang];
-                const pct = Math.round((count / chunks.length) * 100);
-                return (
-                  <Chip
-                    key={lang}
-                    label={`${info?.flag ?? ""} ${lang.toUpperCase()} ${pct}%`}
-                    size="small"
-                    variant="outlined"
-                    sx={{ fontWeight: 600, fontSize: "0.75rem" }}
-                  />
-                );
-              })}
-              <Chip
-                label={`${chunks.length} đoạn`}
-                size="small"
-                variant="outlined"
-                sx={{ fontSize: "0.75rem" }}
-              />
-            </Stack>
-          )}
-        </Box>
-      )}
-    </Stack>
+              {copied ? "Đã sao chép" : "Sao chép"}
+            </button>
+          </div>
+          <ol ref={scrollRef} className="mt-2 max-h-[520px] divide-y divide-[var(--app-border)] overflow-y-auto border-y border-[var(--app-border)]">
+            {chunks.map((chunk, idx) => (
+              <li key={chunk.id} className="flex gap-5 py-3">
+                <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-slate-400">{idx + 1}</span>
+                <span lang={chunk.language} className="flex-1 font-['Noto_Sans_JP',sans-serif] text-[16px] leading-[1.8] text-slate-900 dark:text-neutral-100">
+                  {chunk.text}
+                </span>
+                <span className="w-8 shrink-0 pt-1 text-right text-[11px] font-semibold uppercase text-slate-400">{chunk.language}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+    </div>
   );
 }

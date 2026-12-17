@@ -209,7 +209,7 @@ export default function ChatMessageList({ messages, draftMessage }: ChatMessageL
               )}
             >
               {message.role === "assistant" && (
-                <Avatar className="h-8 w-8 bg-blue-100 text-blue-600 dark:bg-[var(--app-surface-2)] dark:text-[var(--app-primary)]">
+                <Avatar className="h-8 w-8 bg-[var(--brand-soft)] text-[var(--brand-deep)] dark:bg-[var(--app-surface-2)] dark:text-[var(--app-primary)]">
                   <SmartToyIcon fontSize="small" />
                 </Avatar>
               )}
