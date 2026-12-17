@@ -38,6 +38,22 @@ export async function registerAccount(input: {
   return response.data;
 }
 
+/**
+ * Registration for the phone app, which talks to either kind of backend: one signs the new account in at
+ * once (answers with a token), the other asks for an email confirmation first (answers with the address).
+ */
+export async function registerAccountEither(input: {
+  username: string;
+  email: string;
+  password: string;
+}) {
+  const response = await api.post<ApiEnvelope<Partial<AuthToken> & Partial<EmailVerificationStatus>>>(
+    '/api/v1/auth/register',
+    input,
+  );
+  return response.data;
+}
+
 export async function confirmEmailVerification(token: string) {
   const response = await api.post<ApiEnvelope<AuthToken>>(
     '/api/v1/auth/verification/confirm',
