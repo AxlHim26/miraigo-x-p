@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { env } from '@/core/config/env';
 import { currentUserKey, useCurrentUser } from '@/features/auth/hooks/use-current-user';
 import type { CurrentUser } from '@/features/auth/services/auth-service';
-import { deviceStorage } from '@/shared/utils/device-storage';
+import { learnerStateStorage } from '@/integrations/api/learner-state';
 
 const lessonSchema = z.object({
   courseId: z.number().int().positive(),
@@ -18,6 +18,7 @@ const backendScope = Array.from(env.apiBaseUrl.replace(/\/$/, ''), (char) => cha
 const storageKey = (userId: number) => `miraigo.recent-lesson.${backendScope}.${userId}`;
 const queryKey = (userId: number | undefined) => ['courses', 'recent-lesson', userId] as const;
 const pendingWrites = new Map<number, Promise<void>>();
+const storage = learnerStateStorage('recent-lesson');
 
 export function useResumeLesson() {
   const user = useCurrentUser();
@@ -29,7 +30,7 @@ export function useResumeLesson() {
     retry: false,
     queryFn: async () => {
       if (userId === undefined) return null;
-      const raw = await deviceStorage.get(storageKey(userId));
+      const raw = await storage.get(storageKey(userId));
       if (!raw) return env.demoMode ? { courseId: 9100, lessonId: 9401, title: '自己紹介 · Giới thiệu bản thân' } : null;
       try {
         const parsed = lessonSchema.safeParse(JSON.parse(raw));
@@ -52,7 +53,7 @@ export function useRememberLesson(courseId: number | null, lessonId: number | un
     const record: RecentLesson = { courseId, lessonId, title: title.slice(0, 140) };
     const pending = pendingWrites.get(userId) ?? Promise.resolve();
     const write = pending.catch(() => {}).then(async () => {
-      await deviceStorage.set(storageKey(userId), JSON.stringify(record));
+      await storage.set(storageKey(userId), JSON.stringify(record));
       if (queryClient.getQueryData<CurrentUser>(currentUserKey)?.id === userId) {
         await queryClient.cancelQueries({ queryKey: queryKey(userId) });
         if (queryClient.getQueryData<CurrentUser>(currentUserKey)?.id === userId) queryClient.setQueryData(queryKey(userId), record);

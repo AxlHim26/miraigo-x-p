@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { env } from '@/core/config/env';
 import { useCurrentUser } from '@/features/auth/hooks/use-current-user';
+import { api, apiRequest } from '@/integrations/api/api-client';
+import type { ApiEnvelope } from '@/shared/types/api';
 import { createStudyStorage } from '@/shared/utils/study-storage';
 
 export const levels = ['N5', 'N4', 'N3', 'N2', 'N1'] as const;
@@ -33,19 +35,34 @@ export function useLearnerProfile() {
   const queryKey = ['learner-profile', key];
   const client = useQueryClient();
   const query = useQuery({
-    queryKey, enabled: !user.isPending, staleTime: Infinity, retry: false,
+    queryKey, enabled: user.isSuccess, staleTime: 30_000, retry: false,
     queryFn: async () => {
       const raw = await files.get(key);
-      return raw ? schema.parse({ ...initial, ...JSON.parse(raw) }) : initial;
+      const local = raw ? schema.parse({ ...initial, ...JSON.parse(raw) }) : initial;
+      if (env.demoMode) return local;
+      const response = await api.get<ApiEnvelope<Partial<LearnerProfile> & { initialized: boolean }>>('/api/v1/me/profile');
+      if (!response.data.initialized && raw) return saveOnServer(local);
+      return schema.parse({ ...emptyProfile, ...response.data, birthDate: response.data.birthDate ?? '', demoTwoFactorEnabled: false });
     },
   });
   const mutation = useMutation({
     scope: { id: key },
     mutationFn: async (changes: Partial<LearnerProfile>) => {
       const next = schema.parse({ ...initial, ...client.getQueryData<LearnerProfile>(queryKey), ...changes });
-      await files.set(key, JSON.stringify(next));
-      client.setQueryData(queryKey, next);
+      const saved = env.demoMode ? next : await saveOnServer(next);
+      await files.set(key, JSON.stringify(saved));
+      client.setQueryData(queryKey, saved);
     },
   });
   return { user, query, data: query.data ?? initial, save: mutation.mutateAsync, saving: mutation.isPending };
+}
+
+async function saveOnServer(profile: LearnerProfile): Promise<LearnerProfile> {
+  const fields = { ...profile };
+  delete (fields as Partial<LearnerProfile>).demoTwoFactorEnabled;
+  const response = await apiRequest<ApiEnvelope<Partial<LearnerProfile>>>('/api/v1/me/profile', {
+    method: 'PUT', body: { ...fields, birthDate: profile.birthDate || null,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh' },
+  });
+  return schema.parse({ ...emptyProfile, ...response.data, birthDate: response.data.birthDate ?? '', demoTwoFactorEnabled: false });
 }
