@@ -38,15 +38,18 @@ export function parseOffsets(raw: string): Record<string, number> {
   const result: Record<string, number> = {};
   for (const [videoId, value] of Object.entries(data)) {
     const parsed = storedSchema.safeParse({ [videoId]: value });
-    const offset = parsed.success ? clampOffset(parsed.data[videoId]) : 0;
-    if (offset) result[videoId] = offset;
+    // A stored 0 is kept: it is how the learner switches off a correction the app made.
+    if (parsed.success) result[videoId] = clampOffset(parsed.data[videoId]);
   }
   return Object.fromEntries(Object.entries(result).slice(-MAX_STORED));
 }
 
-/** `stored` with the offset of one video replaced; an offset of 0 removes the entry. */
-export function withOffset(stored: Record<string, number>, videoId: string, offset: number): Record<string, number> {
+/**
+ * `stored` with the offset of one video replaced. An offset equal to `auto`, what the app applies by itself,
+ * needs no entry, so the entry is removed.
+ */
+export function withOffset(stored: Record<string, number>, videoId: string, offset: number, auto = 0): Record<string, number> {
   const { [videoId]: _old, ...rest } = stored;
   const value = clampOffset(offset);
-  return Object.fromEntries(Object.entries(value ? { ...rest, [videoId]: value } : rest).slice(-MAX_STORED));
+  return Object.fromEntries(Object.entries(value === auto ? rest : { ...rest, [videoId]: value }).slice(-MAX_STORED));
 }

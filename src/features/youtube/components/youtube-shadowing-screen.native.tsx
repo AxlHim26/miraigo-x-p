@@ -62,7 +62,7 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   const [subtitles, setSubtitles] = useState(true);
   const [loop, setLoop] = useState<Loop>(null);
   const [playerError, setPlayerError] = useState(false);
-  const sync = useCaptionOffset(videoId);
+  const sync = useCaptionOffset(videoId, channelId);
   const [syncing, setSyncing] = useState(false);
   const clock = useRef(0);
   const rawLines = captions.data?.lines;
@@ -234,13 +234,17 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
       {syncing && rawLines && (
         <View style={styles.sync}>
           <ThemedText type="small" themeColor="textSecondary">
-            Phụ đề hiện sớm hơn tiếng (video có đoạn mở đầu)? Bấm nút đầu tiên đúng lúc nghe thấy câu đầu tiên được đọc.
+            {sync.auto !== 0 && sync.offset === sync.auto
+              ? `${sync.autoFrom === 'video' ? 'Phụ đề của video này đã được căn sẵn' : 'Phụ đề được căn theo các tập khác của kênh'} (${formatOffset(sync.auto)}). Nếu vẫn lệch, chỉnh thêm ở dưới.`
+              : 'Phụ đề hiện sớm hơn tiếng (video có đoạn mở đầu)? Bấm nút đầu tiên đúng lúc nghe thấy câu đầu tiên được đọc.'}
           </ThemedText>
           <View style={styles.toolbar}>
             <Chip label="Lời thoại bắt đầu ở đây" text="Lời thoại bắt đầu ở đây" onPress={speechStartsHere} />
             <Chip label="Cho phụ đề hiện sớm hơn 0,5 giây" text="−0,5 s" onPress={() => nudge(-OFFSET_STEP)} />
             <Chip label="Cho phụ đề hiện trễ hơn 0,5 giây" text="+0,5 s" onPress={() => nudge(OFFSET_STEP)} />
-            <Chip label="Đặt lại độ lệch" text="Đặt lại" disabled={sync.offset === 0} onPress={() => sync.set(0)} />
+            <Chip label={sync.auto !== 0 ? 'Quay về độ lệch căn sẵn' : 'Đặt lại độ lệch'} text={sync.auto !== 0 ? 'Căn sẵn' : 'Đặt lại'}
+              disabled={sync.offset === sync.auto} onPress={() => sync.set(sync.auto)} />
+            {sync.auto !== 0 && <Chip label="Tắt căn chỉnh" text="Về 0 s" disabled={sync.offset === 0} onPress={() => sync.set(0)} />}
           </View>
         </View>
       )}
