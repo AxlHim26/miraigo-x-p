@@ -137,7 +137,7 @@ const ConversationRow = React.memo(function ConversationRow({
         <button
           type="button"
           onClick={() => onSelect(conversation.id)}
-          className="flex flex-1 appearance-none items-center gap-2 border-0 bg-transparent p-0 text-left"
+          className="flex min-w-0 flex-1 appearance-none items-center gap-2 border-0 bg-transparent p-0 text-left text-inherit"
         >
           <ChatBubbleOutlineIcon fontSize="small" />
           <span className="truncate">{conversation.title}</span>
