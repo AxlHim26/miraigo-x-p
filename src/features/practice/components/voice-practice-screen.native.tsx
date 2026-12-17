@@ -54,6 +54,7 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<VoicePrediction | null>(null);
+  const attempts = useRef(0);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const active = useRef(false);
@@ -163,9 +164,16 @@ function VoiceExercise({ mode }: { mode: VoiceMode }) {
         if (active.current) setTranscript(text);
         return;
       }
-      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese);
+      const attempt = ++attempts.current;
+      // The language label may arrive before or after the score; keep it until the score is shown.
+      let identified: { language: string; confidence: number } | null = null;
+      const response = await predictSpeech(uri, controller.signal, sentence?.japanese, sentence?.japanese, (lid) => {
+        identified = lid;
+        if (!active.current || attempts.current !== attempt) return;
+        setResult((current) => (current ? { ...current, ...lid, identifiedByModel: true } : current));
+      });
       if (!active.current) return;
-      setResult(response);
+      setResult(identified ? { ...response, ...(identified as object), identifiedByModel: true } : response);
     } finally {
       request.current = null;
       clearTimeout(timeout);

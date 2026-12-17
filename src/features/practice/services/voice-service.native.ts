@@ -39,7 +39,7 @@ async function submitAudio(path: '/predict' | '/predict-stream', uri: string, si
   return response;
 }
 
-const LANGUAGE_ID_TIMEOUT_MS = 8000;
+const LANGUAGE_ID_TIMEOUT_MS = 25_000;
 
 /**
  * Asks the self-trained ECAPA-TDNN model which language was spoken. Best effort: any failure (service
@@ -72,32 +72,22 @@ export async function predictSpeech(
   signal: AbortSignal,
   demoTranscript = 'こんにちは。日本語を勉強しています。',
   referenceText?: string,
+  /** Called later, if the self-trained model answers after the score is already on screen. */
+  onLanguage?: (identified: { language: string; confidence: number }) => void,
 ): Promise<VoicePrediction> {
   if (env.demoMode) return { language: 'ja', confidence: 0.89, transcript: demoTranscript };
   const ai = await getAiClient();
   if (ai) {
     const file = toAiFile(uri);
     // The platform scores and transcribes; the self-trained model only labels the language, in parallel.
-    const identified = identifyLanguage(uri, signal);
+    // The label never holds the score back: it is added to the screen whenever it arrives.
+    void identifyLanguage(uri, signal).then((lid) => { if (lid) onLanguage?.(lid); });
     if (referenceText) {
       const pronunciation = await ai.evaluatePronunciation(file, referenceText, { signal });
-      const lid = await identified;
-      return {
-        language: lid?.language ?? 'ja',
-        confidence: lid?.confidence,
-        identifiedByModel: !!lid,
-        transcript: pronunciation.recognizedText,
-        pronunciation,
-      };
+      return { language: 'ja', transcript: pronunciation.recognizedText, pronunciation };
     }
     const result = await ai.transcribe(file, { signal });
-    const lid = await identified;
-    return {
-      language: lid?.language ?? result.language ?? 'ja',
-      confidence: lid?.confidence,
-      identifiedByModel: !!lid,
-      transcript: result.text,
-    };
+    return { language: result.language ?? 'ja', transcript: result.text };
   }
   return prediction.parse(await (await submitAudio('/predict', uri, signal)).json());
 }
