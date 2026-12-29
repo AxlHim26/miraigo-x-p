@@ -23,7 +23,7 @@ function Detail({ id, back }: { id: number; back: () => void }) {
         {section.questions.map(q => {
           const audio = q.audioUrl?.startsWith("/audio/") ? q.audioUrl : mediaUrl(q.audioUrl);
           return <div key={q.id} className="space-y-3 p-5">
-            {q.passageText && <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4">{q.passageText}</p>}
+            {q.passageText && <p className="whitespace-pre-wrap rounded-xl bg-[#fbf7f6] p-4">{q.passageText}</p>}
             {audio && <audio controls preload="none" src={audio} className="max-w-full" aria-label={"Nghe câu " + q.questionNumber}/>}
             <p className="font-semibold">{q.questionNumber}. {q.prompt}</p>
             <ul className="grid gap-2 sm:grid-cols-2">{q.options.map(opt => <li key={opt.key}>{opt.key}. {opt.text}</li>)}</ul>

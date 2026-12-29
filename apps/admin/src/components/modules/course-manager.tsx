@@ -80,10 +80,10 @@ export default function CourseManager({ routeCourseId, routeChapterId, routeSect
   }
   const visible = rows.filter(row => matches(search, row.title));
   return <>
-    {course && <nav className="flex flex-wrap items-center gap-2 text-sm font-medium text-blue-700" aria-label="Đường dẫn">
-      <Link href="/courses">Khóa học</Link>
-      {chapter && <><Chevron fontSize="small"/><Link href={"/courses/" + course.id}>{course.name}</Link></>}
-      {chapter && section && <><Chevron fontSize="small"/><Link href={chapterPath(course.id, chapter.id)}>{chapter.title}</Link></>}
+    {course && <nav className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-blue-700" aria-label="Đường dẫn">
+      <Link className="shrink-0" href="/courses">Khóa học</Link>
+      {chapter && <><Chevron fontSize="small" className="shrink-0"/><Link className="min-w-0 truncate" href={"/courses/" + course.id}>{course.name}</Link></>}
+      {chapter && section && <><Chevron fontSize="small" className="shrink-0"/><Link className="min-w-0 truncate" href={chapterPath(course.id, chapter.id)}>{chapter.title}</Link></>}
     </nav>}
     <Heading title={title} action={create && <button className="action" onClick={() => setDialog(create)}>
       <Add fontSize="small"/>{addLabel}</button>}>
@@ -98,7 +98,7 @@ export default function CourseManager({ routeCourseId, routeChapterId, routeSect
           <div className="secondary mt-1">{summary}</div>
         </div>;
         return <div key={action.item?.id} id={section ? "lesson-" + action.item?.id : undefined}
-          className="flex scroll-mt-24 items-center gap-2 pr-3 target:bg-blue-50">
+          className="flex scroll-mt-24 items-center gap-1 pr-2 target:bg-blue-50 sm:gap-2 sm:pr-3">
           {href ? <Link href={href} className="row flex-1">{content}<Chevron className="text-slate-400"/></Link> :
             <div className="row flex-1">{content}</div>}
           <div className="flex shrink-0">

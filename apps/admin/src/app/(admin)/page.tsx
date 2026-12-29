@@ -32,9 +32,9 @@ export default function Dashboard() {
       onClick={() => client.invalidateQueries()}><Refresh fontSize="small"/>Làm mới</button>}>
       Nội dung và tài khoản dùng chung trên web và ứng dụng MiraiGo.
     </Heading>
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {cards.map(({ label, href, icon: Icon, query }) => <Link key={href} href={href}
-        className="admin-panel flex flex-col gap-2 p-4 transition hover:border-blue-400 sm:p-5">
+        className="admin-panel flex flex-col gap-2 p-4 transition hover:border-[var(--brand-border)] sm:p-5">
         <div className="flex items-center justify-between">
           <span className="badge"><Icon /></span><Chevron className="text-slate-400"/>
         </div>

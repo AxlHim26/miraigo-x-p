@@ -10,6 +10,7 @@ import TextField from "@mui/material/TextField";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import BrandLogo from "@/components/common/brand-logo";
+import WaveArt from "@/components/common/wave-art";
 import { loginAdmin } from "@/lib/lms-api";
 
 export default function LoginPage() {
@@ -47,7 +48,7 @@ export default function LoginPage() {
             {login.isPending ? "Đang đăng nhập…" : "Đăng nhập"}
           </Button>
         </form>
-        <div className="fuji hidden md:block" />
+        <WaveArt className="hidden md:block" />
       </div>
     </main>
   );

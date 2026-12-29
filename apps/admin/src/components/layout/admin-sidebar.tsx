@@ -52,13 +52,16 @@ export default function AdminSidebar() {
     }
   }
   const sidebar = (
-    <div className="flex h-dvh w-60 flex-col overflow-auto bg-white p-4">
-      <Link href="/" className="px-3 pt-2" onClick={() => setOpen(false)}><BrandLogo subtitle="Trang quản trị" /></Link>
-      <nav aria-label="Điều hướng quản trị" className="mb-6">
-        {groups.map(group => <div className="mt-7 space-y-1" key={group.name}>
-          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-slate-500">{group.name}</p>
+    <div className="flex h-dvh w-[280px] flex-col gap-6 overflow-hidden bg-[var(--app-sidebar-bg)] px-4 py-6">
+      <Link href="/" className="px-2" onClick={() => setOpen(false)}><BrandLogo subtitle="Trang quản trị" /></Link>
+      <nav aria-label="Điều hướng quản trị" className="flex flex-1 flex-col gap-6 overflow-y-auto pr-1">
+        {groups.map(group => <div className="space-y-1" key={group.name}>
+          <div className="flex items-center gap-3 px-4 pb-1 pt-1">
+            <p className="eyebrow shrink-0">{group.name}</p>
+            <span aria-hidden="true" className="h-px flex-1 bg-[var(--app-border)]" />
+          </div>
           {group.items.map(({ path, label, icon: Icon }) => {
-            const active = pathname === path || pathname.startsWith(path + "/");
+            const active = path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
             return <Link key={path} href={path} className="admin-nav-item" aria-current={active ? "page" : undefined}
               data-active={active} onClick={() => setOpen(false)}>
               <Icon fontSize="small" /> {label}
@@ -66,21 +69,24 @@ export default function AdminSidebar() {
           })}
         </div>)}
       </nav>
-      <div className="mt-auto flex items-center gap-2 border-t px-1 pt-4">
-        <div className="badge">{profile.username.charAt(0).toUpperCase()}</div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{profile.username}</p>
-          <p className="text-xs text-slate-500">Quản trị viên</p>
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-white p-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm font-bold text-[var(--brand-deep)]">
+          {profile.username.charAt(0).toUpperCase()}
         </div>
-        <IconButton title="Đăng xuất" aria-label="Đăng xuất" disabled={pending} onClick={signOut}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{profile.username}</p>
+          <p className="text-xs text-[var(--app-muted)]">Quản trị viên</p>
+        </div>
+        <IconButton size="small" title="Đăng xuất" aria-label="Đăng xuất" disabled={pending} onClick={signOut}
+          sx={{ color: "#b42318", "&:hover": { bgcolor: "#fdecea" } }}>
           <Logout fontSize="small"/>
         </IconButton>
       </div>
     </div>
   );
   return <>
-    <aside className="sticky top-0 hidden self-start border-r lg:block">{sidebar}</aside>
-    <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-4 py-3 lg:hidden">
+    <aside className="sticky top-0 hidden shrink-0 self-start border-r border-[var(--app-border)] lg:block">{sidebar}</aside>
+    <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--app-border)] bg-[var(--app-bg)]/90 px-4 py-3 backdrop-blur lg:hidden">
       <BrandLogo subtitle="Trang quản trị" />
       <IconButton aria-label="Mở menu" onClick={() => setOpen(true)}><Menu /></IconButton>
     </header>

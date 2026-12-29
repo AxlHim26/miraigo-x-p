@@ -46,7 +46,7 @@ export default function ExamImport() {
     <p className="secondary">Nhập một đề mới, giữ nguyên các đề hiện có. Giảng viên cần duyệt trên X-P trước khi học viên thấy đề.</p>
     {preview ? <>
       <h3 className="font-semibold">{level} · {title}</h3>
-      {preview.map((section, index) => <details key={index} className="rounded-xl bg-slate-50 p-4">
+      {preview.map((section, index) => <details key={index} className="rounded-xl bg-[#fbf7f6] p-4">
         <summary className="cursor-pointer font-semibold">{sectionNames[section.type]} · {section.problems.flatMap(p => p.questions).length} câu</summary>
         {section.problems.flatMap(p => p.questions).map((q, i) => <div key={i} className="mt-3 border-t pt-3">
           {q.passage && <p className="mb-2 whitespace-pre-wrap">{q.passage}</p>}

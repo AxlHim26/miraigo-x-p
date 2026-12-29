@@ -11,21 +11,22 @@ const theme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#2563eb",
-      light: "#60a5fa",
+      main: "#B4585C",
+      dark: "#8E3B40",
+      light: "#D98589",
     },
     background: {
-      default: "#f8fafc",
+      default: "#FAF8F7",
       paper: "#ffffff",
     },
     text: {
-      primary: "#0f172a",
-      secondary: "#64748b",
+      primary: "#1F1A19",
+      secondary: "#7A6A67",
     },
-    divider: "#d6dfeb",
+    divider: "#EBE4E2",
   },
   typography: {
-    fontFamily: "Roboto, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif",
+    fontFamily: "var(--font-roboto), Roboto, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif",
   },
   shape: {
     borderRadius: 14,
@@ -35,7 +36,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           backgroundImage: "none",
-          borderColor: "#d6dfeb",
+          borderColor: "#EBE4E2",
         },
       },
     },
@@ -45,7 +46,14 @@ const theme = createTheme({
           textTransform: "none",
           borderRadius: 12,
           fontWeight: 600,
+          boxShadow: "none",
+          "&:hover": { boxShadow: "none" },
         },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: { borderRadius: 20 },
       },
     },
     MuiTextField: {
@@ -58,6 +66,7 @@ const theme = createTheme({
         root: {
           borderRadius: 12,
           backgroundColor: "#ffffff",
+          "& .MuiOutlinedInput-notchedOutline": { borderColor: "#E2D9D6" },
         },
       },
     },

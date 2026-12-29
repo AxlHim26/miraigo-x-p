@@ -28,7 +28,7 @@ export default function LearningAdmin() {
 function Stats() {
   const query = useQuery({ queryKey: [base, "summary"], queryFn: () => apiRequest<Summary>(base + "/summary") });
   return <><QueryState query={query}/>{query.data && <>
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
       {([['resources', 'Học liệu chung'], ['profiles', 'Hồ sơ học viên'], ['attempts', 'Lần tự luyện'], ['conversations', 'Hội thoại AI']] as const)
         .map(([key, label]) => <div key={key} className="admin-panel p-5"><strong className="text-3xl">{query.data[key]}</strong><p className="secondary">{label}</p></div>)}
     </div>

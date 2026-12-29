@@ -37,7 +37,7 @@ export default function BrandLogo({
     <div className={`inline-flex items-center gap-3 ${className ?? ""}`}>
       <span
         aria-hidden="true"
-        className={`inline-flex items-center justify-center border border-blue-200/60 bg-gradient-to-br from-[#79A8FF] to-[#3D73F3] shadow-[0_10px_24px_-14px_rgba(37,99,235,0.9)] ${config.icon} ${iconClassName ?? ""}`}
+        className={`inline-flex items-center justify-center border border-white/40 bg-gradient-to-br from-[var(--brand-from)] to-[var(--brand-to)] shadow-[0_10px_24px_-14px_var(--brand-glow)] ${config.icon} ${iconClassName ?? ""}`}
       >
         <svg
           viewBox="0 0 40 40"
@@ -80,7 +80,7 @@ export default function BrandLogo({
         <div className="flex min-w-0 flex-col">
           <span className={`font-semibold leading-none ${config.title}`}>
             <span className="text-slate-900">Mirai</span>
-            <span className="text-[#3D73F3]">Go</span>
+            <span className="text-[var(--brand)]">Go</span>
           </span>
           {subtitle ? (
             <span className={`mt-1 text-slate-500 ${config.subtitle}`}>
