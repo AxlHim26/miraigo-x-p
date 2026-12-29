@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -e
+
+# Lint the admin app only when the commit touches it.
+if ! git diff --cached --quiet -- apps/admin; then
+  cd apps/admin && npm run lint
+fi

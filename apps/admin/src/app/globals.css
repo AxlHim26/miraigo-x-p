@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Same warm rose palette as the MiraiGo x-p web app. */
+:root {
+  --brand: #b4585c;
+  --brand-deep: #8e3b40;
+  --brand-soft: #f5e3e2;
+  --brand-border: rgba(180, 88, 92, 0.42);
+  --brand-from: #d07c80;
+  --brand-to: #ad5258;
+  --brand-glow: rgba(173, 82, 88, 0.55);
+  --app-bg: #faf8f7;
+  --app-sidebar-bg: #f6f3f2;
+  --app-surface: #ffffff;
+  --app-surface-2: #f1edeb;
+  --app-border: #ebe4e2;
+  --app-fg: #1f1a19;
+  --app-muted: #7a6a67;
+  --admin-border: var(--app-border);
+}
+
+*, *::before, *::after { border-color: var(--app-border); }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--app-fg);
+  background: var(--app-bg);
+  font-family: var(--font-roboto), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+
+@layer components {
+  .admin-shell { @apply min-h-dvh bg-[var(--app-bg)]; }
+  .admin-panel { @apply min-w-0 rounded-2xl border border-[var(--app-border)] bg-white; }
+  .admin-nav-item { @apply flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] font-medium text-slate-800 transition hover:bg-black/[0.03] hover:text-slate-950; }
+  .admin-nav-item svg { @apply text-slate-500; }
+  .admin-nav-item[data-active="true"] { @apply bg-[var(--brand-soft)] text-slate-900; }
+  .admin-nav-item[data-active="true"] svg { @apply text-[var(--brand-deep)]; }
+  .badge { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-sm font-bold text-[var(--brand-deep)]; }
+  .action { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-50; }
+  .subtle { @apply inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-[var(--app-border)] bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[var(--brand-border)] hover:text-[var(--brand-deep)] disabled:opacity-50; }
+  .row { @apply flex min-w-0 items-center gap-3 px-4 py-3.5 text-left sm:px-5 sm:py-4; }
+  .row > .secondary { @apply shrink-0 whitespace-nowrap; }
+  .row > .flex-1 { @apply min-w-0; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  a.row, button.row { @apply transition hover:bg-[#fbf7f6]; }
+  .secondary { @apply text-sm leading-relaxed text-[var(--app-muted)]; }
+  .heading { @apply text-lg font-semibold tracking-tight; }
+  .eyebrow { @apply text-[13px] font-medium text-slate-500; }
+  .fuji { background: #f5e3e2 url('/fuji.jpg') center / cover no-repeat; }
+}
+main { overflow-wrap: anywhere; }
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(180, 88, 92, 0.5); outline-offset: 2px; }
