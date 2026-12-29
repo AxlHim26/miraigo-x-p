@@ -8,10 +8,14 @@ services:
     ports:
       - "8081:8081"
     environment:
-      EXPO_PUBLIC_API_BASE_URL: ${EXPO_PUBLIC_API_BASE_URL:-http://localhost:8080}
-      EXPO_PUBLIC_WEB_API_BASE_URL: ${EXPO_PUBLIC_WEB_API_BASE_URL:-}
+      EXPO_PUBLIC_API_BASE_URL: ${EXPO_PUBLIC_API_BASE_URL:-https://api.tranphanminhtien.id.vn}
+      EXPO_PUBLIC_WEB_API_BASE_URL: ${EXPO_PUBLIC_WEB_API_BASE_URL:-https://api.tranphanminhtien.id.vn}
       EXPO_PUBLIC_FE_BASE_URL: ${EXPO_PUBLIC_FE_BASE_URL:-}
-      EXPO_PUBLIC_VOICE_API_URL: ${EXPO_PUBLIC_VOICE_API_URL:-}
+      EXPO_PUBLIC_VOICE_API_URL: ${EXPO_PUBLIC_VOICE_API_URL:-https://voice.tranphanminhtien.id.vn}
+      EXPO_PUBLIC_AI_BASE_URL: ${EXPO_PUBLIC_AI_BASE_URL:-https://ai.tranphanminhtien.id.vn}
+      EXPO_PUBLIC_APP_ENV: ${EXPO_PUBLIC_APP_ENV:-development}
+      EXPO_PUBLIC_DEV_AUTO_LOGIN: "false"
+      EXPO_PUBLIC_DEMO_MODE: ${EXPO_PUBLIC_DEMO_MODE:-false}
       REACT_NATIVE_PACKAGER_HOSTNAME: ${EXPO_PACKAGER_HOSTNAME:-host.docker.internal}
       EXPO_NO_TELEMETRY: "1"
     volumes:

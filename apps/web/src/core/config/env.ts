@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 const readPublicEnv = (value: string | undefined, fallback: string) => value?.trim() || fallback;
 
-const defaultApiBaseUrl = readPublicEnv(process.env.EXPO_PUBLIC_API_BASE_URL, 'http://localhost:8080');
+const defaultApiBaseUrl = readPublicEnv(process.env.EXPO_PUBLIC_API_BASE_URL, 'https://api.tranphanminhtien.id.vn');
 
 const demoMode = __DEV__ && Platform.OS !== 'web'
   && process.env.EXPO_PUBLIC_APP_ENV !== 'production'
@@ -14,8 +14,8 @@ export const env = {
     ? readPublicEnv(process.env.EXPO_PUBLIC_WEB_API_BASE_URL, defaultApiBaseUrl)
     : demoMode ? 'https://demo.miraigo.invalid' : defaultApiBaseUrl,
   frontendBaseUrl: process.env.EXPO_PUBLIC_FE_BASE_URL?.trim() || '',
-  voiceBaseUrl: process.env.EXPO_PUBLIC_VOICE_API_URL?.trim() || '',
-  aiBaseUrl: process.env.EXPO_PUBLIC_AI_BASE_URL?.trim() || '',
+  voiceBaseUrl: readPublicEnv(process.env.EXPO_PUBLIC_VOICE_API_URL, 'https://voice.tranphanminhtien.id.vn'),
+  aiBaseUrl: readPublicEnv(process.env.EXPO_PUBLIC_AI_BASE_URL, 'https://ai.tranphanminhtien.id.vn'),
   /** Public HTTPS addresses used when the primary (USB/localhost) address cannot be reached. */
   apiFallbackUrl: process.env.EXPO_PUBLIC_API_FALLBACK_URL?.trim() || '',
   aiFallbackUrl: process.env.EXPO_PUBLIC_AI_FALLBACK_URL?.trim() || '',
