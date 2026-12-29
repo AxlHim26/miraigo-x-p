@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { getMediaUrl, VOICE_CREDIT } from '@/components/ui/learner-detail';
+import { useCanCreateExams } from '@/features/auth/hooks/use-current-user';
 import { JlptAudio } from '@/features/practice/components/jlpt-audio';
 import { OptionRow, PassageBlock, QuestionStem } from '@/features/practice/components/jlpt-exam-parts';
 import { JlptButton, JlptScreen, JlptScroll, ListCard, LoadState, PageTitle, ScreenBar, Txt } from '@/features/practice/components/jlpt-ui';
@@ -20,7 +21,7 @@ const topics = [
   { id: 'LISTENING', label: 'Nghe hiểu', ja: '聴解', note: 'Nghe và chọn đáp án' },
 ] as const;
 
-function parseLevel(value: string) {
+export function parseLevel(value: string) {
   return jlptLevels.find((level) => level.toLowerCase() === value.toLowerCase());
 }
 
@@ -32,6 +33,7 @@ function levelHref(level: string) {
 export function JlptLevelScreen() {
   const params = useLocalSearchParams<{ level: string }>();
   const level = parseLevel(params.level);
+  const canCreateExams = useCanCreateExams();
   return (
     <JlptScreen>
       <ScreenBar onBack={() => router.replace(Platform.OS === 'web' ? '/practice/jlpt' : '/practice')}
@@ -47,6 +49,10 @@ export function JlptLevelScreen() {
             ))}
             <ListCard title="Đề thi thử (模擬試験)" meta="Có đồng hồ, chấm điểm theo thang JLPT" right={<Txt size={18} color="accent" weight="700">→</Txt>}
               onPress={() => router.push({ pathname: '/practice/jlpt/[level]/mock', params: { level: params.level } })} />
+            {canCreateExams && (
+              <ListCard title="Tạo đề bằng AI" meta="Dành cho admin và giảng viên" right={<Txt size={18} color="soft">→</Txt>}
+                onPress={() => router.push({ pathname: '/practice/jlpt/create-exam', params: { level } })} />
+            )}
           </>
         ) : <Txt>Cấp độ JLPT không hợp lệ.</Txt>}
       </JlptScroll>

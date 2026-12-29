@@ -1,5 +1,1 @@
-import { Redirect } from "expo-router";
-
-export default function JlptRoute() {
-  return <Redirect href="/practice/jlpt" />;
-}
+export { JlptCreateExamScreen as default } from '@/features/practice/components/jlpt-create-exam-screen';

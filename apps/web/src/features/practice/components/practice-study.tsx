@@ -14,6 +14,7 @@ import { grammarLevels, grammarPoints } from '@/features/grammar/data/catalog';
 import { grammarExercises } from '@/features/grammar/data/grammar-exercises';
 import { useGrammarStudy } from '@/features/grammar/hooks/use-grammar-study';
 import { studyWeek, useStudyTime } from '@/features/home/hooks/use-study-time';
+import { useCanCreateExams } from '@/features/auth/hooks/use-current-user';
 import { getJlptQuestions, getPublishedExams, type JlptExam } from '@/features/practice/services/jlpt-service';
 import { vocabularySessionHref } from '@/features/vocabulary/data/vocabulary-study';
 import { useVocabularyCatalog, vocabularyLevels, type VocabularyLevel } from '@/features/vocabulary/hooks/use-vocabulary-data';
@@ -78,6 +79,7 @@ export function PracticeCatalog() {
   const params = useLocalSearchParams<{ kind?: string; level?: string }>();
   const kind = kinds.find((item) => item.id === params.kind) ?? kinds[0];
   const [level, setLevel] = useState(getLevel(params.level));
+  const canCreateExams = useCanCreateExams();
   return (
     <StudyScreen title={kind.label} back="/practice">
       <StudyPills options={levels} current={level} onSelect={setLevel} />
@@ -92,6 +94,8 @@ export function PracticeCatalog() {
           <StudyLinkRow title="Nghe hiểu (聴解)" icon={icons.play} onPress={() => router.push(jlptQuiz(level, 'LISTENING'))} />
           <StudyLinkRow title="Đề thi thử" icon={icons.jlpt}
             onPress={() => router.push({ pathname: '/practice/saved', params: { level, all: '1' } })} />
+          {canCreateExams && <StudyLinkRow title="Tạo đề bằng AI" subtitle="Dành cho admin và giảng viên" icon={icons.jlpt}
+            onPress={() => router.push({ pathname: '/practice/jlpt/create-exam', params: { level } })} />}
         </>
       )}
     </StudyScreen>
