@@ -21,7 +21,7 @@ Chọn: `SecurityConfig` thêm entry point trả 401 + envelope `errorCode 1003`
 ## D-006 Backend là fork cục bộ chưa push (2026-11-11)
 Các sửa BE (D-002, D-005, và sửa `/vocab/review`) nằm trong 3 commit cục bộ (`b97a9f9`, `a3642b5`, `3852791`) của repo không thuộc user. App phụ thuộc chúng. Chưa push/PR; chờ user quyết.
 
-## D-007 `japanese-ai-platform/` đặt ở gốc repo app (2026-11-12)
+## D-007 `apps/ai/` đặt ở gốc repo app (2026-11-12)
 Master prompt yêu cầu thư mục ở "gốc repo hiện có", nhưng dự án có 2 repo. Chọn `miraigo-x-p` vì: `lab/` đã ở đây (D-001); `miraigo-be` là repo chung của nhóm và **tự deploy khi push main**; builder Docker classic của BE sẽ nén cả thư mục vào build context.
 Hệ quả: tsconfig của app quét `**/*.ts`, eslint chỉ bỏ `dist/*`, Metro theo dõi cả cây → (a) venv, model, audio eval đặt **ngoài repo** (`~/.local/share/japanese-ai-platform/`); (b) ví dụ TS phải qua được typecheck/lint của app; (c) sau khi thêm file phải chạy lại `npm run typecheck && npm run lint && npm test`.
 Thư mục không phụ thuộc đường dẫn: chuyển sang repo riêng chỉ cần `mv`.
@@ -37,7 +37,7 @@ Chọn: gọi `GET {BACKEND}/api/v1/users/me` với Bearer token của client; 2
 Đã loại: tự kiểm JWT + Redis (nhân đôi logic BE, phải chia sẻ secret).
 
 ## D-010 Quy tắc an toàn bộ nhớ khi chạy model trên máy dev (2026-11-12)
-RAM thường gần đầy, swap đầy, user mở ứng dụng desktop. Mọi lần nạp model chạy qua `japanese-ai-platform/scripts/run-capped.sh <MiB> …` (cgroup `MemoryMax`, `MemorySwapMax=0`, `oom_score_adj=1000`; đã thử: cấp 300 MiB dưới trần 128 MiB bị kill 137). Mỗi lần một model. Ưu tiên CTranslate2/ONNX, không cài torch. File lớn không để ở `/tmp` (tmpfs): dùng `TMPDIR=~/.local/share/japanese-ai-platform/tmp`. Ứng viên không chạy nổi thì ghi "not run: memory", không ngoại suy.
+RAM thường gần đầy, swap đầy, user mở ứng dụng desktop. Mọi lần nạp model chạy qua `apps/ai/scripts/run-capped.sh <MiB> …` (cgroup `MemoryMax`, `MemorySwapMax=0`, `oom_score_adj=1000`; đã thử: cấp 300 MiB dưới trần 128 MiB bị kill 137). Mỗi lần một model. Ưu tiên CTranslate2/ONNX, không cài torch. File lớn không để ở `/tmp` (tmpfs): dùng `TMPDIR=~/.local/share/japanese-ai-platform/tmp`. Ứng viên không chạy nổi thì ghi "not run: memory", không ngoại suy.
 
 ## D-011 Stack của nền tảng AI: Python 3.12+ / FastAPI, không torch (2026-11-14)
 Hệ sinh thái model (ONNX Runtime, CTranslate2, Sudachi) là Python; async FastAPI đủ cho I/O, việc nặng chạy trong thread. Không cài torch (máy dev thiếu RAM, image nhỏ hơn): mọi model local chạy qua sherpa-onnx/CTranslate2. Đã loại: Java trong BE (thiếu thư viện), Node.

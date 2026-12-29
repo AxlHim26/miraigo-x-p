@@ -23,7 +23,7 @@ Lessons (video/PDF), grammar/vocab/kanji, AI practice chat, practice modes, JLPT
 Xem `research/technical/run-environment.md`.
 
 ## AI Platform (từ 2026-11-12)
-- `japanese-ai-platform/` ở gốc repo này: dịch vụ AI độc lập (Python/FastAPI), chạy riêng, **không** thuộc bundle Expo. Lý do đặt ở đây: D-007. [V]
+- `apps/ai/` ở gốc repo này: dịch vụ AI độc lập (Python/FastAPI), chạy riêng, **không** thuộc bundle Expo. Lý do đặt ở đây: D-007. [V]
 - Client thật là **Expo/React Native** (web + Android + iOS). **Không có app Flutter**; web app `miraigo-fe` không có trên máy. Ví dụ Flutter vẫn được cung cấp theo yêu cầu. [V]
 - Backend không có code AI nào (grep sạch). Auth: JWT HS256 + kiểm `token_type=ACCESS` + key Redis `auth:access:<jti>`; `sub` là **username** (không phải id). → nền tảng AI xác thực bằng cách hỏi lại `GET /api/v1/users/me` (D-009). [V]
 - Dữ liệu học có sẵn ở BE: vocab + SRS SM-2 (`user_learning_progress`), grammar (book/chapter/point/example, `sentenceJp`/`sentenceVn`/`audioUrl`), JLPT mock (đề, lượt làm, đáp án), course/lesson (`videoUrl`, `pdfUrl`). Người học chính nói **tiếng Việt** (trường `sentenceVn`, tiêu đề section tiếng Việt). [V]

@@ -17,7 +17,7 @@ practice, and a consistent learning experience across supported platforms.
 - JLPT preparation and progress-oriented learning flows
 - Light and dark themes with persistent user preferences
 
-[`miraigo-fe`](../miraigo-fe) is the reference for the browser layout,
+[`miraigo-fe`](../../../miraigo-fe) is the reference for the browser layout,
 responsive breakpoints and learning flows.
 
 ## Tech Stack
@@ -55,7 +55,7 @@ background or a custom gesture layer covering it.
 
 Learner screens share a Liquid Glass design system for filters and actions on
 supported iOS devices, with themed controls on other platforms. See the
-[rollout plan and device checklist](./docs/liquid-glass-rollout.md).
+[rollout plan and device checklist](../../docs/web/liquid-glass-rollout.md).
 
 ## Getting Started
 
@@ -74,14 +74,14 @@ npm install
 ### Configure the backend
 
 Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_BASE_URL` to the
-reachable URL of `miraigo-be`. For a physical device, `localhost` points to
-the device itself; use the development machine's LAN IP instead.
+deployed backend `https://api.tranphanminhtien.id.vn`. Web, iOS and Android use this HTTPS service by default;
+no local Spring Boot server is required.
 
 Set `EXPO_PUBLIC_FE_BASE_URL` to the trusted `miraigo-fe` origin used for
 tools that open inside the mobile app. These tools use a separate web session.
 Set `EXPO_PUBLIC_VOICE_API_URL` to the Voice AI service for native
 pronunciation, shadowing and transcription. See the
-[feature coverage and configuration](./docs/fe-feature-parity.md).
+[feature coverage and configuration](../../docs/web/fe-feature-parity.md).
 
 Set `EXPO_PUBLIC_AI_BASE_URL` to the MiraiGo Japanese AI Platform to use it for
 native speech features instead of the legacy voice service. Pronunciation and
@@ -106,7 +106,7 @@ npm run android
 
 ### Start MiraiGo Web
 
-Run the Expo web target from `miraigo-x-p`.
+Run the Expo web target from `apps/web/`.
 
 ```bash
 npm run web
@@ -118,19 +118,19 @@ different address in the browser. Add the Expo web origin to the backend's
 `CORS_ALLOWED_ORIGINS`. To receive verification links that open Expo web,
 set the backend's public web URL to the same origin.
 
-For local development with the backend listening on the same machine:
+Start web development against the deployed backend:
 
 ```bash
-EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:8080 npm run web
+npm run web
 ```
 
 Build the web project with `npm run web:build`. See the
-[web migration plan](./docs/web-integration.md) for route coverage.
+[web migration plan](../../docs/web/web-integration.md) for route coverage.
 
 ### Run Expo in Docker
 
-If you have not configured `.env` yet, copy `.env.example` to `.env` and replace
-`192.168.1.10` with your computer's Wi-Fi IPv4 address, then run:
+If you have not configured `.env` yet, copy `.env.example` to `.env` and set
+`EXPO_PACKAGER_HOSTNAME` to your computer's Wi-Fi IPv4 address for Metro, then run:
 
 ```bash
 docker-compose up --build
@@ -150,8 +150,8 @@ npm run lint
 The first learner screens use React Query and the Spring Boot API:
 
 - Login: `POST /api/v1/auth/authenticate`
-- Registration: `POST /api/v1/auth/register`, followed by email verification
-- Email verification: `POST /api/v1/auth/verification/confirm` and `/resend`
+- Registration: `POST /api/v1/auth/register`, which signs the new account in
+  straight away (no email confirmation)
 - Home: course summary from `GET /api/v1/courses?tree=true`
 - Courses: course tree from `GET /api/v1/courses?tree=true`
 - Practice: published JLPT exams from `GET /api/v1/jlpt/exams`
@@ -161,8 +161,8 @@ The first learner screens use React Query and the Spring Boot API:
 
 Every connected screen keeps starter content available when the backend is
 unreachable, and displays a connection state instead of failing the whole app.
-Authentication keeps the access token in Expo SecureStore. The API payloads and
-email-verification rules match the web client; cookie refresh is handled through
+Authentication keeps the access token in Expo SecureStore. The API payloads match
+the web client; cookie refresh is handled through
 the native fetch credential store and may depend on platform cookie behavior.
 
 ## Architecture Principles
@@ -195,13 +195,12 @@ Expo web builds the browser views in `src/features/web`. Routes ending in
 `.web.tsx` select those views. Expo web and native share the Spring Boot
 client, authentication storage interface, course data service, grammar
 catalog and last-lesson tracking. FE-only learning tools are tracked in the
-[feature parity checklist](./docs/fe-feature-parity.md).
+[feature parity checklist](../../docs/web/fe-feature-parity.md).
 
 ## Development Status
 
 The project includes the learner home, backend-connected learning
-screens, and the first native authentication flows (login, registration, and
-email verification). Additional account-management screens remain to be built.
+screens, and the first native authentication flows (login and registration). Additional account-management screens remain to be built.
 
 ## Brand
 

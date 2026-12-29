@@ -20,7 +20,7 @@ Mục đích: mở phiên mới, đọc file này, làm tiếp ngay mà không p
 | AI: model nào, vì sao, số đo | `MODEL_REGISTRY.md`, `EXPERIMENT_RESULTS.md` |
 | AI: giá nhà cung cấp, tính năng, lộ trình tích hợp | `PROVIDER_COMPARISON.md`, `FEATURE_CATALOG.md`, `INTEGRATION_ROADMAP.md` |
 | AI: nghiên cứu thô | `research/speech-ai/`, `research/pronunciation/` |
-| AI: API, auth, lỗi, triển khai | `../japanese-ai-platform/docs/` |
+| AI: API, auth, lỗi, triển khai | `../../apps/ai/docs/` |
 
 ## Quy tắc
 - Không dump source/log vào context; đọc đúng file cần dùng.

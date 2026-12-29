@@ -1,6 +1,6 @@
 # Current State (cập nhật: 2026-11-11, hoàn tác: 2026-11-14)
 
-> ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `japanese-ai-platform/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `japanese-ai-platform/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
+> ⚠ **2026-11-14: code đã được hoàn tác.** Theo yêu cầu của user, các commit chưa push ở cả app (10 commit) lẫn `../miraigo-be` (3 commit) bị reset về `origin/main`; chỉ giữ `lab/` và `apps/ai/`. Mọi mục "DONE/Đã xong" bên dưới (T1–T10, sửa BE) mô tả công việc **chỉ còn trên nhánh local `backup/pre-revert-20261114`** của mỗi repo (`git checkout backup/pre-revert-20261114` hoặc cherry-pick để lấy lại). Trên `main` hiện KHÔNG có login, courses, vocabulary, jest, assets Expo, đổi tên app. Bản sao `lab/` + `apps/ai/`: scratchpad `backup-lab-and-ai-platform-20261114.tgz` (phiên cũ).
 
 ## 2026-11-26: kho video và thẻ Tiến độ (mới nhất)
 - Đã push (trước đợt này): app fork `feat/study-experience`, AI platform `feat/youtube-translation`, BE `fix/vocab-review-and-jlpt-answers`.
@@ -81,10 +81,10 @@ Còn lại: T5 (đăng ký/resend email), T9/T11 (hoàn thiện Home, nền xám
 - Lỗi bảo mật BE ghi nhận ở `research/technical/backend-api.md` (ngoài phạm vi).
 
 ## AI Platform — trạng thái (cập nhật 2026-11-14)
-- Code: `japanese-ai-platform/` (Python/FastAPI). Chạy: `~/.local/share/japanese-ai-platform/venv/bin/japanese-ai` (cổng 8090). Venv, model (~1.7 GB), dữ liệu eval, báo cáo eval đều ở `~/.local/share/japanese-ai-platform/` (ngoài repo).
+- Code: `apps/ai/` (Python/FastAPI). Chạy: `~/.local/share/japanese-ai-platform/venv/bin/japanese-ai` (cổng 8090). Venv, model (~1.7 GB), dữ liệu eval, báo cáo eval đều ở `~/.local/share/japanese-ai-platform/` (ngoài repo).
 - Đã làm [V]: `/speech/transcribe` (JSON/SRT/VTT), `WS /speech/stream`, `/pronunciation/evaluate` (mora v0, tuyến model riêng D-016), `/language/analyze`, `/models`, `/health/*`, `/admin/usage`. 104 test pytest xanh (2 test dùng model thật). ruff sạch. `docker compose up` với `.env` mẫu: healthy, read-only. Client Expo: typecheck trong app + chạy thật bằng Node; client Dart chạy thật.
 - Đo [V]: E-001 (ASR), E-002 (độ khắt khe chấm phát âm), E-003 (kiểm tra sống) trong `EXPERIMENT_RESULTS.md`.
 - CHƯA làm/CHƯA kiểm: token hợp lệ thật (bị chặn đọc mật khẩu admin — A7), LLM, TTS, pitch accent, giọng người học, tải đồng thời, GPU, triển khai EC2.
-- Không có file nào được commit. Không sửa app hay backend (chỉ thêm `japanese-ai-platform/` + tài liệu lab).
+- Không có file nào được commit. Không sửa app hay backend (chỉ thêm `apps/ai/` + tài liệu lab).
 - Bước kế: A7, A8 (user) → A9/A10.
 - Tiến trình nền: không còn server nào chạy (8090–8092 trống; compose đã `down`). Còn lại trên máy: image `miraigo-ai-platform:dev` + `:latest` (~1.3 GB mỗi bản, chung layer) và image cũ không tag từ lần build đầu; `~/.local/share/japanese-ai-platform/` (~3.7 GB: venv, model, FLEURS 542 MB, báo cáo eval). Container cũ `miraigo-ai-server` (cổng 8000) vẫn chạy, không dừng; sau khi chạy eval nó chiếm ~490–810 MiB RAM (trước ~26 MiB, phần còn lại ở swap).

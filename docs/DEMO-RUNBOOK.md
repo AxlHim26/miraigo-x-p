@@ -19,7 +19,7 @@ docker ps --format '{{.Names}}: {{.Status}}'
 curl -s localhost:8080/actuator/health    # phải thấy {"status":"UP"...}
 ```
 
-Nếu backend không lên: `cd ~/projects/miraigo-be && docker compose up -d` rồi xem `docker logs nihongo_master_app`.
+Nếu backend không lên: `cd ~/projects/miraigo-x-p/apps/api && docker compose up -d` rồi xem `docker logs nihongo_master_app`.
 
 **AI platform** (cổng 8090) chạy bằng tay, không có container:
 ```bash
@@ -101,7 +101,7 @@ export ANDROID_HOME=$HOME/Android/Sdk CI=1 NODE_ENV=production EXPO_PUBLIC_DEMO_
 
 - **Video bài học** (12 video, tab Khóa học → Video) nằm ở thư mục `~/miraigo-media/audio/lessons/` trên laptop, không nằm trong jar.
   Backend đọc thư mục này qua `compose.override.yaml` (mount `/media`, biến `SPRING_WEB_RESOURCES_STATIC_LOCATIONS`).
-  Sau khi bật lại máy, chỉ cần `docker compose up -d` trong `miraigo-be` là có lại. Nếu xóa thư mục `~/miraigo-media`, video sẽ không phát.
+  Sau khi bật lại máy, chỉ cần `docker compose up -d` trong `miraigo-x-p/apps/api` là có lại. Nếu xóa thư mục `~/miraigo-media`, video sẽ không phát.
   Dựng lại video: `python3 scripts/demo-data/make-lesson-videos.py ~/miraigo-media/audio/lessons` (cần VOICEVOX ở cổng 50021, ffmpeg).
   Kiểm tra: `curl -sI https://api.tranphanminhtien.id.vn/audio/lessons/n5-so-dem.mp4` phải ra `200` và `video/mp4`.
 - Dữ liệu seed của backend (chạy theo thứ tự, đều chạy lại được): `seed.sql` → `seed-courses.sql` → `seed-community.sql` → `seed-videos.sql`.
@@ -113,12 +113,12 @@ export ANDROID_HOME=$HOME/Android/Sdk CI=1 NODE_ENV=production EXPO_PUBLIC_DEMO_
 - Khóa N4 và N3 trong tab Khóa học → Chủ đề nằm trong code app (cần build lại APK mới đổi được), không nằm trong database.
 
 ## 3. Tài khoản demo
-- Học viên đang dùng trên máy: tài khoản `giangvien` (mật khẩu trong `~/projects/miraigo-be/.env`, mục `LECTURER_*`).
+- Học viên đang dùng trên máy: tài khoản `giangvien` (mật khẩu trong `~/projects/miraigo-x-p/apps/api/.env`, mục `LECTURER_*`).
 - Admin: mục `ADMIN_*` trong cùng file.
 - Dữ liệu demo của `giangvien`: 9 từ đến hạn ôn, cấp 3, bảng xếp hạng tuần hạng 4.
 - Muốn xóa dữ liệu demo: `scripts/demo-data/unseed.sql`. Tạo lại: `seed.sql`.
   ```bash
-  docker exec -i nihongo_master_db psql -U <POSTGRES_USER> -d <POSTGRES_DB> < ~/projects/miraigo-be/scripts/demo-data/seed.sql
+  docker exec -i nihongo_master_db psql -U <POSTGRES_USER> -d <POSTGRES_DB> < ~/projects/miraigo-x-p/apps/api/scripts/demo-data/seed.sql
   ```
 - Đề thi N1–N4 vẫn "chờ duyệt"; chỉ có đề N5 đã duyệt.
 
@@ -135,7 +135,7 @@ export ANDROID_HOME=$HOME/Android/Sdk CI=1 NODE_ENV=production EXPO_PUBLIC_DEMO_
 | Triệu chứng | Cách xử lý |
 |---|---|
 | App trắng / "Unable to load" | Metro đã tắt hoặc chưa `adb reverse`. Chạy lại mục 2. |
-| Đăng nhập báo lỗi mạng | `curl localhost:8080/actuator/health`; nếu không UP: `docker compose up -d` trong `miraigo-be`. |
+| Đăng nhập báo lỗi mạng | `curl localhost:8080/actuator/health`; nếu không UP: `docker compose up -d` trong `miraigo-x-p/apps/api`. |
 | AI chat báo lỗi / "Tạo bằng AI" lỗi | Practice engine (8100) chưa chạy hoặc hết lượt Gemini; xem mục 1. Nếu vẫn lỗi thì bỏ qua phần này. |
 | Màn Luyện phát âm không có dòng "Do mô hình ECAPA-TDNN…" | Container `miraigo-ai-server` (8000) chưa chạy, hoặc thiếu `EXPO_PUBLIC_VOICE_API_URL` / `adb reverse 8000`. Điểm phát âm vẫn hiện bình thường; chỉ mất nhãn ngôn ngữ. Kiểm tra: `curl -s localhost:8000/ -o /dev/null -w '%{http_code}'`. |
 | Không có giọng đọc | AI platform (8090) hoặc VOICEVOX (50021) chưa chạy; xem mục 1. |

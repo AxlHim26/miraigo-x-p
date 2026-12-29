@@ -1,6 +1,6 @@
 # Model Registry (human view)
 
-Source of truth for the running service: `japanese-ai-platform/src/japanese_ai/model_registry/models.yaml`.
+Source of truth for the running service: `apps/ai/src/japanese_ai/model_registry/models.yaml`.
 This page adds the why. Quality numbers: `EXPERIMENT_RESULTS.md`.
 
 | id | Task | Runtime | Licence | Role | Why |

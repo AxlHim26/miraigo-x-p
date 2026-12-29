@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3002",
     "lint": "eslint . --max-warnings=0",
-    "prepare": "husky"
+    "prepare": "cd ../.. && husky apps/admin/.husky"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

@@ -13,7 +13,7 @@ the app, and accepts the same access token as the backend.
 | Model catalogue and availability | `GET /api/v1/models` | Model registry | working |
 
 Not built yet: LLM features (grammar correction, explanations, tutor), pitch-accent scoring, TTS,
-long-video jobs. The plan and the evidence behind every choice are in [`../lab/`](../lab/README.md)
+long-video jobs. The plan and the evidence behind every choice are in [`../../docs/lab/`](../../docs/lab/README.md)
 (start with `lab/AI_ARCHITECTURE.md`).
 
 ## Measured quality (this machine, CPU only)

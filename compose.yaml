@@ -1,0 +1,103 @@
+# Runs the whole MiraiGo stack with one command from the repository root:
+#
+#   docker-compose up -d --build        (or: docker compose up -d --build)
+#
+#   API        http://localhost:8080     apps/api (with PostgreSQL and Redis)
+#   Admin      http://localhost:3002     apps/admin
+#   Web        http://localhost:8081     apps/web (Expo; scan the QR code in
+#              `docker-compose logs -f web` with Expo Go for iOS and Android)
+#
+#   AI         http://localhost:8090     apps/ai (speech needs models, see README)
+#
+# Every setting, API secrets included, is read from .env next to this file.
+# Start from .env.example: its values run everything on this machine.
+name: miraigo
+
+include:
+  - path:
+      - apps/api/compose.yaml
+      - compose.api.override.yaml
+    project_directory: apps/api
+    env_file: .env
+
+services:
+  admin:
+    build:
+      context: apps/admin
+    container_name: miraigo_admin
+    init: true
+    depends_on:
+      - app
+    environment:
+      # The admin server proxies every request, so it reaches the API inside the Docker network.
+      API_BASE_URL: http://app:8080
+      NEXT_PUBLIC_API_BASE_URL: http://app:8080
+      AUTH_REFRESH_COOKIE_NAME: ${AUTH_REFRESH_COOKIE_NAME:-nm_refresh_token}
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./apps/admin:/app
+      - admin_node_modules:/app/node_modules
+      - admin_next:/app/.next
+    networks:
+      - backend
+    restart: unless-stopped
+
+  web:
+    build:
+      context: apps/web
+    container_name: miraigo_web
+    init: true
+    depends_on:
+      - app
+      - ai
+    command: ["npx", "expo", "start", "--host", "lan", "--port", "8081"]
+    environment:
+      # The browser calls the API on this machine; phones need this machine's LAN address.
+      EXPO_PUBLIC_WEB_API_BASE_URL: ${WEB_API_BASE_URL:-http://localhost:8080}
+      EXPO_PUBLIC_API_BASE_URL: ${MOBILE_API_BASE_URL:-http://localhost:8080}
+      EXPO_PUBLIC_AI_BASE_URL: ${AI_BASE_URL:-http://localhost:8090}
+      EXPO_PUBLIC_VOICE_API_URL: ${VOICE_API_URL:-https://voice.tranphanminhtien.id.vn}
+      EXPO_PUBLIC_FE_BASE_URL: ""
+      EXPO_PUBLIC_APP_ENV: development
+      EXPO_PUBLIC_DEV_AUTO_LOGIN: "false"
+      EXPO_PUBLIC_DEMO_MODE: ${DEMO_MODE:-false}
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${LAN_IP:-127.0.0.1}
+      MIRAIGO_WEB_DEV: "1"
+      EXPO_NO_TELEMETRY: "1"
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./apps/web:/app
+      - web_node_modules:/app/node_modules
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  ai:
+    extends:
+      file: apps/ai/docker-compose.yml
+      service: ai
+    depends_on:
+      - app
+    environment:
+      JAI_ENV: ${JAI_ENV:-development}
+      JAI_AUTH_MODE: ${JAI_AUTH_MODE:-backend}
+      # Checks learners' access tokens against the API inside the Docker network.
+      JAI_BACKEND_BASE_URL: http://app:8080
+      JAI_CORS_ALLOWED_ORIGINS: ${JAI_CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:3001,http://localhost:3000}
+      JAI_DOCS_ENABLED: ${JAI_DOCS_ENABLED:-true}
+      JAI_SERVICE_API_KEYS: ${JAI_SERVICE_API_KEYS:-}
+      JAI_WARMUP: ${JAI_WARMUP:-false}
+    volumes:
+      - ${JAI_MODELS_HOST_DIR:-./apps/ai/models}:/models:ro
+    networks:
+      - backend
+      - default
+
+volumes:
+  admin_node_modules:
+  admin_next:
+  web_node_modules:

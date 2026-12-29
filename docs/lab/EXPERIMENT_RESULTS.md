@@ -9,7 +9,7 @@ Setup: first 100 utterances of `google/fleurs` ja_jp test (CC-BY-4.0), 21.7 min 
 Ryzen 5 7535HS, CPU only, 4 threads, int8 where available, one model per process under
 `run-capped.sh` (memory cap, no swap). CER = corpus-level edit distance after NFKC and removing
 Unicode Z/P/S characters (kanji/kana choice counts). Kana CER = same on Sudachi readings (script-agnostic).
-Model RAM = RSS increase when loading. Script: `japanese-ai-platform/scripts/eval_asr.py`.
+Model RAM = RSS increase when loading. Script: `apps/ai/scripts/eval_asr.py`.
 
 | Model | CER | Kana CER | RTF | p50 / p90 per utt. | Model RAM | Load |
 |---|---|---|---|---|---|---|

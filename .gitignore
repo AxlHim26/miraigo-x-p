@@ -1,0 +1,20 @@
+# Each app keeps its own rules in its own .gitignore under apps/.
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Logs
+*.log
+
+# Dependencies and build output
+node_modules/

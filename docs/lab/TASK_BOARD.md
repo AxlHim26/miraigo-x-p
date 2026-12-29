@@ -18,7 +18,7 @@ Trạng thái: TODO | NEXT | DOING | DONE | BLOCKED. Repo: APP = miraigo-x-p, BE
 
 Ghi chú: T2 trước T1 vì T3–T5 phụ thuộc T2; T1 có thể xen bất cứ lúc nào.
 
-## AI Platform (repo APP, thư mục `japanese-ai-platform/`; chi tiết `INTEGRATION_ROADMAP.md`)
+## AI Platform (repo APP, thư mục `apps/ai/`; chi tiết `INTEGRATION_ROADMAP.md`)
 | ID | Việc | Ưu tiên | Trạng thái | Xong khi | Docs |
 |---|---|---|---|---|---|
 | A1 | Khảo sát + lab + nghiên cứu ASR/phát âm/nhà cung cấp | P0 | DONE | — | AI_TECHNOLOGY_ATLAS, PROVIDER_COMPARISON |

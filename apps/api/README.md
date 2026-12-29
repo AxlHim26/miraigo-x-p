@@ -67,7 +67,7 @@ To prepare the community sets from the previous FE JSON, generate SQL and
 review it before applying to the target database:
 
 ```sh
-python3 scripts/export_legacy_vocabulary_sql.py ../miraigo-fe/data/vocabulary-db.json > vocabulary-import.sql
+python3 scripts/export_legacy_vocabulary_sql.py ../../../miraigo-fe/data/vocabulary-db.json > vocabulary-import.sql
 psql -v ON_ERROR_STOP=1 -f vocabulary-import.sql
 ```
 
@@ -82,7 +82,7 @@ backup for private sets with no confirmed owner.
 - `GET /api/v1/kanji/{glyph}/map` returns related characters, radicals,
   shared components and a stroke order animation when available. Regenerate
   the catalog with
-  `python3 scripts/export_kanji_details.py ../miraigo-fe/data/kanji > src/main/resources/kanji/map.json`.
+  `python3 scripts/export_kanji_details.py ../../../miraigo-fe/data/kanji > src/main/resources/kanji/map.json`.
 - `POST /api/v1/kanji/handwriting` accepts up to 40 strokes in a 300 × 300
   drawing area. Each stroke is a list of points with `x` and `y`. The API
   sends only the drawing to the same recognition provider used by the FE.
@@ -100,4 +100,4 @@ The Voice AI service is configured separately in the mobile app.
 
 Use the canonical Compose file at compose.yaml. Run docker-compose up -d --build or docker compose up -d --build according to the Compose installation on the machine.
 
-Learner workspace tables and APIs are described in [the database audit](docs/LEARNER_DATABASE_AUDIT.md). The startup upgrade installs the additive V34 schema and removes the empty legacy video table through V35. Course videos use course_lessons.video_url. The obsolete independent N4 seeder has been removed. Packaged mock exams use the existing configurable N1–N5 seeder.
+Learner workspace tables and APIs are described in [the database audit](../../docs/api/LEARNER_DATABASE_AUDIT.md). The startup upgrade installs the additive V34 schema and removes the empty legacy video table through V35. Course videos use course_lessons.video_url. The obsolete independent N4 seeder has been removed. Packaged mock exams use the existing configurable N1–N5 seeder.
