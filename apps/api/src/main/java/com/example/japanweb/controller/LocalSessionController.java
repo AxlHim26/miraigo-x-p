@@ -47,11 +47,10 @@ public class LocalSessionController {
                 .email(EMAIL)
                 .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
                 .role(User.Role.USER)
-                .emailVerified(true)
                 .build();
             return users.saveAndFlush(preview);
         });
-        if (user.getRole() != User.Role.USER || !EMAIL.equals(user.getEmail()) || !user.isEmailVerified()) {
+        if (user.getRole() != User.Role.USER || !EMAIL.equals(user.getEmail())) {
             throw new ApiException(ErrorCode.AUTH_ACCESS_DENIED);
         }
         String id = UUID.randomUUID().toString();

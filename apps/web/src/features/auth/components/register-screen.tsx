@@ -10,8 +10,7 @@ import {
   AuthMessage,
   AuthScreen,
 } from '@/features/auth/components/auth-screen';
-import { registerAccountEither } from '@/features/auth/services/auth-service';
-import { savePendingVerification } from '@/features/auth/services/pending-verification';
+import { registerAccount } from '@/features/auth/services/auth-service';
 import { authStorage } from '@/integrations/auth/auth-storage';
 import { ApiError } from '@/shared/utils/api-error';
 
@@ -23,18 +22,10 @@ export function RegisterScreen() {
   const passwordMismatch = Boolean(confirmPassword) && password !== confirmPassword;
 
   const mutation = useMutation({
-    mutationFn: () => registerAccountEither({ username: username.trim(), email: email.trim(), password }),
-    onSuccess: async ({ token, email: registeredEmail, expiresInMinutes }) => {
-      if (token) {
-        await authStorage.setAccessToken(token);
-        router.replace('/');
-        return;
-      }
-      // This backend wants the email confirmed first.
-      const address = registeredEmail ?? email.trim();
-      const expires = String(expiresInMinutes ?? 30);
-      await savePendingVerification({ email: address, expires });
-      router.replace({ pathname: '/verify-email', params: { email: address, expires } });
+    mutationFn: () => registerAccount({ username: username.trim(), email: email.trim(), password }),
+    onSuccess: async ({ token }) => {
+      await authStorage.setAccessToken(token);
+      router.replace('/');
     },
   });
 

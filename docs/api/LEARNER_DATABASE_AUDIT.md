@@ -12,7 +12,7 @@ lesson_videos hiện có 0 dòng và không còn được tham chiếu trong sou
 
 | Tính năng X-P | Nguồn dữ liệu trước thay đổi | Bảng phục vụ sau thay đổi |
 |---|---|---|
-| Đăng ký, đăng nhập, xác minh email | PostgreSQL, phiên/token trên Redis | users, email_verification_tokens, Redis hiện tại |
+| Đăng ký, đăng nhập (không xác minh email, bỏ ở V37) | PostgreSQL, phiên/token trên Redis | users, Redis hiện tại |
 | Khóa học, chương, chủ đề, video/PDF | PostgreSQL, có fallback khóa mẫu trên web | courses, course_chapters, course_sections, course_lessons |
 | Giáo trình ngữ pháp backend | PostgreSQL | grammar_books, grammar_chapters, grammar_points, grammar_examples |
 | Danh mục ngữ pháp và Hán tự tích hợp sẵn | File trong X-P | Giữ file nội dung, đăng ký mã ổn định trong learning_resources khi cần lưu tiến độ |

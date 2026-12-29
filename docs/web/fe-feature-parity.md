@@ -2,7 +2,7 @@
 
 | Luồng từ FE | Hỗ trợ trong app |
 | --- | --- |
-| Đăng nhập, đăng ký, xác minh email, đăng xuất, xem tài khoản | Màn Expo dùng Spring Boot |
+| Đăng nhập, đăng ký (không xác minh email), đăng xuất, xem tài khoản | Màn Expo dùng Spring Boot |
 | Khóa học, chương, phần và bài học | Màn Expo dùng cây khóa học Spring Boot, nhớ bài gần nhất theo tài khoản |
 | Video, PDF và audio đề thi | Trình phát native cho tệp hỗ trợ, trình xem PDF của thiết bị, bản xem trước cho YouTube và Drive khi nhà cung cấp cho phép |
 | Ngữ pháp N5–N1 | Danh mục offline dùng chung, ví dụ, giải thích và ghi chú |

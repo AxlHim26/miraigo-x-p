@@ -11,7 +11,7 @@ export function resolveRedirectTarget(value: string | null) {
 }
 
 export function createAuthRouteWithParams(
-  pathname: '/login' | '/register' | '/register/check-email',
+  pathname: '/login' | '/register',
   redirect: string | null,
   params: Record<string, string | number | null | undefined> = {},
 ) {

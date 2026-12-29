@@ -3,7 +3,7 @@
 ## Auth
 - Màn `login`, `register` (`src/app/`), logic ở `src/features/auth/`.
 - Login: `POST /auth/authenticate` kèm header `X-Client-Type: mobile` (sau T2) → lưu `token` + `refreshToken`.
-- Register xong → báo "kiểm tra email để xác thực"; nút gửi lại (`/verification/resend`). Chưa xác thực thì login lỗi → hiện thông báo rõ. Deep link xác thực: làm sau.
+- Register xong → đăng nhập luôn (backend trả `token`). Không có bước xác thực email.
 - Lưu token: `integrations/auth/auth-storage.ts` (thêm refresh token). `shared/utils/storage.ts` cần fallback web (localStorage) vì SecureStore không hỗ trợ web.
 - zustand `auth-store` (status: loading/signedOut/signedIn, user từ `GET /users/me`). Route guard ở `src/app/_layout.tsx`.
 - 401 → `api-client` gọi `/auth/refresh` đúng 1 lần rồi retry; thất bại → signOut.

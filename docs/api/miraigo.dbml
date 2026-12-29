@@ -143,21 +143,6 @@ Table courses {
   }
 }
 
-Table email_verification_tokens {
-  id bigint [pk, not null, increment]
-  user_id bigint [not null]
-  token_hash varchar(128) [not null]
-  expires_at "timestamp without time zone" [not null]
-  used_at "timestamp without time zone"
-  created_at "timestamp without time zone" [not null, default: `CURRENT_TIMESTAMP`]
-
-  indexes {
-    token_hash [unique, name: 'email_verification_tokens_token_hash_key']
-    expires_at [name: 'idx_email_verification_tokens_expires']
-    user_id [name: 'idx_email_verification_tokens_user']
-  }
-}
-
 Table grammar_books {
   id bigint [pk, not null, increment]
   title varchar(200) [not null]
@@ -565,8 +550,6 @@ Table users {
   avatar_url varchar(500)
   created_at "timestamp without time zone" [default: `CURRENT_TIMESTAMP`]
   updated_at "timestamp without time zone" [default: `CURRENT_TIMESTAMP`]
-  email_verified boolean [not null, default: `true`]
-  email_verified_at "timestamp without time zone"
 
   Note: 'Authentication identity and avatar. Application roles: USER, ADMIN, LECTURER.'
 
@@ -680,7 +663,6 @@ Ref ai_threads_user_id_fkey: ai_threads.user_id > users.id [delete: cascade, upd
 Ref course_chapters_course_id_fkey: course_chapters.course_id > courses.id [delete: cascade, update: no action]
 Ref course_lessons_section_id_fkey: course_lessons.section_id > course_sections.id [delete: cascade, update: no action]
 Ref course_sections_chapter_id_fkey: course_sections.chapter_id > course_chapters.id [delete: cascade, update: no action]
-Ref email_verification_tokens_user_id_fkey: email_verification_tokens.user_id > users.id [delete: cascade, update: no action]
 Ref grammar_chapters_book_id_fkey: grammar_chapters.book_id > grammar_books.id [delete: cascade, update: no action]
 Ref grammar_examples_grammar_point_id_fkey: grammar_examples.grammar_point_id > grammar_points.id [delete: cascade, update: no action]
 Ref grammar_points_chapter_id_fkey: grammar_points.chapter_id > grammar_chapters.id [delete: cascade, update: no action]
@@ -723,7 +705,6 @@ Ref xp_events_user_fk: xp_events.user_id > users.id [delete: cascade, update: no
 
 TableGroup identity {
   users
-  email_verification_tokens
   learner_profiles
   learner_preferences
 }

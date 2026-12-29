@@ -7,8 +7,7 @@ Base `/api/v1`. Mọi response: `{status, message, errorCode?, data?, errors?, p
 - `POST /authenticate` `{username, password}` → `{token}` + cookie refresh. **Lỗi nếu email chưa xác thực.** Route `/login` KHÔNG tồn tại (trả 500).
 - `POST /refresh` (không body, cần cookie) → `{token}` + cookie mới (xoay vòng, token cũ bị thu hồi).
 - `POST /logout` (Bearer + cookie) → thu hồi cả hai, xoá cookie.
-- `POST /verification/confirm` `{token}` → `{token}` + cookie. `POST /verification/resend` `{email}`.
-- Link xác thực trỏ web `NEXT_PUBLIC_APP_URL/verify-email`; mobile cần deep link sau.
+- Không còn xác thực email: `/register` trả `{token}` + cookie ngay (bỏ `/verification/*` ở V37).
 - Access 24h, refresh 7d. Cookie dev: Secure=false, SameSite=Lax; prod: Secure, None.
 
 ## Mã lỗi xác thực [V]

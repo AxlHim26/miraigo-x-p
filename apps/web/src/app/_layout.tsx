@@ -41,7 +41,6 @@ export default function TabLayout() {
             <Stack.Screen name="(learner)" />
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
-            <Stack.Screen name="verify-email" />
           </Stack>
         </AppProviders>
       </ThemeProvider>
