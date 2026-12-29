@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const backend = (process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
+const backend = (process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.tranphanminhtien.id.vn").replace(/\/$/, "");
 const refreshName = process.env.AUTH_REFRESH_COOKIE_NAME || "nm_refresh_token";
 const access = "miraigo_admin_access";
 const refresh = "miraigo_admin_refresh";

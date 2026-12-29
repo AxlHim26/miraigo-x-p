@@ -39,6 +39,6 @@ No backend service is hosted inside this repository.
 
 ## Learning data
 
-Run npm run dev to serve the console on http://localhost:3002. The server gateway uses API_BASE_URL, defaulting to http://localhost:8080, and validates the ADMIN role through the backend. Tokens are kept in HTTP-only cookies.
+Run npm run dev to serve the console on http://localhost:3002. The server gateway uses API_BASE_URL, defaulting to https://api.tranphanminhtien.id.vn, and validates the ADMIN role through the backend. Tokens are kept in HTTP-only cookies.
 
 The /learning workspace shows aggregate learner activity, manages shared resource records, and lists JLPT review states. It uses existing backend tables. The reading, listening, grammar, vocabulary and Kanji routes also link to the corresponding course content. Packaged X-P catalogs continue to be sourced from the application until their screens switch to the resource API.
