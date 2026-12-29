@@ -57,11 +57,14 @@ public class PracticeAiService {
     }
 
     private String readingPrompt(ReadingInput input, int count) {
+        // The learner's own wish shapes the content only; the level and the JSON format stay fixed.
+        String wish = input.instructions() == null ? "" : input.instructions().strip().replaceAll("\\s+", " ");
         int[] range = input.length() == null ? new int[]{6, 10} : LENGTHS.get(input.length());
         return String.join("\n",
             "Bạn là người tạo đề luyện đọc tiếng Nhật cho học viên Việt Nam.",
             "Trình độ mục tiêu: " + input.proficiencyLevel() + ". " + LEVEL_GUIDE.get(input.proficiencyLevel()),
             input.topic() == null ? "" : "Chủ đề bắt buộc: " + TOPICS.get(input.topic()) + ".",
+            wish.isEmpty() ? "" : "Yêu cầu riêng của học viên về nội dung bài đọc (làm theo nếu không trái với các yêu cầu bắt buộc bên dưới): \"" + wish.replace('"', '\'') + "\".",
             "Hãy tạo 1 bài đọc ngắn kèm câu hỏi trắc nghiệm.",
             "Yêu cầu bắt buộc:",
             "- Bài đọc bằng tiếng Nhật, " + range[0] + "–" + range[1] + " câu, mỗi câu một dòng (ngăn cách bằng \\n).",

@@ -38,7 +38,8 @@ public class PracticeToolsController {
     public record ReadingInput(@NotBlank @Pattern(regexp = "N[1-5]") String proficiencyLevel,
                                @Pattern(regexp = "daily|family|school|travel") String topic,
                                @Pattern(regexp = "short|medium|long") String length,
-                               @Min(3) @Max(6) Integer questionCount) {}
+                               @Min(3) @Max(6) Integer questionCount,
+                               @Size(max = 300) String instructions) {}
     public record GrammarInput(@NotBlank @Pattern(regexp = "N[1-5]") String level,
                                @NotBlank @Size(max = 120) String topic,
                                @NotBlank @Size(max = 250) String structure,
