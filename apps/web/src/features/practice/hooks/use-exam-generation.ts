@@ -24,7 +24,12 @@ export function useExamGeneration() {
 
   const start = useMutation({
     mutationFn: startExamGeneration,
-    onSuccess: (job) => { if (userId !== undefined) setJob({ id: job.id, userId }); },
+    onSuccess: (job) => {
+      if (userId === undefined) return;
+      // Usually the exam is finished in this first answer, so show it without asking again.
+      queryClient.setQueryData(['jlpt', 'ai-exam', job.id], job);
+      setJob({ id: job.id, userId });
+    },
   });
   const job = useQuery({
     queryKey: ['jlpt', 'ai-exam', jobId],
@@ -39,7 +44,9 @@ export function useExamGeneration() {
   });
   const done = job.data?.state === 'DONE';
   useEffect(() => {
-    if (done) void queryClient.invalidateQueries({ queryKey: reviewExamsKey });
+    if (!done) return;
+    void queryClient.invalidateQueries({ queryKey: reviewExamsKey });
+    void queryClient.invalidateQueries({ queryKey: ['jlpt', 'published-exams'] });
   }, [done, queryClient]);
 
   return {

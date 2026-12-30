@@ -16,7 +16,7 @@ export function JlptCreateExamScreen() {
   const [level, setLevel] = useState<string>(parseLevel(params.level ?? '') ?? 'N4');
   const user = useCurrentUser();
   const allowed = user.data?.role === 'ADMIN' || user.data?.role === 'LECTURER';
-  // Only lecturers can open the review pages; an admin's exam waits for one of them.
+  // Only lecturers can open the review pages, where they can also withdraw the exam.
   const canReview = user.data?.role === 'LECTURER';
   const generation = useExamGeneration();
 
@@ -25,7 +25,7 @@ export function JlptCreateExamScreen() {
       <ScreenBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/practice'))} backLabel="Luyện thi" />
       <JlptScroll>
         <PageTitle kicker="TẠO ĐỀ BẰNG AI" title="Tạo đề JLPT"
-          note="AI soạn phần Từ vựng và Ngữ pháp・Đọc hiểu. Giảng viên duyệt xong thì học viên mới thấy đề." />
+          note="AI soạn phần Từ vựng và Ngữ pháp・Đọc hiểu. Tạo xong là học viên thấy đề và làm được ngay." />
         <LoadState pending={user.isPending} error={user.data ? undefined : user.error} retry={() => void user.refetch()} />
         {user.data && !allowed && <Txt color="soft">Chỉ tài khoản admin hoặc giảng viên tạo được đề bằng AI.</Txt>}
         {allowed && (!generation.active ? (
@@ -35,10 +35,10 @@ export function JlptCreateExamScreen() {
             {generation.startError && <Notice tone="bad" text={generation.startError} />}
             <JlptButton solid label={generation.starting ? 'Đang bắt đầu…' : `Tạo đề ${level}`} disabled={generation.starting}
               onPress={() => generation.start(level)} />
-            <Txt size={13} color="soft">Mất khoảng 2–4 phút.</Txt>
           </View>
         ) : (
           <JobStatus job={generation.job} gone={generation.gone} offline={generation.offline} onReset={generation.reset}
+            onOpen={(examId) => router.push({ pathname: '/practice/jlpt/exam/[examId]', params: { examId } })}
             onReview={canReview ? (examId) => router.push(`/account/review/${examId}` as Href) : undefined} />
         ))}
       </JlptScroll>
@@ -64,8 +64,8 @@ function LevelPicker({ level, onSelect, disabled }: { level: string; onSelect: (
   );
 }
 
-function JobStatus({ job, gone, offline, onReset, onReview }: {
-  job?: JlptExamJob; gone: boolean; offline: boolean; onReset: () => void; onReview?: (examId: number) => void;
+function JobStatus({ job, gone, offline, onReset, onOpen, onReview }: {
+  job?: JlptExamJob; gone: boolean; offline: boolean; onReset: () => void; onOpen: (examId: number) => void; onReview?: (examId: number) => void;
 }) {
   const t = useJlptTheme();
   if (gone) {
@@ -99,8 +99,9 @@ function JobStatus({ job, gone, offline, onReset, onReview }: {
   const { examId } = job;
   return (
     <View style={styles.block}>
-      <Notice tone="good" text={`Đã tạo đề ${job.level} gồm ${job.questions} câu. Đề đang chờ giảng viên duyệt.`} />
-      {examId && onReview ? <JlptButton solid label="Xem và duyệt đề" onPress={() => onReview(examId)} /> : null}
+      <Notice tone="good" text={`Đã tạo đề ${job.level} gồm ${job.questions} câu. Học viên đã thấy đề này.`} />
+      {examId ? <JlptButton solid label="Làm bài ngay" onPress={() => onOpen(examId)} /> : null}
+      {examId && onReview ? <JlptButton label="Xem lại đề" onPress={() => onReview(examId)} /> : null}
       <JlptButton label="Tạo đề khác" onPress={onReset} />
     </View>
   );

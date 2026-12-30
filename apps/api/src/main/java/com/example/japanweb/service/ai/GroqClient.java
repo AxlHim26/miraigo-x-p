@@ -30,11 +30,14 @@ public class GroqClient {
     public record Message(String role, String content) {}
 
     private static final int RATE_LIMIT_RETRIES = 2;
+    /** A longer wait means the daily quota is used up, not the per-minute one: retrying would only hang. */
+    private static final double LONGEST_WAIT_SECONDS = 60;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper mapper;
     private final String apiKey;
     private final String model;
     private final URI completions;
+    private volatile int remainingRequests = Integer.MAX_VALUE;
 
     public GroqClient(ObjectMapper mapper,
                       @Value("${GROQ_API_KEY:}") String apiKey,
@@ -48,6 +51,11 @@ public class GroqClient {
 
     public boolean configured() {
         return !apiKey.isEmpty();
+    }
+
+    /** Requests left in Groq's daily quota as of the last answer; unknown counts as plenty. */
+    public int remainingRequests() {
+        return remainingRequests;
     }
 
     /** One completion in JSON mode, parsed. Throws 502 when the model does not return a JSON object. */
@@ -124,15 +132,16 @@ public class GroqClient {
                 .build();
             for (int attempt = 0; ; attempt++) {
                 HttpResponse<T> response = http.send(request, handler);
+                response.headers().firstValue("x-ratelimit-remaining-requests").ifPresent(this::noteRemaining);
                 if (response.statusCode() == 200) return response;
                 String detail = errorText(response.body());
                 if (response.statusCode() == 400 && detail.contains("json_validate_failed")) {
                     log.info("Groq output failed JSON validation");
                     throw badOutput();
                 }
-                if (response.statusCode() == 429 && attempt < retries) {
-                    double wait = response.headers().firstValue("retry-after").map(GroqClient::seconds).orElse(1.2 * (attempt + 1));
-                    Thread.sleep((long) (Math.min(wait, retries > RATE_LIMIT_RETRIES ? 60 : 10) * 1000));
+                double wait = response.headers().firstValue("retry-after").map(GroqClient::seconds).orElse(1.2 * (attempt + 1));
+                if (response.statusCode() == 429 && attempt < retries && wait <= LONGEST_WAIT_SECONDS) {
+                    Thread.sleep((long) (Math.min(wait, retries > RATE_LIMIT_RETRIES ? LONGEST_WAIT_SECONDS : 10) * 1000));
                     continue;
                 }
                 log.warn("Groq answered {} for model {}: {}", response.statusCode(), model, detail);
@@ -159,6 +168,14 @@ public class GroqClient {
             return text.length() > 500 ? text.substring(0, 500) : text;
         } catch (IOException error) {
             return "";
+        }
+    }
+
+    private void noteRemaining(String value) {
+        try {
+            remainingRequests = Integer.parseInt(value.strip());
+        } catch (NumberFormatException ignored) {
+            // Keep the last known number.
         }
     }
 

@@ -31,5 +31,7 @@ public class LearnerSchemaInitializer implements ApplicationRunner {
             .getContentAsString(StandardCharsets.UTF_8));
         jdbc.execute(new ClassPathResource("db/migration/V37__remove_email_verification.sql")
             .getContentAsString(StandardCharsets.UTF_8));
+        jdbc.execute(new ClassPathResource("db/migration/V38__add_jlpt_question_bank.sql")
+            .getContentAsString(StandardCharsets.UTF_8));
     }
 }

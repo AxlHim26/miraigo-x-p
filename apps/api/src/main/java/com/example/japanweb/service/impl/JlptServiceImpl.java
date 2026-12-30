@@ -40,7 +40,7 @@ public class JlptServiceImpl implements JlptService {
     @Override
     @Transactional(readOnly = true)
     public List<JlptExamListItemDTO> getPublishedExams() {
-        return jlptExamRepository.findByPublishedTrueAndContentStatusAndReviewStatusOrderByExamYearDescExamMonthDescLevelAsc(
+        return jlptExamRepository.findByPublishedTrueAndContentStatusAndReviewStatusOrderByExamYearDescExamMonthDescLevelAscIdDesc(
                         JlptContentStatus.COMPLETE, JlptReviewStatus.APPROVED).stream()
                 .map(exam -> JlptExamListItemDTO.builder()
                         .id(exam.getId())
@@ -676,6 +676,9 @@ public class JlptServiceImpl implements JlptService {
         // Shuffle to get random questions for practice
         List<JlptQuestion> shuffled = new ArrayList<>(questions);
         Collections.shuffle(shuffled);
+        // Exams assembled from the question bank can share a question; ask it once.
+        Set<String> seen = new HashSet<>();
+        shuffled.removeIf(question -> !seen.add(question.getPassageText() + "\n" + question.getPrompt() + "\n" + question.getAudioUrl()));
         if (shuffled.size() > limit) {
             shuffled = shuffled.subList(0, limit);
         }

@@ -126,7 +126,7 @@ export default function JlptCommunityExamStudio() {
 
   return (
     <SubPage back={{ href: "/practice/jlpt", label: "Luyện thi JLPT" }} title="Tạo đề JLPT"
-      subtitle="Đề mới sẽ chờ giảng viên duyệt trước khi học viên thấy.">
+      subtitle="Đề do AI tạo mở cho học viên ngay. Giảng viên vẫn có thể xem lại và gỡ đề.">
       <Panel className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-medium text-slate-600 dark:text-neutral-300">Cấp độ</span>
@@ -152,7 +152,7 @@ export default function JlptCommunityExamStudio() {
           className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-medium text-slate-900 dark:text-white">Tự dán JSON từ AI khác</span>
-            <span className="block text-[13px] text-slate-500 dark:text-neutral-400">Sao chép câu lệnh mẫu sang ChatGPT, Gemini… rồi dán kết quả vào đây.</span>
+            <span className="block text-[13px] text-slate-500 dark:text-neutral-400">Sao chép câu lệnh mẫu sang ChatGPT, Gemini… rồi dán kết quả vào đây. Đề dán vào cần giảng viên duyệt trước khi học viên thấy.</span>
           </span>
           <ExpandMoreRoundedIcon className={cn("text-slate-400 transition", manualOpen && "rotate-180")} />
         </button>
@@ -171,7 +171,7 @@ function AiExamPanel({ level, generation }: { level: Level; generation: ReturnTy
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-slate-900 dark:text-white">Tạo đề {level} bằng AI</p>
-          <p className="text-[13px] text-slate-500 dark:text-neutral-400">AI soạn phần Từ vựng và Ngữ pháp · Đọc hiểu, mất khoảng 2–4 phút.</p>
+          <p className="text-[13px] text-slate-500 dark:text-neutral-400">Gồm phần Từ vựng và Ngữ pháp · Đọc hiểu.</p>
           {startError ? <p className="mt-2 text-[14px] text-[#B23A3A]">{startError}</p> : null}
         </div>
         <button type="button" onClick={() => generation.start(level)} disabled={starting} className={cn(primaryButton, "gap-2")}>
@@ -220,10 +220,11 @@ function AiExamPanel({ level, generation }: { level: Level; generation: ReturnTy
       <CheckCircleRoundedIcon className="text-[#2F6B45] dark:text-[#9BD3AE]" />
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-medium text-slate-900 dark:text-white">Đã tạo đề {job.level} gồm {job.questions} câu</p>
-        <p className="text-[13px] text-slate-500 dark:text-neutral-400">Đề đang chờ giảng viên duyệt.</p>
+        <p className="text-[13px] text-slate-500 dark:text-neutral-400">Học viên đã thấy đề này.</p>
       </div>
       <button type="button" onClick={reset} className={secondaryButton}>Tạo đề khác</button>
-      {lecturer && job.examId ? <WebLink href={`/account/review/${job.examId}`} className={primaryButton}>Xem và duyệt</WebLink> : null}
+      {lecturer && job.examId ? <WebLink href={`/account/review/${job.examId}`} className={secondaryButton}>Xem lại đề</WebLink> : null}
+      {job.examId ? <WebLink href={`/practice/jlpt/exam/${job.examId}`} className={primaryButton}>Làm bài ngay</WebLink> : null}
     </div>
   );
 }

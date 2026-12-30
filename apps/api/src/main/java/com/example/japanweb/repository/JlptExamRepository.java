@@ -16,7 +16,7 @@ public interface JlptExamRepository extends JpaRepository<JlptExam, Long> {
 
     List<JlptExam> findByPublishedTrueAndContentStatusOrderByExamYearDescExamMonthDescLevelAsc(JlptContentStatus contentStatus);
 
-    List<JlptExam> findByPublishedTrueAndContentStatusAndReviewStatusOrderByExamYearDescExamMonthDescLevelAsc(
+    List<JlptExam> findByPublishedTrueAndContentStatusAndReviewStatusOrderByExamYearDescExamMonthDescLevelAscIdDesc(
             JlptContentStatus contentStatus, JlptReviewStatus reviewStatus);
 
     List<JlptExam> findByContentStatus(JlptContentStatus contentStatus);

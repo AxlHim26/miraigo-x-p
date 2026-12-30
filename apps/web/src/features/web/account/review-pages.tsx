@@ -36,7 +36,7 @@ export function ReviewListPage() {
   const pending = query.data?.filter((exam) => exam.reviewStatus === "PENDING").length ?? 0;
 
   return (
-    <SubPage title="Duyệt đề thi" subtitle={query.data ? `${pending} đề đang chờ duyệt` : "Đề JLPT do AI hoặc giảng viên tạo, cần duyệt trước khi học viên làm."}>
+    <SubPage title="Duyệt đề thi" subtitle={query.data ? `${pending} đề đang chờ duyệt` : "Xem lại đề JLPT và gỡ đề có lỗi khỏi danh sách của học viên."}>
       <Segments options={filters} value={filter} onChange={setFilter} />
       {query.isPending ? <p className="text-[14px] text-slate-400">Đang tải…</p>
         : query.isError ? <p className="text-[14px] text-[#B23A3A]">Không tải được danh sách đề.</p>
