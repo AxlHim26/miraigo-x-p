@@ -15,7 +15,7 @@ const SPEEDS = [1, 1.25, 0.75];
 
 const btnGhost =
   "inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-5 text-[14px] font-semibold text-slate-700 transition hover:border-[var(--brand-border)] disabled:opacity-40 dark:text-neutral-200";
-const btnSolid =
+export const btnSolid =
   "inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-6 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-40";
 const card = "rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]";
 
@@ -43,8 +43,19 @@ function Tabs<T extends string>({ value, items, onChange }: { value: T; items: {
 
 /* ───────────────────────── video ───────────────────────── */
 
-function Player({ lesson, videoRef, time, onTime }: { lesson: VideoLesson; videoRef: React.RefObject<HTMLVideoElement | null>; time: number; onTime: (t: number) => void }) {
+export type PlayerProps = { lesson: VideoLesson; time: number; onTime: (t: number) => void; seekRef: React.RefObject<((at: number) => void) | null> };
+
+function Player({ lesson, time, onTime, seekRef }: PlayerProps) {
   const box = React.useRef<HTMLDivElement>(null);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  React.useEffect(() => {
+    seekRef.current = (at) => {
+      const v = videoRef.current;
+      if (!v) return;
+      v.currentTime = at;
+      void v.play();
+    };
+  }, [seekRef]);
   const [playing, setPlaying] = React.useState(false);
   const [duration, setDuration] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
@@ -152,15 +163,16 @@ function Player({ lesson, videoRef, time, onTime }: { lesson: VideoLesson; video
 
 /* ───────────────────────── questions ───────────────────────── */
 
-function Options({ lesson, index, picked, onPick, compact }: { lesson: VideoLesson; index: number; picked: number | undefined; onPick: (option: number) => void; compact?: boolean }) {
+function Options({ lesson, index, picked, onPick, compact, revealed }: { lesson: VideoLesson; index: number; picked: number | undefined; onPick: (option: number) => void; compact?: boolean; revealed: boolean }) {
   const question = lesson.questions[index]!;
-  const answered = picked !== undefined;
+  // Right and wrong show only once the learner asks for the result; until then a choice can still change.
+  const answered = revealed;
   return (
     <div role="radiogroup" aria-label="Đáp án" className={cn("flex flex-col", compact ? "gap-2" : "gap-3")}>
       {question.options.map((text, option) => {
         const chosen = picked === option;
         const right = answered && option === question.answer;
-        const wrong = chosen && option !== question.answer;
+        const wrong = answered && chosen && option !== question.answer;
         return (
           <button
             key={option}
@@ -172,14 +184,20 @@ function Options({ lesson, index, picked, onPick, compact }: { lesson: VideoLess
             className={cn(
               "flex items-center gap-4 rounded-xl border text-left transition disabled:cursor-default",
               compact ? "px-4 py-2 text-[15px]" : "px-5 py-3 text-[17px]",
-              right ? "border-[#2E7D4F]/40 bg-[rgba(46,125,79,0.08)]" : wrong ? "border-[#B23A3A]/40 bg-[rgba(178,58,58,0.07)]" : "border-[var(--app-border)] bg-[var(--app-surface)] enabled:hover:border-[var(--brand-border)]",
+              right
+                ? "border-[#2E7D4F]/40 bg-[rgba(46,125,79,0.08)]"
+                : wrong
+                  ? "border-[#B23A3A]/40 bg-[rgba(178,58,58,0.07)]"
+                  : chosen
+                    ? "border-[var(--brand-border)] bg-[var(--brand-soft)]"
+                    : "border-[var(--app-border)] bg-[var(--app-surface)] enabled:hover:border-[var(--brand-border)]",
             )}
           >
             <span
               className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
               style={{ borderColor: right ? OK : wrong ? BAD : chosen ? "var(--brand)" : "rgb(203 213 225)" }}
             >
-              {chosen || right ? <span className="h-2.5 w-2.5 rounded-full" style={{ background: right ? OK : BAD }} /> : null}
+              {chosen || right ? <span className="h-2.5 w-2.5 rounded-full" style={{ background: right ? OK : wrong ? BAD : "var(--brand)" }} /> : null}
             </span>
             <span className="font-semibold tabular-nums text-slate-700 dark:text-neutral-200">{option + 1}.</span>
             <Ruby text={text} className="text-slate-900 dark:text-white" />
@@ -190,8 +208,8 @@ function Options({ lesson, index, picked, onPick, compact }: { lesson: VideoLess
   );
 }
 
-function Feedback({ lesson, index, picked }: { lesson: VideoLesson; index: number; picked: number | undefined }) {
-  if (picked === undefined) return null;
+function Feedback({ lesson, index, picked, revealed }: { lesson: VideoLesson; index: number; picked: number | undefined; revealed: boolean }) {
+  if (!revealed || picked === undefined) return null;
   const question = lesson.questions[index]!;
   const right = picked === question.answer;
   return (
@@ -206,28 +224,41 @@ function Feedback({ lesson, index, picked }: { lesson: VideoLesson; index: numbe
 
 /* ───────────────────────── page ───────────────────────── */
 
-function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLesson[] }) {
-  const videoRef = React.useRef<HTMLVideoElement>(null);
-  const [time, setTime] = React.useState(0);
+export type LessonViewProps = {
+  lesson: VideoLesson;
+  heading: string;
+  subtitle: string;
+  crumb: string;
+  /** Plays the lesson: reports the time a line starts at and registers how to jump to a line. */
+  renderPlayer: (props: PlayerProps) => React.ReactNode;
+  /** Shown beside "Làm lại" on the result screen. */
+  nextAction?: React.ReactNode;
+  initialTime?: number;
+};
+
+export function LessonView({ lesson, heading, subtitle, crumb, renderPlayer, nextAction, initialTime = 0 }: LessonViewProps) {
+  const seekRef = React.useRef<((at: number) => void) | null>(null);
+  const [time, setTime] = React.useState(initialTime);
   const [panel, setPanel] = React.useState<"script" | "words">("script");
   const [showMeaning, setShowMeaning] = React.useState(false);
   const [view, setView] = React.useState<"one" | "all">("one");
   const [index, setIndex] = React.useState(0);
   const [picked, setPicked] = React.useState<Record<number, number>>({});
   const [done, setDone] = React.useState(false);
+  const [revealed, setRevealed] = React.useState(false);
 
   const total = lesson.questions.length;
   const correct = lesson.questions.filter((question, n) => picked[n] === question.answer).length;
   const current = [...lesson.lines].reverse().find((item) => item.at <= time);
-  const next = lessons[lessons.indexOf(lesson) + 1];
-  const pick = (n: number, option: number) => setPicked((value) => (value[n] === undefined ? { ...value, [n]: option } : value));
-
-  const seek = (at: number) => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = at;
-    void v.play();
+  const pick = (n: number, option: number) => {
+    if (!revealed) setPicked((value) => ({ ...value, [n]: option }));
   };
+  const showResult = () => {
+    setRevealed(true);
+    setDone(true);
+  };
+  const seek = (at: number) => seekRef.current?.(at);
+  const hasWords = lesson.words.length > 0;
 
   return (
     <div className="mg-reset mx-auto flex w-full max-w-[1360px] flex-col pb-10">
@@ -235,7 +266,7 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
         <Crumbs
           items={[
             { label: "Luyện nghe", href: "/practice/listening" },
-            { label: lesson.title },
+            { label: crumb },
           ]}
         />
       </div>
@@ -247,17 +278,15 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
           </span>
         </IconTile>
         <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Luyện nghe (Video)</h1>
-          <p className="mt-1 text-[16px] text-slate-500 dark:text-neutral-400">
-            {lesson.title} · {lesson.topic} · Xem video và trả lời các câu hỏi.
-          </p>
+          <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">{heading}</h1>
+          <p className="mt-1 text-[16px] text-slate-500 dark:text-neutral-400">{subtitle}</p>
         </div>
       </header>
 
       <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_96px]">
         {/* Video + script */}
         <div className="flex min-w-0 flex-col gap-5">
-          <Player lesson={lesson} videoRef={videoRef} time={time} onTime={setTime} />
+          {renderPlayer({ lesson, time, onTime: setTime, seekRef })}
           <div className={cn(card, "p-4")}>
             <div className="flex items-center justify-between gap-3">
               <Tabs
@@ -265,7 +294,7 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
                 onChange={setPanel}
                 items={[
                   { id: "script", label: "Nội dung nghe" },
-                  { id: "words", label: "Từ vựng" },
+                  ...(hasWords ? [{ id: "words" as const, label: "Từ vựng" }] : []),
                 ]}
               />
               {panel === "script" ? (
@@ -348,16 +377,24 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
                     setPicked({});
                     setIndex(0);
                     setDone(false);
+                    setRevealed(false);
                   }}
                   className={btnGhost}
                 >
                   Làm lại
                 </button>
-                {next ? (
-                  <WebLink href={`/practice/listening/video/${next.id}`} className={btnSolid}>
-                    {next.title} →
-                  </WebLink>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("one");
+                    setIndex(0);
+                    setDone(false);
+                  }}
+                  className={btnGhost}
+                >
+                  Xem đáp án
+                </button>
+                {nextAction}
               </div>
             </div>
           ) : view === "one" ? (
@@ -368,9 +405,9 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
               </p>
               <Ruby text={lesson.questions[index]!.prompt} className="mt-4 block text-[21px] font-medium leading-[2.1] text-slate-950 dark:text-white" />
               <div className="mt-4">
-                <Options lesson={lesson} index={index} picked={picked[index]} onPick={(option) => pick(index, option)} />
+                <Options lesson={lesson} index={index} picked={picked[index]} onPick={(option) => pick(index, option)} revealed={revealed} />
               </div>
-              <Feedback lesson={lesson} index={index} picked={picked[index]} />
+              <Feedback lesson={lesson} index={index} picked={picked[index]} revealed={revealed} />
               <div className="mt-auto flex items-center justify-between gap-3 pt-6">
                 <button type="button" onClick={() => setIndex(index - 1)} disabled={index === 0} className={btnGhost}>
                   ← Câu trước
@@ -380,7 +417,7 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
                     Câu tiếp theo →
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setDone(true)} disabled={Object.keys(picked).length < total} className={btnSolid}>
+                  <button type="button" onClick={showResult} disabled={!revealed && Object.keys(picked).length < total} className={btnSolid}>
                     Xem kết quả
                   </button>
                 )}
@@ -396,13 +433,16 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
                       <Ruby text={question.prompt} className="block text-[17px] font-medium leading-[2] text-slate-950 dark:text-white" />
                     </div>
                     <div className="mt-2">
-                      <Options lesson={lesson} index={n} picked={picked[n]} onPick={(option) => pick(n, option)} compact />
+                      <Options lesson={lesson} index={n} picked={picked[n]} onPick={(option) => pick(n, option)} compact revealed={revealed} />
+                    </div>
+                    <div>
+                      <Feedback lesson={lesson} index={n} picked={picked[n]} revealed={revealed} />
                     </div>
                   </li>
                 ))}
               </ol>
               <div className="mt-auto flex justify-end pt-5">
-                <button type="button" onClick={() => setDone(true)} disabled={Object.keys(picked).length < total} className={btnSolid}>
+                <button type="button" onClick={showResult} disabled={!revealed && Object.keys(picked).length < total} className={btnSolid}>
                   Xem kết quả
                 </button>
               </div>
@@ -416,7 +456,7 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
           {lesson.questions.map((question, n) => {
             const answer = picked[n];
             const active = view === "one" && !done && n === index;
-            const tone = answer === undefined ? null : answer === question.answer ? OK : BAD;
+            const tone = answer === undefined ? null : !revealed ? "var(--brand)" : answer === question.answer ? OK : BAD;
             return (
               <button
                 key={n}
@@ -431,7 +471,13 @@ function LessonView({ lesson, lessons }: { lesson: VideoLesson; lessons: VideoLe
                   "flex h-10 w-12 items-center justify-center rounded-lg border text-[15px] font-semibold tabular-nums transition",
                   active ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-[var(--app-border)] bg-[var(--app-surface)] text-slate-700 hover:border-[var(--brand-border)] dark:text-neutral-200",
                 )}
-                style={!active && tone ? { color: tone, borderColor: `${tone}66`, background: `${tone}12` } : undefined}
+                style={
+                  active || !tone
+                    ? undefined
+                    : revealed
+                      ? { color: tone, borderColor: `${tone}66`, background: `${tone}12` }
+                      : { color: "var(--brand-deep)", borderColor: "var(--brand-border)", background: "var(--brand-soft)" }
+                }
               >
                 {n + 1}
               </button>
@@ -458,5 +504,22 @@ export default function ListeningVideoPage() {
       </p>
     );
   }
-  return <LessonView key={lesson.id} lesson={lesson} lessons={lessons} />;
+  const next = lessons[lessons.indexOf(lesson) + 1];
+  return (
+    <LessonView
+      key={lesson.id}
+      lesson={lesson}
+      heading="Luyện nghe (Video)"
+      subtitle={`${lesson.title} · ${lesson.topic} · Xem video và trả lời các câu hỏi.`}
+      crumb={lesson.title}
+      renderPlayer={(props) => <Player {...props} />}
+      nextAction={
+        next ? (
+          <WebLink href={`/practice/listening/video/${next.id}`} className={btnSolid}>
+            {next.title} →
+          </WebLink>
+        ) : null
+      }
+    />
+  );
 }
