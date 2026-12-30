@@ -2,16 +2,15 @@ import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
-import { getExamGeneration, importCommunityExam, startExamGeneration } from "@/features/practice/services/jlpt-service";
+import { useExamGeneration } from "@/features/practice/hooks/use-exam-generation";
+import { importCommunityExam } from "@/features/practice/services/jlpt-service";
 import { Panel, Segments, SubPage, primaryButton } from "@/features/web/account/account-shared";
 import WebLink from "@/features/web/components/web-link";
 import { useRouter } from "@/features/web/components/web-router";
 import { cn } from "@/features/web/styles/cn";
-import { ApiError } from "@/shared/utils/api-error";
 
 const levels = ["N5", "N4", "N3", "N2", "N1"] as const;
 type Level = (typeof levels)[number];
@@ -116,39 +115,14 @@ Cấu trúc JSON BẮT BUỘC:
   ]
 }`;
 
-type Job = Awaited<ReturnType<typeof getExamGeneration>>;
-
 export default function JlptCommunityExamStudio() {
   const [level, setLevel] = useState<Level>("N5");
-  const [jobId, setJobId] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
-  const job = useQuery({
-    queryKey: ["jlpt", "ai-exam", jobId],
-    enabled: jobId !== null,
-    queryFn: ({ signal }) => getExamGeneration(jobId!, signal),
-    refetchInterval: (query) => (query.state.data?.state === "RUNNING" || !query.state.data ? 3000 : false),
-  });
-
-  const generate = async () => {
-    setError(null);
-    setStarting(true);
-    try {
-      setJobId((await startExamGeneration(level)).id);
-    } catch (err: unknown) {
-      setError(err instanceof ApiError && err.status === 403
-        ? "Chỉ admin hoặc giảng viên tạo được đề bằng AI."
-        : err instanceof Error ? err.message : "Chưa bắt đầu tạo đề được.");
-    } finally {
-      setStarting(false);
-    }
-  };
-  const reset = () => {
-    setJobId(null);
-    setError(null);
-  };
-  const busy = jobId !== null;
+  const generation = useExamGeneration();
+  // Importing pasted JSON is an admin-only API; lecturers write exams with AI.
+  const canImport = useCurrentUser().data?.role === "ADMIN";
+  const busy = generation.active;
+  const shownLevel = busy ? generation.job?.level ?? level : level;
 
   return (
     <SubPage back={{ href: "/practice/jlpt", label: "Luyện thi JLPT" }} title="Tạo đề JLPT"
@@ -158,9 +132,9 @@ export default function JlptCommunityExamStudio() {
           <span className="text-[13px] font-medium text-slate-600 dark:text-neutral-300">Cấp độ</span>
           <div className="flex flex-wrap gap-2">
             {levels.map((item) => (
-              <button key={item} type="button" aria-pressed={level === item} disabled={busy} onClick={() => setLevel(item)}
+              <button key={item} type="button" aria-pressed={shownLevel === item} disabled={busy} onClick={() => setLevel(item)}
                 className={cn("h-10 w-14 rounded-lg border text-[15px] font-semibold transition disabled:opacity-60",
-                  level === item
+                  shownLevel === item
                     ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-deep)] dark:bg-white/10 dark:text-[var(--brand)]"
                     : "border-[var(--app-border)] text-slate-600 hover:border-[var(--brand-border)] dark:text-neutral-300")}>
                 {item}
@@ -169,11 +143,11 @@ export default function JlptCommunityExamStudio() {
           </div>
         </div>
         <div className="border-t border-[var(--app-border)] pt-5">
-          <AiExamPanel level={level} job={job.data} polling={busy} starting={starting} error={error} onGenerate={generate} onReset={reset} />
+          <AiExamPanel level={level} generation={generation} />
         </div>
       </Panel>
 
-      <section className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+      {canImport ? <section className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
         <button type="button" aria-expanded={manualOpen} onClick={() => setManualOpen((open) => !open)}
           className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
           <span className="min-w-0 flex-1">
@@ -183,29 +157,35 @@ export default function JlptCommunityExamStudio() {
           <ExpandMoreRoundedIcon className={cn("text-slate-400 transition", manualOpen && "rotate-180")} />
         </button>
         {manualOpen ? <ManualImport level={level} /> : null}
-      </section>
+      </section> : null}
     </SubPage>
   );
 }
 
-function AiExamPanel({ level, job, polling, starting, error, onGenerate, onReset }: {
-  level: Level; job: Job | undefined; polling: boolean; starting: boolean; error: string | null;
-  onGenerate: () => void; onReset: () => void;
-}) {
+function AiExamPanel({ level, generation }: { level: Level; generation: ReturnType<typeof useExamGeneration> }) {
+  const { active, job, gone, offline, starting, startError, reset } = generation;
   const lecturer = useCurrentUser().data?.role === "LECTURER";
 
-  if (!polling) {
+  if (!active) {
     return (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-slate-900 dark:text-white">Tạo đề {level} bằng AI</p>
           <p className="text-[13px] text-slate-500 dark:text-neutral-400">AI soạn phần Từ vựng và Ngữ pháp · Đọc hiểu, mất khoảng 2–4 phút.</p>
-          {error ? <p className="mt-2 text-[14px] text-[#B23A3A]">{error}</p> : null}
+          {startError ? <p className="mt-2 text-[14px] text-[#B23A3A]">{startError}</p> : null}
         </div>
-        <button type="button" onClick={onGenerate} disabled={starting} className={cn(primaryButton, "gap-2")}>
+        <button type="button" onClick={() => generation.start(level)} disabled={starting} className={cn(primaryButton, "gap-2")}>
           <AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />
           {starting ? "Đang bắt đầu…" : "Tạo đề"}
         </button>
+      </div>
+    );
+  }
+  if (gone) {
+    return (
+      <div className="flex flex-wrap items-center gap-4">
+        <p className="min-w-0 flex-1 text-[14px] text-[#B23A3A]">Không còn thấy lượt tạo đề này trên máy chủ. Hãy tạo lại.</p>
+        <button type="button" onClick={reset} className={secondaryButton}>Tạo lại</button>
       </div>
     );
   }
@@ -221,7 +201,9 @@ function AiExamPanel({ level, job, polling, starting, error, onGenerate, onReset
           <div className={cn("h-full rounded-full bg-[var(--brand)] transition-all", !job && "w-1/4 animate-pulse")}
             style={job ? { width: `${Math.max(4, percent)}%` } : undefined} />
         </div>
-        <p className="text-[13px] text-slate-500 dark:text-neutral-400">Có thể rời trang này: đề vẫn được tạo tiếp trên máy chủ.</p>
+        <p className="text-[13px] text-slate-500 dark:text-neutral-400">
+          {offline ? "Mất kết nối, đang thử lại…" : "Có thể rời trang này: đề vẫn được tạo tiếp trên máy chủ."}
+        </p>
       </div>
     );
   }
@@ -229,7 +211,7 @@ function AiExamPanel({ level, job, polling, starting, error, onGenerate, onReset
     return (
       <div className="flex flex-wrap items-center gap-4">
         <p className="min-w-0 flex-1 text-[14px] text-[#B23A3A]">{job.error ?? "Không tạo được đề."}</p>
-        <button type="button" onClick={onReset} className={secondaryButton}>Thử lại</button>
+        <button type="button" onClick={reset} className={secondaryButton}>Thử lại</button>
       </div>
     );
   }
@@ -240,7 +222,7 @@ function AiExamPanel({ level, job, polling, starting, error, onGenerate, onReset
         <p className="text-[15px] font-medium text-slate-900 dark:text-white">Đã tạo đề {job.level} gồm {job.questions} câu</p>
         <p className="text-[13px] text-slate-500 dark:text-neutral-400">Đề đang chờ giảng viên duyệt.</p>
       </div>
-      <button type="button" onClick={onReset} className={secondaryButton}>Tạo đề khác</button>
+      <button type="button" onClick={reset} className={secondaryButton}>Tạo đề khác</button>
       {lecturer && job.examId ? <WebLink href={`/account/review/${job.examId}`} className={primaryButton}>Xem và duyệt</WebLink> : null}
     </div>
   );
