@@ -6,6 +6,7 @@ import { useVideoLessons } from "@/features/web/listening/use-video-lessons";
 import { useModelSpeech } from "@/features/web/practice/voice/use-model-speech";
 import { cn } from "@/features/web/styles/cn";
 
+import AiListeningSection from "./ai-listening-section";
 import { listeningQuestions } from "./listening-data";
 
 const jp = "font-['Noto_Sans_JP',sans-serif]";
@@ -241,7 +242,7 @@ export default function PracticeListeningView() {
     <div className="mg-reset mx-auto flex w-full max-w-[1200px] flex-col pb-14">
       <header>
         <h1 className="text-[28px] font-bold tracking-tight text-slate-950 dark:text-white">Luyện nghe</h1>
-        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Xem video hội thoại, hoặc luyện nhanh từng câu ngắn.</p>
+        <p className="mt-1 text-[15px] text-slate-500 dark:text-neutral-400">Xem video hội thoại, nghe bài do AI tạo, hoặc luyện nhanh từng câu ngắn.</p>
       </header>
 
       {/* Video lessons */}
@@ -279,6 +280,8 @@ export default function PracticeListeningView() {
           ))}
         </ul>
       </section>
+
+      <AiListeningSection />
 
       {/* Short sentences */}
       <section aria-labelledby="quick-heading" className="mt-12">
