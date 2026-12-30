@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { StudyActionButton, StudyPanel, StudyPills, StudyScreen, StudyText } from '@/components/ui/study-screen';
 import { describeVoiceError } from '@/features/practice/services/voice-errors';
@@ -14,7 +14,8 @@ import { useVideoLibrary } from '@/features/youtube/hooks/use-video-library';
 import { useWatchProgress } from '@/features/youtube/hooks/use-watch-progress';
 import { videoHref } from '@/features/youtube/utils/youtube';
 
-const tabs = ['Thư viện', 'Khám phá', 'Shorts'] as const;
+// Vertical Shorts need a phone, so the browser shows only the library and explore tabs.
+const tabs = Platform.OS === 'web' ? (['Thư viện', 'Khám phá'] as const) : (['Thư viện', 'Khám phá', 'Shorts'] as const);
 const PAGE = 20;
 
 type Library = ReturnType<typeof useVideoLibrary>;
