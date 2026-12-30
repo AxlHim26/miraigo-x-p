@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import * as React from "react";
 
 import { Ruby } from "@/features/web/components/ruby-text";
@@ -43,7 +44,8 @@ function SpeechPlayer({ lesson, time, onTime, seekRef }: PlayerProps) {
   const [playing, setPlaying] = React.useState(false);
   const [plays, setPlays] = React.useState(0);
   const [speed, setSpeed] = React.useState(SPEEDS[0]!);
-  const [captions, setCaptions] = React.useState(true);
+  // Captions would give the dialogue away, so they start off.
+  const [captions, setCaptions] = React.useState(false);
   const [unsupported, setUnsupported] = React.useState(false);
   const total = lesson.lines.length;
   const line = time >= 0 ? lesson.lines[Math.round(time)] : undefined;
@@ -91,25 +93,6 @@ function SpeechPlayer({ lesson, time, onTime, seekRef }: PlayerProps) {
     seekRef.current = (at) => play(at);
   }, [play, seekRef]);
 
-  // The learner just pressed "Tạo bài nghe", so the dialogue starts on its own.
-  const started = React.useRef(false);
-  React.useEffect(() => {
-    if (started.current) return undefined;
-    // Chrome loads its voices after the page; wait a moment for them, but not for long.
-    const synth = window.speechSynthesis;
-    const begin = () => {
-      if (started.current) return;
-      started.current = true;
-      play(0);
-    };
-    const waitForVoices = synth && !synth.getVoices().length;
-    if (waitForVoices) synth.addEventListener("voiceschanged", begin, { once: true });
-    const timer = window.setTimeout(begin, waitForVoices ? 600 : 0);
-    return () => {
-      synth?.removeEventListener("voiceschanged", begin);
-      window.clearTimeout(timer);
-    };
-  }, [play]);
   React.useEffect(() => stop, [stop]);
 
   const control = "flex h-9 items-center justify-center rounded-lg px-2 text-white/90 transition hover:bg-white/15 hover:text-white";
@@ -144,7 +127,7 @@ function SpeechPlayer({ lesson, time, onTime, seekRef }: PlayerProps) {
         ) : captions && line ? (
           <Ruby text={line.text} className="rounded-lg bg-black/35 px-3 py-1 text-[18px] leading-[2] [&_rt]:text-white/70" />
         ) : (
-          <p className="text-[13px] text-white/80">{plays ? "Bấm để nghe lại từ đầu, hoặc bấm một câu thoại bên dưới." : "Bấm để nghe"}</p>
+          <p className="text-[13px] text-white/80">{plays ? "Bấm để nghe lại từ đầu." : "Bấm để bắt đầu nghe"}</p>
         )}
       </div>
       <div className="flex items-center gap-2 bg-black/25 px-3 py-2">
@@ -177,11 +160,12 @@ function SpeechPlayer({ lesson, time, onTime, seekRef }: PlayerProps) {
 }
 
 export default function AiListeningPage() {
-  const [exercise] = React.useState(loadAiListening);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const exercise = React.useMemo(() => loadAiListening(id), [id]);
   if (!exercise) {
     return (
       <p className="mg-reset py-10 text-[15px] text-slate-600">
-        Chưa có bài nghe AI nào.{" "}
+        Không tìm thấy bài nghe AI này trên trình duyệt.{" "}
         <WebLink href="/practice/listening" className="font-semibold text-[var(--brand-deep)] underline">
           Về Luyện nghe để tạo bài
         </WebLink>
@@ -197,6 +181,7 @@ export default function AiListeningPage() {
       subtitle={`${lesson.level} · ${lesson.title} · Nghe hội thoại và trả lời các câu hỏi.`}
       crumb="Bài nghe AI"
       initialTime={-1}
+      hideScript
       renderPlayer={(props) => <SpeechPlayer {...props} />}
       nextAction={
         <WebLink href="/practice/listening" className={btnSolid}>

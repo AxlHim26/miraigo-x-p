@@ -1,10 +1,17 @@
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 
-import WebLink from "@/features/web/components/web-link";
 import { cn } from "@/features/web/styles/cn";
 
-import { generateListeningExercise, listeningTopics, loadAiListening, saveAiListening, type ListeningTopic } from "./listening-ai";
+import {
+  generateListeningExercise,
+  listeningLengths,
+  listeningQuestionCounts,
+  listeningTopics,
+  saveAiListening,
+  type ListeningLength,
+  type ListeningTopic,
+} from "./listening-ai";
 import { readingLevelValues } from "./reading";
 
 const BAD = "#B23A3A";
@@ -23,16 +30,18 @@ export default function AiListeningSection() {
   const router = useRouter();
   const [level, setLevel] = useState<Level>("N5");
   const [topic, setTopic] = useState<ListeningTopic>("daily");
+  const [length, setLength] = useState<ListeningLength>("medium");
+  const [count, setCount] = useState<number>(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [last] = useState(loadAiListening);
 
   const generate = async () => {
     setLoading(true);
     setError(null);
     try {
-      saveAiListening(await generateListeningExercise({ level, topic, questionCount: 3 }));
-      router.push("/practice/listening/ai" as Href);
+      const exercise = await generateListeningExercise({ level, topic, length, questionCount: count });
+      saveAiListening(exercise);
+      router.push(`/practice/listening/ai?id=${encodeURIComponent(exercise.id)}` as Href);
     } catch {
       setError("Chưa tạo được bài nghe. Kiểm tra kết nối hoặc cấu hình AI rồi thử lại.");
       setLoading(false);
@@ -49,7 +58,7 @@ export default function AiListeningSection() {
       </p>
 
       <div className="mt-4 rounded-[22px] border border-[var(--app-border)] bg-[var(--app-surface)] p-6">
-        <div className="grid gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:items-center">
+        <div className="grid gap-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:items-center">
           <span className="text-[13px] font-semibold text-slate-500">Cấp độ</span>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Cấp độ">
             {readingLevelValues.map((value) => (
@@ -66,11 +75,27 @@ export default function AiListeningSection() {
               </button>
             ))}
           </div>
+          <span className="text-[13px] font-semibold text-slate-500">Độ dài</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Độ dài">
+            {listeningLengths.map((item) => (
+              <button key={item.id} type="button" aria-pressed={length === item.id} onClick={() => setLength(item.id)} title={item.hint} className={pillClass(length === item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[13px] font-semibold text-slate-500">Số câu hỏi</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Số câu hỏi">
+            {listeningQuestionCounts.map((value) => (
+              <button key={value} type="button" aria-pressed={count === value} onClick={() => setCount(value)} className={cn(pillClass(count === value), "min-w-[44px] tabular-nums")}>
+                {value}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--app-border)] pt-5">
           <p className="text-[13px] text-slate-500 dark:text-neutral-400">
-            Mỗi bài gồm một đoạn hội thoại {level} và 3 câu hỏi trắc nghiệm.
+            Hội thoại {level} · {listeningLengths.find((item) => item.id === length)?.hint} · {count} câu hỏi trắc nghiệm.
           </p>
           <button
             type="button"
@@ -92,14 +117,6 @@ export default function AiListeningSection() {
         {error ? (
           <p role="alert" className="mt-4 text-[14px]" style={{ color: BAD }}>
             {error}
-          </p>
-        ) : null}
-        {last ? (
-          <p className="mt-3 text-[13px] text-slate-500">
-            Bài gần nhất:{" "}
-            <WebLink href="/practice/listening/ai" className="font-semibold text-[var(--brand-deep)] hover:underline">
-              {last.title}
-            </WebLink>
           </p>
         ) : null}
       </div>

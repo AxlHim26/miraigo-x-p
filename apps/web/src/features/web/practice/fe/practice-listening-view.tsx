@@ -7,6 +7,7 @@ import { useModelSpeech } from "@/features/web/practice/voice/use-model-speech";
 import { cn } from "@/features/web/styles/cn";
 
 import AiListeningSection from "./ai-listening-section";
+import { removeAiListening, useAiListeningLessons } from "./listening-ai";
 import { listeningQuestions } from "./listening-data";
 
 const jp = "font-['Noto_Sans_JP',sans-serif]";
@@ -83,6 +84,7 @@ type AnswerState = "idle" | "correct" | "wrong";
 /* ------------------------------------------------------------------ */
 export default function PracticeListeningView() {
   const { lessons: videoLessons } = useVideoLessons();
+  const aiLessons = useAiListeningLessons();
   const [mode, setMode] = useState<ListenMode>("quiz");
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -248,7 +250,7 @@ export default function PracticeListeningView() {
       {/* Video lessons */}
       <section aria-labelledby="video-heading" className="mt-8">
         <h2 id="video-heading" className="border-l-[3px] border-[var(--brand)] pl-3 text-[19px] font-bold text-slate-950 dark:text-white">
-          Bài nghe video
+          Bài nghe
         </h2>
         <ul className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {videoLessons.map((lesson) => (
@@ -276,6 +278,50 @@ export default function PracticeListeningView() {
                   </span>
                 </span>
               </WebLink>
+            </li>
+          ))}
+          {aiLessons.map((lesson) => (
+            <li key={lesson.id} className="relative">
+              <WebLink
+                href={`/practice/listening/ai?id=${encodeURIComponent(lesson.id)}`}
+                className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_6px_20px_-12px_rgba(60,30,30,0.25)] transition duration-300 hover:-translate-y-1.5 hover:border-[var(--brand-border)] hover:shadow-[0_22px_40px_-18px_rgba(140,50,55,0.4)]"
+              >
+                <span className="relative block aspect-[16/8] overflow-hidden bg-gradient-to-br from-[var(--brand-from)] to-[#4a2428]">
+                  <span aria-hidden lang="ja" className={`${jp} absolute -right-3 -top-8 select-none text-[150px] font-bold leading-none text-white/10 transition duration-700 group-hover:scale-[1.06]`}>
+                    聴
+                  </span>
+                  <span className="absolute left-4 top-4 flex gap-1.5">
+                    <span className="rounded-lg bg-white px-2.5 py-0.5 text-[15px] font-bold text-[var(--brand-deep)]">{lesson.level}</span>
+                    <span className="rounded-lg bg-white/20 px-2.5 py-0.5 text-[13px] font-bold leading-[22px] text-white">AI</span>
+                  </span>
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/85 text-[var(--brand-deep)] shadow-sm transition duration-300 group-hover:scale-110 group-hover:bg-white">
+                      <svg aria-hidden viewBox="0 0 20 20" className="ml-0.5 h-5 w-5" fill="currentColor">
+                        <path d="M6 4.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 6 4.5Z" />
+                      </svg>
+                    </span>
+                  </span>
+                </span>
+                <span className="flex flex-1 flex-col px-5 pb-5 pt-4">
+                  <span className="text-[13px] font-medium text-[var(--brand-deep)]">Bài nghe AI</span>
+                  <span lang="ja" className={`${jp} mt-0.5 line-clamp-1 text-[18px] font-bold text-slate-950 transition-colors group-hover:text-[var(--brand-deep)] dark:text-white`}>
+                    {lesson.title}
+                  </span>
+                  <span className="mt-3 text-[14px] text-slate-500 dark:text-neutral-400">
+                    {lesson.lines.length} câu thoại · {lesson.questions.length} câu hỏi
+                  </span>
+                </span>
+              </WebLink>
+              <button
+                type="button"
+                aria-label={`Xoá bài nghe AI ${lesson.title}`}
+                onClick={() => removeAiListening(lesson.id)}
+                className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/45"
+              >
+                <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="m5 5 10 10M15 5 5 15" />
+                </svg>
+              </button>
             </li>
           ))}
         </ul>

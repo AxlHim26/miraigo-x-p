@@ -234,13 +234,16 @@ export type LessonViewProps = {
   /** Shown beside "Làm lại" on the result screen. */
   nextAction?: React.ReactNode;
   initialTime?: number;
+  /** Start with the dialogue text hidden, so the learner listens first. */
+  hideScript?: boolean;
 };
 
-export function LessonView({ lesson, heading, subtitle, crumb, renderPlayer, nextAction, initialTime = 0 }: LessonViewProps) {
+export function LessonView({ lesson, heading, subtitle, crumb, renderPlayer, nextAction, initialTime = 0, hideScript = false }: LessonViewProps) {
   const seekRef = React.useRef<((at: number) => void) | null>(null);
   const [time, setTime] = React.useState(initialTime);
   const [panel, setPanel] = React.useState<"script" | "words">("script");
   const [showMeaning, setShowMeaning] = React.useState(false);
+  const [showScript, setShowScript] = React.useState(!hideScript);
   const [view, setView] = React.useState<"one" | "all">("one");
   const [index, setIndex] = React.useState(0);
   const [picked, setPicked] = React.useState<Record<number, number>>({});
@@ -298,13 +301,27 @@ export function LessonView({ lesson, heading, subtitle, crumb, renderPlayer, nex
                 ]}
               />
               {panel === "script" ? (
-                <button type="button" aria-pressed={showMeaning} onClick={() => setShowMeaning((value) => !value)} className="text-[13px] font-semibold text-slate-500 hover:text-[var(--brand-deep)]">
-                  {showMeaning ? "Ẩn nghĩa" : "Hiện nghĩa"}
-                </button>
+                <div className="flex items-center gap-4">
+                  <button type="button" aria-pressed={showScript} onClick={() => setShowScript((value) => !value)} className="text-[13px] font-semibold text-slate-500 hover:text-[var(--brand-deep)]">
+                    {showScript ? "Ẩn nội dung" : "Hiện nội dung"}
+                  </button>
+                  {showScript ? (
+                    <button type="button" aria-pressed={showMeaning} onClick={() => setShowMeaning((value) => !value)} className="text-[13px] font-semibold text-slate-500 hover:text-[var(--brand-deep)]">
+                      {showMeaning ? "Ẩn nghĩa" : "Hiện nghĩa"}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             <div className="mt-3 max-h-[260px] overflow-y-auto rounded-xl bg-[var(--app-surface-2)] p-2">
-              {panel === "script" ? (
+              {panel === "script" && !showScript ? (
+                <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+                  <p className="text-[14px] text-slate-500 dark:text-neutral-400">Nội dung đang ẩn để bạn luyện nghe trước.</p>
+                  <button type="button" onClick={() => setShowScript(true)} className={btnGhost}>
+                    Hiện nội dung
+                  </button>
+                </div>
+              ) : panel === "script" ? (
                 <ul className="flex flex-col">
                   {lesson.lines.map((line) => {
                     const active = line === current;
