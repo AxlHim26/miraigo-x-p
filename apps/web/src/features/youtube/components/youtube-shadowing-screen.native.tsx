@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -28,6 +28,8 @@ import type { CaptionLine } from '@/integrations/ai/ai-client';
 
 const backIcon = studySymbol('chevron.left', 'chevron_left');
 const LOOP_PAUSE_MS = 400;
+/** From this window width the browser puts the subtitles beside the video, as YouTube does. */
+const SIDE_BY_SIDE_WIDTH = 1024;
 
 export function YouTubeShadowingScreen() {
   const { videoId, channelId } = useLocalSearchParams<{ videoId: string; channelId?: string }>();
@@ -45,6 +47,8 @@ export function YouTubeShadowingScreen() {
 
 function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string }) {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= SIDE_BY_SIDE_WIDTH;
   const captions = useCaptions(videoId);
   const channels = useChannels();
   const videos = useChannelVideos(channelId);
@@ -192,91 +196,96 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
   );
 
   return (
-    <ThemedView style={styles.screen}>
-      <YouTubePlayer
-        ref={player}
-        videoId={videoId}
-        onReady={watch.onPlayerReady}
-        onTime={onTime}
-        onSegmentEnd={onSegmentEnd}
-        onPlayingChange={(value) => {
-          setPlaying(value);
-          if (!value) flush();
-        }}
-        onError={() => setPlayerError(true)}
-      />
-      {playerError && (
-        <ThemedText style={styles.notice} accessibilityLiveRegion="polite">
-          Video này không phát được trong app (chủ kênh có thể đã chặn nhúng).
-        </ThemedText>
-      )}
-      {lines?.[current] && (
-        <SubtitleStage
-          key={current}
-          line={lines[current]}
-          progress={current === active ? progress : 0}
-          showFurigana={furigana}
-          showTranslation={translation}
-          showAccent={pitch}
-          translated={translated}
-          onWord={lookUp}
-        />
-      )}
-      <View style={styles.toolbar}>
-        <Chip label="Về danh sách video" icon={backIcon} onPress={() => router.dismissTo('/videos' as Href)} />
-        <Chip label="Hiện phụ đề" text="Phụ đề" selected={subtitles} onPress={() => setSubtitles((value) => !value)} />
-        <Chip label="Hiện bản dịch" text="Bản dịch" selected={translation && translated} disabled={!translated} onPress={() => setTranslation((value) => !value)} />
-        <Chip label="Hiện furigana" text="Furigana" selected={furigana} onPress={() => setFurigana((value) => !value)} />
-        <Chip label="Hiện âm nhấn" text="Âm nhấn" selected={pitch} onPress={() => setPitch((value) => !value)} />
-        <Chip label="Chỉnh phụ đề lệch giờ" text={sync.offset ? `Lệch giờ ${formatOffset(sync.offset)}` : 'Lệch giờ'}
-          selected={syncing || sync.offset !== 0} disabled={!rawLines?.length} onPress={() => setSyncing((value) => !value)} />
-      </View>
-      {syncing && rawLines && (
-        <View style={styles.sync}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {sync.auto !== 0 && sync.offset === sync.auto
-              ? `${sync.autoFrom === 'video' ? 'Phụ đề của video này đã được căn sẵn' : 'Phụ đề được căn theo các tập khác của kênh'} (${formatOffset(sync.auto)}). Nếu vẫn lệch, chỉnh thêm ở dưới.`
-              : 'Phụ đề hiện sớm hơn tiếng (video có đoạn mở đầu)? Bấm nút đầu tiên đúng lúc nghe thấy câu đầu tiên được đọc.'}
-          </ThemedText>
-          <View style={styles.toolbar}>
-            <Chip label="Lời thoại bắt đầu ở đây" text="Lời thoại bắt đầu ở đây" onPress={speechStartsHere} />
-            <Chip label="Cho phụ đề hiện sớm hơn 0,5 giây" text="−0,5 s" onPress={() => nudge(-OFFSET_STEP)} />
-            <Chip label="Cho phụ đề hiện trễ hơn 0,5 giây" text="+0,5 s" onPress={() => nudge(OFFSET_STEP)} />
-            <Chip label={sync.auto !== 0 ? 'Quay về độ lệch căn sẵn' : 'Đặt lại độ lệch'} text={sync.auto !== 0 ? 'Căn sẵn' : 'Đặt lại'}
-              disabled={sync.offset === sync.auto} onPress={() => sync.set(sync.auto)} />
-            {sync.auto !== 0 && <Chip label="Tắt căn chỉnh" text="Về 0 s" disabled={sync.offset === 0} onPress={() => sync.set(0)} />}
-          </View>
-        </View>
-      )}
-      {captions.isPending && <ActivityIndicator style={styles.notice} />}
-      {captions.isError && (
-        <View style={styles.notice}>
-          <ThemedText>{describeVoiceError(captions.error) ?? 'Không tải được phụ đề. Kiểm tra máy chủ AI rồi thử lại.'}</ThemedText>
-          <LearnerControl label="Thử lại" onPress={() => void captions.refetch()} />
-        </View>
-      )}
-      {lines && subtitles && (
-        <SubtitlePanel
-          lines={lines}
-          follow={playing ? active : -1}
-          loop={loop}
-          notice={captions.data?.isAutoGenerated ? 'Phụ đề tự động của YouTube, có thể sai chữ.' : undefined}
-          renderLine={renderLine}
-          onPick={play}
-          onLoop={toggleLoop}
-          onClose={() => setSubtitles(false)}
-        />
-      )}
-      {playlist && channelId ? (
-        <PlaylistPanel
-          channelName={channels.data?.find((channel) => channel.id === channelId)?.name ?? 'Kênh này'}
-          videos={playlist}
+    <ThemedView style={[styles.screen, wide && styles.wide]}>
+      <View style={wide && styles.main}>
+        <YouTubePlayer
+          ref={player}
+          style={wide ? styles.widePlayer : undefined}
           videoId={videoId}
-          expanded={!subtitles}
-          onToggle={() => setSubtitles((value) => !value)}
-          onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
+          onReady={watch.onPlayerReady}
+          onTime={onTime}
+          onSegmentEnd={onSegmentEnd}
+          onPlayingChange={(value) => {
+            setPlaying(value);
+            if (!value) flush();
+          }}
+          onError={() => setPlayerError(true)}
         />
-      ) : !channelId && <LearnerBack href={'/videos' as Href} label="Chọn video khác" />}
+        {playerError && (
+          <ThemedText style={styles.notice} accessibilityLiveRegion="polite">
+            Video này không phát được trong app (chủ kênh có thể đã chặn nhúng).
+          </ThemedText>
+        )}
+        {lines?.[current] && (
+          <SubtitleStage
+            key={current}
+            line={lines[current]}
+            progress={current === active ? progress : 0}
+            showFurigana={furigana}
+            showTranslation={translation}
+            showAccent={pitch}
+            translated={translated}
+            onWord={lookUp}
+          />
+        )}
+        <View style={styles.toolbar}>
+          <Chip label="Về danh sách video" icon={backIcon} onPress={() => router.dismissTo('/videos' as Href)} />
+          <Chip label="Hiện phụ đề" text="Phụ đề" selected={subtitles} onPress={() => setSubtitles((value) => !value)} />
+          <Chip label="Hiện bản dịch" text="Bản dịch" selected={translation && translated} disabled={!translated} onPress={() => setTranslation((value) => !value)} />
+          <Chip label="Hiện furigana" text="Furigana" selected={furigana} onPress={() => setFurigana((value) => !value)} />
+          <Chip label="Hiện âm nhấn" text="Âm nhấn" selected={pitch} onPress={() => setPitch((value) => !value)} />
+          <Chip label="Chỉnh phụ đề lệch giờ" text={sync.offset ? `Lệch giờ ${formatOffset(sync.offset)}` : 'Lệch giờ'}
+            selected={syncing || sync.offset !== 0} disabled={!rawLines?.length} onPress={() => setSyncing((value) => !value)} />
+        </View>
+        {syncing && rawLines && (
+          <View style={styles.sync}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {sync.auto !== 0 && sync.offset === sync.auto
+                ? `${sync.autoFrom === 'video' ? 'Phụ đề của video này đã được căn sẵn' : 'Phụ đề được căn theo các tập khác của kênh'} (${formatOffset(sync.auto)}). Nếu vẫn lệch, chỉnh thêm ở dưới.`
+                : 'Phụ đề hiện sớm hơn tiếng (video có đoạn mở đầu)? Bấm nút đầu tiên đúng lúc nghe thấy câu đầu tiên được đọc.'}
+            </ThemedText>
+            <View style={styles.toolbar}>
+              <Chip label="Lời thoại bắt đầu ở đây" text="Lời thoại bắt đầu ở đây" onPress={speechStartsHere} />
+              <Chip label="Cho phụ đề hiện sớm hơn 0,5 giây" text="−0,5 s" onPress={() => nudge(-OFFSET_STEP)} />
+              <Chip label="Cho phụ đề hiện trễ hơn 0,5 giây" text="+0,5 s" onPress={() => nudge(OFFSET_STEP)} />
+              <Chip label={sync.auto !== 0 ? 'Quay về độ lệch căn sẵn' : 'Đặt lại độ lệch'} text={sync.auto !== 0 ? 'Căn sẵn' : 'Đặt lại'}
+                disabled={sync.offset === sync.auto} onPress={() => sync.set(sync.auto)} />
+              {sync.auto !== 0 && <Chip label="Tắt căn chỉnh" text="Về 0 s" disabled={sync.offset === 0} onPress={() => sync.set(0)} />}
+            </View>
+          </View>
+        )}
+      </View>
+      <View style={wide ? { width: Math.min(480, Math.max(340, width * 0.26)) } : styles.side}>
+        {captions.isPending && <ActivityIndicator style={styles.notice} />}
+        {captions.isError && (
+          <View style={styles.notice}>
+            <ThemedText>{describeVoiceError(captions.error) ?? 'Không tải được phụ đề. Kiểm tra máy chủ AI rồi thử lại.'}</ThemedText>
+            <LearnerControl label="Thử lại" onPress={() => void captions.refetch()} />
+          </View>
+        )}
+        {lines && subtitles && (
+          <SubtitlePanel
+            lines={lines}
+            follow={playing ? active : -1}
+            loop={loop}
+            notice={captions.data?.isAutoGenerated ? 'Phụ đề tự động của YouTube, có thể sai chữ.' : undefined}
+            renderLine={renderLine}
+            onPick={play}
+            onLoop={toggleLoop}
+            onClose={() => setSubtitles(false)}
+          />
+        )}
+        {playlist && channelId ? (
+          <PlaylistPanel
+            channelName={channels.data?.find((channel) => channel.id === channelId)?.name ?? 'Kênh này'}
+            videos={playlist}
+            videoId={videoId}
+            expanded={!subtitles}
+            onToggle={() => setSubtitles((value) => !value)}
+            onSelect={(next) => router.replace(videoHref(next, channelId) as Href)}
+          />
+        ) : !channelId && <LearnerBack href={'/videos' as Href} label="Chọn video khác" />}
+      </View>
       {lookup && (
         <WordSheet word={lookup.word} example={lookup.line.text} translation={lookup.line.translation}
           onClose={() => setLookup(null)} />
@@ -290,6 +299,11 @@ function Shadowing({ videoId, channelId }: { videoId: string; channelId?: string
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingBottom: 8 },
+  wide: { flexDirection: 'row', paddingTop: 16 },
+  main: { flex: 1, minWidth: 0 },
+  side: { flex: 1, minHeight: 0 },
+  // Leaves room below for the large line and the buttons.
+  widePlayer: { maxHeight: '66vh' as unknown as number },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   // Centred, so the first button stays clear of the edge handles some Android phones draw over the screen.
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
