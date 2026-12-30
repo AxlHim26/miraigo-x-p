@@ -45,6 +45,22 @@ Log in to the admin console with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from
 Stop everything with `docker-compose down`. Database and Redis data are kept in
 the `nihongo-master_postgres_data` and `nihongo-master_redis_data` volumes.
 
+## Account types
+
+| Role | Who | What it can do | How to get one |
+|---|---|---|---|
+| `USER` | Learner (Học viên) | Study courses, vocabulary, grammar and kanji; take JLPT exams; use AI practice | Register in the learner app |
+| `LECTURER` | Lecturer (Giảng viên) | Everything a learner can, plus create JLPT exams with AI and review them (approve or reject) | An admin sets the role on the Users page of the admin console |
+| `ADMIN` | Administrator (Quản trị viên) | Sign in to the admin console; manage users and roles, courses, study content and JLPT exam imports; create JLPT exams with AI | Created on first start from `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, or promoted by another admin |
+
+- New registrations are always `USER`. After a role change, sign out and in again.
+- Only `ADMIN` accounts can use the admin console. Reviewing exams is for
+  `LECTURER` accounts only.
+- The admin account is only created when the database has no admin yet, so
+  changing `ADMIN_PASSWORD` later does not change an existing account.
+- The values in `.env.example` are for local use only. Choose your own password
+  on a public server and never commit real passwords.
+
 ## Run one app without Docker
 
 ```bash
