@@ -116,29 +116,42 @@ export default function AiListeningSection() {
       </p>
 
       <div className="mt-4 rounded-[22px] border border-[var(--app-border)] bg-[var(--app-surface)] p-6">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Cấp độ">
-            <span className="mr-1 text-[13px] font-semibold text-slate-500">Cấp độ</span>
+        <div className="grid gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:items-center">
+          <span className="text-[13px] font-semibold text-slate-500">Cấp độ</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Cấp độ">
             {readingLevelValues.map((value) => (
               <button key={value} type="button" aria-pressed={level === value} onClick={() => setLevel(value)} className={pillClass(level === value)}>
                 {value}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chủ đề">
-            <span className="mr-1 text-[13px] font-semibold text-slate-500">Chủ đề</span>
+          <span className="text-[13px] font-semibold text-slate-500">Chủ đề</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Chủ đề">
             {listeningTopics.map((item) => (
               <button key={item.id} type="button" aria-pressed={topic === item.id} onClick={() => setTopic(item.id)} className={pillClass(topic === item.id)}>
                 {item.label}
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--app-border)] pt-5">
+          <p className="text-[13px] text-slate-500 dark:text-neutral-400">
+            Mỗi bài gồm một đoạn hội thoại {level} và 3 câu hỏi trắc nghiệm.
+          </p>
           <button
             type="button"
             onClick={() => void generate()}
             disabled={loading}
-            className="ml-auto h-11 rounded-xl bg-[var(--brand)] px-5 text-[14px] font-semibold text-white transition hover:bg-[var(--brand-deep)] disabled:opacity-50"
+            className="ml-auto inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[var(--brand-from)] to-[var(--brand-to)] px-6 text-[14px] font-semibold text-white shadow-[0_10px_24px_-12px_var(--brand-glow)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-12px_var(--brand-glow)] disabled:translate-y-0 disabled:opacity-60"
           >
+            {loading ? (
+              <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            ) : (
+              <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+                <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5Zm6.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6Z" />
+              </svg>
+            )}
             {loading ? "AI đang soạn bài…" : exercise ? "Tạo bài khác" : "Tạo bài nghe"}
           </button>
         </div>
