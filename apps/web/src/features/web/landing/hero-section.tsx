@@ -54,6 +54,7 @@ export default function HeroSection() {
             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
               <Link
                 href="/courses"
+                reloadDocument
                 className="group inline-flex w-full items-center justify-center rounded-full bg-stone-900 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-stone-900/20 transition-transform hover:scale-105 hover:bg-stone-800 dark:bg-white dark:text-stone-900 dark:shadow-white/10 dark:hover:bg-stone-100 sm:w-auto"
               >
                 <span>Bắt đầu học ngay</span>

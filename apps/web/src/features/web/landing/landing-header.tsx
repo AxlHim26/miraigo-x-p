@@ -44,6 +44,7 @@ export default function LandingHeader() {
           </Link>
           <Link
             href="/courses"
+            reloadDocument
             className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-mirai-600 to-mirai-700 px-5 py-2 text-sm font-medium text-white shadow-md shadow-mirai-500/20 transition-all hover:from-mirai-700 hover:to-mirai-800"
           >
             Bắt đầu miễn phí

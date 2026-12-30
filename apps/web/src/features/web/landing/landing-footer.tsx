@@ -20,6 +20,7 @@ export default function LandingFooter() {
               <li>
                 <Link
                   href="/courses"
+                  reloadDocument
                   className="text-stone-500 transition-colors hover:text-mirai-600 dark:text-stone-400 dark:hover:text-mirai-400"
                 >
                   Tính năng
@@ -28,6 +29,7 @@ export default function LandingFooter() {
               <li>
                 <Link
                   href="/courses"
+                  reloadDocument
                   className="text-stone-500 transition-colors hover:text-mirai-600 dark:text-stone-400 dark:hover:text-mirai-400"
                 >
                   Các khoá học JLPT
@@ -36,6 +38,7 @@ export default function LandingFooter() {
               <li>
                 <Link
                   href="/courses"
+                  reloadDocument
                   className="text-stone-500 transition-colors hover:text-mirai-600 dark:text-stone-400 dark:hover:text-mirai-400"
                 >
                   JLPT Mock Tests
